@@ -9,6 +9,7 @@ Lê a saída pura do relevo (arte/cao-marx1/cao-original.json) e escreve public/
 Uso: uv run --with shapely --with pillow --with numpy python scripts/chapa-e-cartaz.py
 """
 import json
+import re
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -32,6 +33,23 @@ def poligono(subcaminhos):
 
 
 formas = {k: poligono(v) for k, v in dados['pieces'].items()}
+
+# 0. A placa passava da moldura de cobre do rosto: sobrava uma faixa do fundo cinza de estúdio
+#    da foto nas laterais e embaixo. A placa agora termina no contorno externo das peças do
+#    rosto (envoltória convexa), com borda reta.
+rosto = unary_union([f for k, f in formas.items() if re.match(r'^(C-|O-|D-|E-|dente|ponte|nariz)', k)])
+placa = formas['placa'].intersection(rosto.convex_hull.buffer(-2, join_style='mitre'))
+if hasattr(placa, 'geoms'):
+    placa = max(placa.geoms, key=lambda g: g.area)
+foto_rgb = np.asarray(Image.open('arte/cao-marx1/fonte-cao-marx1.png').convert('RGB')).astype(int)
+ref = foto_rgb[:40, :40].reshape(-1, 3).mean(0)
+cinza = (np.abs(foto_rgb.mean(2) - ref.mean()) < 16) & ((foto_rgb.max(2) - foto_rgb.min(2)) < 16)
+def pixels(forma):
+    m = Image.new('L', (1024, 1024), 0)
+    ImageDraw.Draw(m).polygon(list(forma.exterior.coords), fill=255)
+    return np.asarray(m) > 0
+print(f"placa: {formas['placa'].area - placa.area:.0f} px² aparados; cinza de estúdio dentro: antes {(pixels(formas['placa']) & cinza).sum()} px, depois {(pixels(placa) & cinza).sum()} px")
+formas['placa'] = placa
 moveis = unary_union([f for k, f in formas.items() if k not in FIXAS]).buffer(1.5, join_style='mitre')
 for chapa in CHAPAS:
     furada = formas[chapa].difference(moveis).simplify(0.6)
@@ -47,15 +65,16 @@ for chapa in CHAPAS:
 dados['fixas'] = FIXAS
 json.dump(dados, open(DESTINO, 'w'), separators=(',', ':'))
 
-# Cartaz com alfa: a união das peças originais (a placa inteira entra).
+# Cartaz com alfa: a união das peças (a placa já sem o cinza de estúdio).
 mascara = Image.new('L', tuple(dados['size']), 0)
-for nome, subcaminhos in json.load(open(ORIGEM))['pieces'].items():
-    camada = np.zeros(mascara.size[::-1], bool)
-    for pts in subcaminhos:
-        anel = Image.new('L', mascara.size, 0)
-        ImageDraw.Draw(anel).polygon(list(zip(pts[0::2], pts[1::2])), fill=255, outline=255, width=2)
-        camada ^= np.asarray(anel) > 0
-    mascara.paste(255, mask=Image.fromarray(camada.astype(np.uint8) * 255))
+desenho = ImageDraw.Draw(mascara)
+for forma in formas.values():
+    for parte in (forma.geoms if hasattr(forma, 'geoms') else [forma]):
+        if parte.is_empty:
+            continue
+        desenho.polygon(list(parte.exterior.coords), fill=255)
+        for buraco in parte.interiors:
+            desenho.polygon(list(buraco.coords), fill=0)
 foto = Image.open('arte/cao-marx1/fonte-cao-marx1.png').convert('RGBA')
 foto.putalpha(mascara)
 cartaz = foto.crop(mascara.getbbox())
