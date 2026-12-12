@@ -62,6 +62,20 @@ Pegada de memória (footprint do `top`, não RSS), lida 9 s depois do fim da rol
 
 O processo da GPU é do Chrome inteiro (inclui a composição da janela), não só do canvas.
 
+## Rodada final, depois da correção (sem a linha de varredura e com o texto novo)
+
+Mesmo roteiro, uma rodada de cada situação (`medidas/brutas/2026-12-12-sem-varredura.json`).
+
+| Situação | Com gzip | FCP | 3D pronto | FPS parado / rolando | Pior quadro | Aba | GPU do Chrome |
+|---|---|---|---|---|---|---|---|
+| 1280 px, com 3D | 374 KB | 204 ms | 620 ms | 60 / 59,9 | 34,2 ms | 71 MB | 347 MB |
+| 390 px, com 3D | 329 KB | 168 ms | 406 ms | 60 / 59,9 | 33,3 ms | 60 MB | 122 MB |
+| 390 px, Slow 4G e CPU 4x | 329 KB | 1756 ms | 7352 ms | não medido | não medido | 67 MB | 152 MB |
+| 1280 px, reduzir movimento | 126 KB | 168 ms | não carrega | não se aplica | não se aplica | 29 MB | 103 MB |
+| 1280 px, sem WebGL | 126 KB | 128 ms | não carrega | não se aplica | não se aplica | 33 MB | 142 MB |
+
+Nenhum erro no console em nenhuma das cinco.
+
 ## O que não foi medido
 
 - Celular de verdade: a rodada de 390 px é o Chrome do Mac imitando um celular, com a GPU do M1.
