@@ -8,7 +8,7 @@ set -eu
 cd "$(dirname "$0")/.."
 ARTE=arte/cao-marx1
 uv run ~/.claude/skills/relevo-glb/scripts/relevo.py all "$ARTE/relevo.json" "$ARTE/saida"
-node scripts/contornos-para-json.mjs "$ARTE/relevo.json" "$ARTE/saida/.trabalho/contours.json" public/arte/cao.json
+node scripts/contornos-para-json.mjs "$ARTE/relevo.json" "$ARTE/saida/.trabalho/contours.json" "$ARTE/cao-original.json"
 uv run --with pillow python - "$ARTE" <<'PY'
 import sys
 from PIL import Image

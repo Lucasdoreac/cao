@@ -91,7 +91,9 @@ h3 { font-size: clamp(3.4rem, 9vw, 8.6rem); line-height: .86; font-weight: 700; 
 .tela-heroi { align-content: end; }
 .cartaz { position: absolute; margin: 0; right: var(--margem); top: 50%; translate: 0 -46%; width: min(44vw, 620px); transition: opacity 1s var(--curva); }
 .cartaz img { width: 100%; filter: drop-shadow(0 30px 60px rgba(0, 0, 0, .55)); }
-.gl-pronto .cartaz { opacity: 0; }
+/* Com 3D o cartaz nem aparece: ele piscava antes do canvas (sem a grade do fundo) e a troca
+   era visível. Ele é a imagem da versão sem 3D; se o 3D falhar, a classe volta a sem-gl. */
+.com-gl .cartaz { display: none; }
 .canto { position: absolute; bottom: 22px; margin: 0; font: 13px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--tinta-2); }
 .canto-ie { left: var(--margem); display: none; }
 .canto-id { right: var(--margem); }
@@ -122,7 +124,6 @@ h3 { font-size: clamp(3.4rem, 9vw, 8.6rem); line-height: .86; font-weight: 700; 
   .rotulo span + span { padding-left: 0; border-left: 0; }
   h3 { font-size: clamp(3rem, 14vw, 4.6rem); }
   .cartaz { position: relative; right: auto; top: auto; translate: none; width: min(78vw, 340px); margin: 0 auto 28px; }
-  .com-gl .cartaz { position: absolute; left: 50%; top: calc(var(--topo) + 2svh); translate: -50% 0; width: min(64vw, 300px); margin: 0; }
   .com-gl .canto-ie { display: none; }
   .canto-id { display: none; }
   .tela { padding-bottom: 40px; }
