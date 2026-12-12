@@ -14,15 +14,19 @@ export const PECAS_DO_PROJETO = [
   ['dente-1', 'dente-2', 'dente-3', 'dente-4', 'ponte-1', 'ponte-2', 'ponte-3'],
 ];
 
-// Peças fixas: a chapa do rosto e o chapéu inteiro (copa, aba, faixa e chifres), agrupados.
-// As chapas têm os furos das peças móveis (scripts/chapa-e-cartaz.py): quando uma peça sai,
-// o furo mostra o circuito lá atrás. Mesma lista do script.
-export const FIXAS = ['placa', 'copa', 'aba', 'faixa', 'chifre-D', 'chifre-E'];
+// Peça fixa: só a chapa do rosto. Ela tem os furos das peças do rosto (scripts/chapa-e-cartaz.py):
+// quando uma peça sai, o furo mostra o circuito lá atrás. Mesma lista do script.
+export const FIXAS = ['placa'];
 
 // Grupos que saem juntos, para a máscara não se dispersar em peças soltas.
-// t = translação (mundo), g = giro do grupo em volta do próprio centro, a = atraso na rolagem.
+// t = translação (mundo), g = giro do grupo em volta do centro, a = atraso na rolagem.
+// O chapéu sobe inteiro, separado do rosto. Martelo e foice vão com ele (pivô = 'chapeu') e
+// só se afastam um pouco um do outro (t somado ao do chapéu, p = giro próprio em z).
+const CHAPEU = { nome: 'chapeu', de: /^(copa|aba|faixa|chifre-)/, t: [0, 1.5, 1.2], g: [-0.12, 0, 0], a: 0 };
 const GRUPOS = [
-  { nome: 'emblema', de: /^(martelo|foice)-/, t: [1.1, 1.5, 2.6], g: [-0.35, 0.45, 0.12], a: 0 },
+  CHAPEU,
+  { nome: 'martelo', de: /^martelo-/, pivoDe: CHAPEU, t: [-0.14, 0.1, 1.3], g: CHAPEU.g, p: 0.07, a: 0 },
+  { nome: 'foice', de: /^foice-/, pivoDe: CHAPEU, t: [0.16, 0.05, 1.45], g: CHAPEU.g, p: -0.07, a: 0 },
   { nome: 'olho-C', de: /^C-/, t: [-2.7, 0.5, 1.7], g: [0.1, -0.55, 0.15], a: 0.12 },
   { nome: 'olho-O', de: /^O-/, t: [2.7, 0.4, 1.9], g: [0.1, 0.55, -0.15], a: 0.14 },
   { nome: 'nariz', de: /^nariz$/, t: [-0.5, 1.1, 1.2], g: [0.3, 0, 0], a: 0.2 },
@@ -30,6 +34,8 @@ const GRUPOS = [
   { nome: 'lado-E', de: /^E-/, t: [-2.4, -0.9, 1.3], g: [0, -0.6, 0.1], a: 0.28 },
   { nome: 'lado-D', de: /^D-/, t: [2.4, -0.9, 1.3], g: [0, 0.6, -0.1], a: 0.3 },
 ];
+// O emblema soma a translação do chapéu à dele.
+for (const g of GRUPOS) if (g.pivoDe) g.t = g.t.map((v, i) => v + g.pivoDe.t[i]);
 
 // Nenhuma peça é descartada (a lista fica para variações da máscara).
 export const REMOVIDAS = [];
@@ -172,11 +178,12 @@ export function criarCao(geos, mats, dados) {
     if (grupo) { if (!grupos.has(grupo)) grupos.set(grupo, []); grupos.get(grupo).push(peca); }
     pecas.push(peca);
   }
-  // Centro de cada grupo: o pivô do giro.
+  // Centro de cada grupo; o pivô do giro é o do próprio grupo ou o do grupo indicado (chapéu).
+  const centros = new Map();
+  for (const [g, lista] of grupos) centros.set(g, lista.reduce((a, p) => a.add(p.casa), new Vector3()).divideScalar(lista.length));
   for (const [g, lista] of grupos) {
-    const c = lista.reduce((a, p) => a.add(p.casa), new Vector3()).divideScalar(lista.length);
     // O grupo sai rígido (o C do olho sobe inteiro com o disco): sem desvio por peça.
-    for (const p of lista) { p.pivo = c; p.solto = new Vector3(); }
+    for (const p of lista) { p.pivo = centros.get(g.pivoDe || g) || centros.get(g); p.centro = centros.get(g); }
   }
   return { raiz, pecas, caixa };
 }
@@ -184,24 +191,34 @@ export function criarCao(geos, mats, dados) {
 const curva = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)); // expo out
 export const suave = (a, b, t) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
 
-const _q = new Quaternion(), _e = new Euler(), _v = new Vector3();
-/** Posiciona as peças para um grau de abertura t (0..1). Cada grupo sai inteiro e gira em volta do centro. */
+const _q = new Quaternion(), _qp = new Quaternion(), _e = new Euler(), _v = new Vector3();
+/**
+ * Posiciona as peças para um grau de abertura t (0..1). Cada grupo sai inteiro e gira em volta
+ * do pivô; o emblema ainda gira um pouco em volta do próprio centro. Aberto, o chapéu flutua
+ * devagar (deriva) e martelo e foice respiram um contra o outro.
+ */
 export function abrir(cao, t, tempo = 0, deriva = 0) {
   for (const p of cao.pecas) {
     if (!p.grupo) { p.mesh.position.copy(p.casa); p.mesh.rotation.set(0, 0, 0); p.aberto = 0; continue; }
-    const g = p.grupo;
+    const g = p.grupo, base = g.pivoDe || g;
     const local = curva(suave(p.atraso, p.atraso + 0.62, t));
     p.aberto = local;
     const balanco = deriva * local;
-    _e.set(g.g[0] * local + Math.sin(tempo * 0.4 + g.a * 30) * 0.03 * balanco, g.g[1] * local, g.g[2] * local);
+    const fase = base.a * 30 + (base === CHAPEU ? 0 : 1);
+    const respira = g.p ? Math.sin(tempo * 1.1) * 0.5 + 0.5 : 0; // 0..1, só no emblema
+    _e.set(g.g[0] * local + Math.sin(tempo * 0.5 + fase) * 0.035 * balanco, g.g[1] * local + Math.sin(tempo * 0.37 + fase) * 0.03 * balanco, g.g[2] * local);
     _q.setFromEuler(_e);
-    _v.copy(p.casa).sub(p.pivo).applyQuaternion(_q);
+    _qp.setFromAxisAngle(_v.set(0, 0, 1), (g.p || 0) * local * (0.6 + 0.4 * respira));
+    _v.copy(p.casa).sub(p.centro).applyQuaternion(_qp).add(p.centro).sub(p.pivo).applyQuaternion(_q);
+    const extra = g.p ? 1 + 0.25 * respira * balanco : 1; // martelo e foice se afastam e voltam
+    const tx = base === g ? g.t[0] : base.t[0] + (g.t[0] - base.t[0]) * extra;
+    const tz = base === g ? g.t[2] : base.t[2] + (g.t[2] - base.t[2]) * extra;
     p.mesh.position.set(
-      p.pivo.x + _v.x + g.t[0] * local + p.solto.x * local,
-      p.pivo.y + _v.y + g.t[1] * local + p.solto.y * local + Math.sin(tempo * 0.6 + g.a * 20) * 0.06 * balanco,
-      p.pivo.z + _v.z + g.t[2] * local + p.solto.z * local,
+      p.pivo.x + _v.x + tx * local,
+      p.pivo.y + _v.y + g.t[1] * local + Math.sin(tempo * 0.6 + fase) * 0.09 * balanco,
+      p.pivo.z + _v.z + tz * local,
     );
-    p.mesh.quaternion.copy(_q);
+    p.mesh.quaternion.multiplyQuaternions(_q, _qp);
   }
 }
 
