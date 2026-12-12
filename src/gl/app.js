@@ -1,0 +1,320 @@
+// Modo 3D. Carregado sob demanda pelo main.js, só quando há WebGL2 e movimento liberado.
+// Técnica 1 do estudo: cada seção é uma cena desenhada num alvo de renderização; um
+// triângulo em tela cheia mistura as duas cenas visíveis com a transição própria; o
+// postprocessing aplica bloom, mapeamento de tons e vinheta. Um relógio só: este laço chama
+// o Lenis e desenha.
+import {
+  WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, WebGLRenderTarget, HalfFloatType,
+  TextureLoader, SRGBColorSpace, Color, Fog, HemisphereLight, DirectionalLight, PointLight,
+  Mesh, PlaneGeometry, ShaderMaterial, Vector3, Vector2, AdditiveBlending, CylinderGeometry,
+  DoubleSide, BoxGeometry, MeshBasicMaterial, MathUtils,
+} from 'three';
+import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing';
+import Lenis from 'lenis';
+import Snap from 'lenis/snap';
+import { geometrias, materiais, criarCao, abrir, suave, PECAS_DO_PROJETO } from './cao.js';
+import { criarTransicao } from './transicao.js';
+
+const BASE = import.meta.env.BASE_URL;
+const html = document.documentElement;
+const carga = (v) => html.style.setProperty('--carga', v);
+const toque = matchMedia('(pointer: coarse)').matches;
+const amortecer = (atual, alvo, taxa, dt) => MathUtils.lerp(atual, alvo, 1 - Math.exp(-taxa * dt));
+
+export async function iniciar() {
+  carga(0.25);
+  const canvas = document.getElementById('cena');
+  const renderer = new WebGLRenderer({ canvas, antialias: false, stencil: false, depth: false, powerPreference: 'high-performance' });
+  const dprBase = Math.min(devicePixelRatio, toque ? 1.5 : 1.5);
+  let escala = 1;
+  renderer.setPixelRatio(dprBase);
+
+  const [dados, textura] = await Promise.all([
+    fetch(`${BASE}arte/cao.json`).then((r) => r.json()).then((d) => (carga(0.5), d)),
+    new TextureLoader().loadAsync(`${BASE}arte/${innerWidth < 760 ? 'cao-512' : 'cao-1024'}.webp`).then((t) => (carga(0.75), t)),
+  ]);
+  textura.colorSpace = SRGBColorSpace;
+  textura.anisotropy = 4;
+  const geos = geometrias(dados);
+
+  // Alvos de renderização: um por cena visível (no máximo duas ao mesmo tempo).
+  const opcoesAlvo = { type: HalfFloatType, samples: toque ? 0 : 2 };
+  const alvoA = new WebGLRenderTarget(1, 1, opcoesAlvo);
+  const alvoB = new WebGLRenderTarget(1, 1, opcoesAlvo);
+
+  const cenas = [cenaAbertura(geos, textura, dados, criarMaterialBancada())];
+  // A primeira cena abre antes; as outras duas são montadas logo depois, sem travar a primeira tela.
+  let montadas = false;
+  const restantes = () => { if (montadas) return; montadas = true; cenas.push(cenaProjetos(geos, textura, dados, criarMaterialBancada(true, 0.45)), cenaContato(geos, textura, dados, criarMaterialBancada())); redimensionar();
+    // Compila os shaders das cenas novas em paralelo, para a primeira transição não engasgar.
+    for (const c of cenas.slice(1)) renderer.compileAsync(c.cena, c.camera).catch(() => {});
+  };
+
+  // Composição final
+  const comp = new Scene();
+  const camOrto = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const transicao = criarTransicao();
+  comp.add(transicao.mesh);
+  const composer = new EffectComposer(renderer, { frameBufferType: HalfFloatType });
+  composer.addPass(new RenderPass(comp, camOrto));
+  const bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: 0.72, luminanceSmoothing: 0.2, intensity: 1.15, radius: 0.72, levels: toque ? 4 : 6 });
+  composer.addPass(new EffectPass(camOrto, bloom, new ToneMappingEffect({ mode: ToneMappingMode.AGX }), new VignetteEffect({ offset: 0.3, darkness: 0.55 })));
+
+  // Rolagem nativa suavizada pelo Lenis, com encaixe nas telas.
+  const lenis = new Lenis({ autoRaf: false, anchors: true, lerp: 0.09 });
+  const encaixe = new Snap(lenis, { type: 'proximity', distanceThreshold: '45%', debounce: 420, duration: 1.1, easing: (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)) });
+  encaixe.addElements(document.querySelectorAll('[data-encaixe]'), { align: 'start' });
+  encaixe.addElement(document.querySelector('.rodape'), { align: 'end' });
+
+  // Medidas das seções (recalculadas no redimensionamento)
+  const secoes = [...document.querySelectorAll('[data-cena]')];
+  let medidas = [];
+  const medir = () => { medidas = secoes.map((s) => { const r = s.getBoundingClientRect(); return { topo: r.top + scrollY, altura: r.height }; }); };
+
+  function redimensionar() {
+    const w = innerWidth, h = innerHeight;
+    renderer.setPixelRatio(dprBase * escala);
+    renderer.setSize(w, h, false);
+    composer.setSize(w, h, false);
+    const pw = Math.floor(w * dprBase * escala), ph = Math.floor(h * dprBase * escala);
+    alvoA.setSize(pw, ph); alvoB.setSize(pw, ph);
+    transicao.material.uniforms.uRes.value.set(pw, ph);
+    transicao.material.uniforms.uCelula.value = (w < 760 ? 44 : 64) * dprBase * escala;
+    for (const c of cenas) c.redimensionar(w, h);
+    medir();
+  }
+  addEventListener('resize', redimensionar);
+  new ResizeObserver(medir).observe(document.body);
+
+  const ponteiro = new Vector2();
+  addEventListener('pointermove', (e) => { ponteiro.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); }, { passive: true });
+
+  redimensionar();
+  await renderer.compileAsync(cenas[0].cena, cenas[0].camera);
+  carga(1);
+
+  // Resolução adaptativa (técnica 9): desce se a média ficar abaixo de 48 FPS, sobe acima de 58.
+  const quadros = [];
+  window.__hako = { quadros, renderer, lenis, encaixe, get escala() { return escala; } };
+  let janela = 0, nJanela = 0, trocas = 0;
+
+  let anterior = performance.now(), primeiro = true, tempo = 0, usoB = 0, bVivo = false;
+  function quadro(agora) {
+    const dt = Math.min(0.1, (agora - anterior) / 1000);
+    anterior = agora;
+    tempo += dt;
+    lenis.raf(agora);
+    quadros.push(dt * 1000); if (quadros.length > 900) quadros.shift();
+
+    // Qual cena e quanto da transição
+    const y = lenis.scroll, vh = innerHeight;
+    let i = 0, tr = 0;
+    for (; i < medidas.length - 1; i++) {
+      const proxTopo = medidas[i + 1].topo;
+      if (y < proxTopo) { tr = MathUtils.clamp((y - (proxTopo - vh)) / vh, 0, 1); break; }
+    }
+    // Abriu já rolada (link com âncora, volta do histórico) ou rolou antes da hora: monta as outras cenas agora.
+    if (i + (tr > 0 ? 1 : 0) >= cenas.length) restantes();
+    const progresso = (k) => { const m = medidas[k]; return m.altura - vh > 1 ? MathUtils.clamp((y - m.topo) / (m.altura - vh), 0, 1) : 0; };
+
+    const u = transicao.material.uniforms;
+    u.uTempo.value = tempo;
+    cenas[i].atualizar({ p: progresso(i), entrada: 1, dt, tempo, ponteiro });
+    renderer.setRenderTarget(alvoA); renderer.render(cenas[i].cena, cenas[i].camera);
+    u.tA.value = alvoA.texture;
+    u.uP.value = tr;
+    if (tr > 0) {
+      cenas[i + 1].atualizar({ p: progresso(i + 1), entrada: tr, dt, tempo, ponteiro });
+      renderer.setRenderTarget(alvoB); renderer.render(cenas[i + 1].cena, cenas[i + 1].camera);
+      u.tB.value = alvoB.texture;
+      usoB = agora; bVivo = true;
+    } else if (bVivo && agora - usoB > 8000) {
+      // Fora da transição o segundo alvo não é usado: devolve a memória da GPU 8 s depois (recriado no próximo uso).
+      alvoB.dispose(); bVivo = false;
+    }
+    renderer.setRenderTarget(null);
+    composer.render(dt);
+
+    if (primeiro) {
+      primeiro = false;
+      performance.mark('hako:gl-pronto');
+      html.classList.add('gl-pronto');
+      (window.requestIdleCallback || setTimeout)(restantes);
+    }
+
+    janela += dt; nJanela++;
+    if (janela > 2 && trocas < 4) {
+      const fps = nJanela / janela;
+      if (fps < 48 && escala > 0.6) { escala = Math.max(0.6, escala - 0.15); trocas++; redimensionar(); }
+      else if (fps > 58 && escala < 1) { escala = Math.min(1, escala + 0.1); trocas++; redimensionar(); }
+      janela = 0; nJanela = 0;
+    }
+    requestAnimationFrame(quadro);
+  }
+  requestAnimationFrame(quadro);
+}
+
+// ---------- Cenas ----------
+
+/** Enquadramento: no computador o objeto fica à direita; no celular, na metade de cima. */
+function enquadrar(camera, w, h) {
+  camera.aspect = w / h;
+  if (w >= 760) camera.setViewOffset(w, h, -w * 0.2, 0, w, h);
+  else camera.setViewOffset(w, h, 0, h * 0.27, w, h);
+  camera.updateProjectionMatrix();
+}
+
+function luzesDeOficina(cena) {
+  cena.add(new HemisphereLight(0xffe3c0, 0x1e0e0a, 0.9));
+  const chave = new DirectionalLight(0xffe2b0, 2.4); chave.position.set(-4, 5, 7); cena.add(chave);
+  const recorte = new DirectionalLight(new Color('#ff6a1a'), 1.6); recorte.position.set(6, 1, -3); cena.add(recorte);
+}
+
+function cenaAbertura(geos, textura, dados, bancada) {
+  const cena = new Scene();
+  cena.background = new Color('#0B0D0C');
+  cena.fog = new Fog(new Color('#0B0D0C'), 22, 46);
+  const camera = new PerspectiveCamera(30, 1, 0.1, 80);
+  camera.position.set(0, 0, 24);
+  luzesDeOficina(cena);
+  const fundo = new Mesh(new PlaneGeometry(80, 50), bancada); fundo.position.z = -6; cena.add(fundo);
+  const mats = materiais(textura);
+  const cao = criarCao(geos, mats, dados);
+  cena.add(cao.raiz);
+  const lente = cao.pecas.find((p) => p.nome === dados.lens);
+  const luzLente = new PointLight(new Color('#ffa51f'), 6, 9, 1.6);
+  cena.add(luzLente);
+  let gx = 0, gy = 0;
+  return {
+    cena, camera,
+    redimensionar(w, h) { enquadrar(camera, w, h); cao.raiz.scale.setScalar(w < 760 ? 0.48 : 1); },
+    atualizar({ p, dt, tempo, ponteiro }) {
+      abrir(cao, p, tempo, 1);
+      gx = amortecer(gx, ponteiro.x * 0.22 + p * 0.5, 3, dt);
+      gy = amortecer(gy, ponteiro.y * 0.14 + p * 0.12, 3, dt);
+      cao.raiz.rotation.set(gy, gx, 0);
+      mats.lampada.emissiveIntensity = 1.5 + Math.sin(tempo * 1.7) * 0.35;
+      lente.mesh.getWorldPosition(luzLente.position); luzLente.position.z += 1.2;
+    },
+  };
+}
+
+function cenaProjetos(geos, textura, dados, bancada) {
+  const cena = new Scene();
+  cena.background = new Color('#0B0D0C');
+  cena.fog = new Fog(new Color('#0B0D0C'), 14, 34);
+  const camera = new PerspectiveCamera(34, 1, 0.1, 80);
+  luzesDeOficina(cena);
+  const chao = new Mesh(new PlaneGeometry(80, 80), bancada); chao.rotation.x = -Math.PI / 2; chao.position.y = -0.4; cena.add(chao);
+  const acesos = materiais(textura);
+  const apagados = materiais(textura);
+  apagados.face.color.setScalar(0.32); apagados.face.emissiveIntensity = 0.04; apagados.borda.color.multiplyScalar(0.4);
+  apagados.lampada.emissiveIntensity = 0.25; apagados.lampada.color.setScalar(0.4);
+  const cao = criarCao(geos, acesos, dados);
+  cao.raiz.rotation.x = -Math.PI / 2; // deitado na bancada, de rosto para cima
+  cena.add(cao.raiz);
+  // Peças espalhadas na bancada
+  for (const p of cao.pecas) {
+    p.mesa = new Vector3(p.casa.x * 1.45 + (p.saida.x - p.casa.x) * 0.08, p.casa.y * 1.35, 0);
+    p.giroMesa = (p.giro.z) * 0.8;
+  }
+  const conjuntos = PECAS_DO_PROJETO.map((nomes) => cao.pecas.filter((p) => nomes.includes(p.nome)));
+  const centroDe = (lista) => lista.reduce((a, p) => a.add(p.mesa), new Vector3()).divideScalar(lista.length);
+  const alvos = conjuntos.map((c) => { const l = centroDe(c); return new Vector3(l.x, 0, -l.y); });
+  // Linha de varredura (o crivo passando)
+  const varredura = new Mesh(new BoxGeometry(3.4, 0.02, 0.02), new MeshBasicMaterial({ color: new Color('#ff9a3c').multiplyScalar(3) }));
+  cena.add(varredura);
+  const olhar = new Vector3(), pos = new Vector3();
+  let px = 0, py = 0;
+  return {
+    cena, camera,
+    redimensionar(w, h) { enquadrar(camera, w, h); camera.userData.longe = w < 760 ? 1.45 : 1; },
+    atualizar({ p, entrada, dt, tempo, ponteiro }) {
+      const k = p * 2;
+      const a = Math.floor(Math.min(k, 1.999)), f = suave(0.15, 0.85, k - a);
+      olhar.lerpVectors(alvos[a], alvos[Math.min(a + 1, 2)], f);
+      px = amortecer(px, ponteiro.x, 2, dt); py = amortecer(py, ponteiro.y, 2, dt);
+      const longe = camera.userData.longe || 1;
+      pos.set(olhar.x + px * 0.6, 5.2 * longe - py * 0.4 + (1 - entrada) * 3, olhar.z + 6.2 * longe + (1 - entrada) * 4);
+      camera.position.copy(pos);
+      camera.lookAt(olhar);
+      const ativo = Math.round(k);
+      conjuntos.forEach((lista, j) => {
+        const foco = 1 - suave(0, 0.55, Math.abs(k - j));
+        for (const peca of lista) {
+          peca.mesh.material = j === ativo ? [peca.nome === dados.lens ? acesos.lampada : acesos.face, peca.nome === dados.rim ? acesos.aro : acesos.borda] : peca.mesh.material;
+          peca.foco = foco;
+        }
+      });
+      for (const peca of cao.pecas) {
+        const noAtivo = conjuntos[ativo].includes(peca);
+        if (!noAtivo) peca.mesh.material = [peca.nome === dados.lens ? apagados.lampada : apagados.face, peca.nome === dados.rim ? apagados.aro : apagados.borda];
+        const foco = noAtivo ? peca.foco : 0;
+        peca.mesh.position.set(peca.mesa.x, peca.mesa.y, peca.casa.z + foco * 1.1 + Math.sin(tempo * 1.3 + peca.atraso * 30) * 0.04 * foco);
+        peca.mesh.rotation.set(Math.sin(tempo * 0.7) * 0.12 * foco, Math.cos(tempo * 0.6) * 0.12 * foco, peca.giroMesa * (1 - foco));
+      }
+      acesos.borda.emissiveIntensity = 0.35 + Math.sin(tempo * 2) * 0.1;
+      acesos.lampada.emissiveIntensity = 2;
+      const vai = (tempo * 0.45) % 1;
+      varredura.position.set(olhar.x, 1.25, olhar.z - 2.2 + vai * 4.4);
+      varredura.visible = vai < 0.98;
+    },
+  };
+}
+
+function cenaContato(geos, textura, dados, bancada) {
+  const cena = new Scene();
+  cena.background = new Color('#0B0D0C');
+  cena.fog = new Fog(new Color('#0B0D0C'), 20, 44);
+  const camera = new PerspectiveCamera(30, 1, 0.1, 80);
+  camera.position.set(0, -2.2, 22);
+  camera.lookAt(0, 0.4, 0);
+  luzesDeOficina(cena);
+  const fundo = new Mesh(new PlaneGeometry(80, 50), bancada); fundo.position.z = -6; cena.add(fundo);
+  const mats = materiais(textura);
+  const cao = criarCao(geos, mats, dados);
+  cena.add(cao.raiz);
+  const lente = cao.pecas.find((p) => p.nome === dados.lens);
+  // Feixe do farol: um cone aberto, aditivo, que some com a distância.
+  const feixe = new Mesh(new CylinderGeometry(0.7, 4.5, 16, 40, 1, true), new ShaderMaterial({
+    transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
+    uniforms: { uCor: { value: new Color('#ffa51f') }, uForca: { value: 0.5 } },
+    vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }',
+    fragmentShader: 'uniform vec3 uCor; uniform float uForca; varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float borda=pow(abs(dot(vN,vV)),1.6); float ao_longo=pow(vUv.y,2.2); gl_FragColor=vec4(uCor*borda*ao_longo*uForca,1.); }',
+  }));
+  feixe.geometry.translate(0, -8, 0);
+  feixe.rotation.x = Math.PI / 2;
+  cena.add(feixe);
+  let gx = 0, gy = 0;
+  return {
+    cena, camera,
+    redimensionar(w, h) { enquadrar(camera, w, h); cao.raiz.scale.setScalar(w < 760 ? 0.42 : 1); },
+    atualizar({ entrada, dt, tempo, ponteiro }) {
+      abrir(cao, 1 - suave(0.1, 1, entrada), tempo, 1);
+      gx = amortecer(gx, ponteiro.x * 0.35, 2.5, dt);
+      gy = amortecer(gy, ponteiro.y * 0.2 - 0.06, 2.5, dt);
+      cao.raiz.rotation.set(gy, gx, 0);
+      mats.lampada.emissiveIntensity = 2.6 + Math.sin(tempo * 2.2) * 0.25;
+      lente.mesh.getWorldPosition(feixe.position);
+      feixe.rotation.set(Math.PI / 2 + gy, gx, 0);
+      feixe.material.uniforms.uForca.value = 0.45 * entrada;
+    },
+  };
+}
+
+/** Bancada: grade ortogonal fina com marcas maiores a cada 2 unidades, que some nas bordas. */
+function criarMaterialBancada(deitada = false, forca = 1) {
+  return new ShaderMaterial({
+    uniforms: { uLinha: { value: new Color('#ECEFEA').multiplyScalar(forca) } },
+    vertexShader: 'varying vec3 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+    fragmentShader: `
+      uniform vec3 uLinha; varying vec3 vP;
+      float grade(vec2 p, float passo, float esp){ vec2 g=abs(fract(p/passo-.5)-.5)/fwidth(p/passo); return 1.-min(min(g.x,g.y)/esp,1.); }
+      void main(){
+        vec2 p = ${deitada ? 'vP.xz' : 'vP.xy'};
+        float fina = grade(p, .5, 1.) * .05, grossa = grade(p, 2., 1.2) * .12;
+        float sumir = 1. - smoothstep(6., 22., length(p));
+        gl_FragColor = vec4(uLinha * (fina + grossa) * sumir, 1.);
+      }`,
+  });
+}

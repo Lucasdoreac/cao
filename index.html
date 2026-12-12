@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pt-BR" class="sem-gl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hako · Lucas Dórea Cardoso · Segurança digital, IA e Sistemas</title>
+  <meta name="description" content="Lucas Dórea Cardoso, o Hako, faz sistemas de IA que param, conferem e pedem licença antes de agir: escudo-mcp, crivo-ia e trilha-controle.">
+  <link rel="canonical" href="https://lucasdoreac.github.io/hako-3d/">
+  <meta name="theme-color" content="#0B0D0C">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Hako · Sistemas que passam no crivo">
+  <meta property="og:description" content="Segurança digital, IA e Sistemas com prova medida. O CAO, guia do site, se abre nas peças de que é feito.">
+  <meta property="og:url" content="https://lucasdoreac.github.io/hako-3d/">
+  <meta property="og:image" content="https://lucasdoreac.github.io/hako-3d/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fontes/ombros-100_900-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fontes/plex-sans-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // Decide o modo antes da primeira pintura, para não piscar.
+    (function () {
+      var d = document.documentElement, rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var poupa = navigator.connection && navigator.connection.saveData;
+      var gl = false;
+      try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch (e) {}
+      if (!rm && !poupa && gl) { d.classList.remove('sem-gl'); d.classList.add('com-gl'); }
+    })();
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"Person","name":"Lucas Dórea Cardoso","alternateName":"Hako","jobTitle":"Engenheiro de Segurança digital, IA e Sistemas","address":{"@type":"PostalAddress","addressLocality":"Brasília","addressCountry":"BR"},"url":"https://lucasdoreac.github.io/","sameAs":["https://github.com/Lucasdoreac"]}
+  </script>
+  <link rel="stylesheet" href="./src/estilo.css">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topo">
+    <a class="marca" href="#abertura" aria-label="Hako, voltar ao início">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#111412"/><path d="M8 0V32M16 0V32M24 0V32M0 8H32M0 16H32M0 24H32" stroke="#E4E9E2" stroke-opacity=".28"/><rect x="16" y="16" width="8" height="8" fill="#FF5A4E"/></svg>
+      <span>Hako</span>
+    </a>
+    <nav aria-label="Seções">
+      <ul>
+        <li><a href="#projetos" data-secao="projetos">Projetos</a></li>
+        <li><a href="#contato" data-secao="contato">Contato</a></li>
+        <li><a href="https://lucasdoreac.github.io/cv/">Currículo</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <canvas id="cena" aria-hidden="true"></canvas>
+  <div class="veu" aria-hidden="true"></div>
+  <p class="carregando" aria-hidden="true"><span>montando o CAO</span><span class="carregando-barra"></span></p>
+
+  <main id="conteudo">
+    <section id="abertura" class="secao abertura" data-cena="0" aria-labelledby="titulo">
+      <div class="tela tela-heroi" data-encaixe>
+        <figure class="cartaz">
+          <img src="/arte/cao-marx1-cartaz.webp" width="640" height="651" alt="O CAO, guia do site, na aparência Marx 1: um rosto de chapa escura com chapéu, martelo e foice em cobre, a letra C no olho esquerdo e uma lente laranja acesa no olho direito." decoding="async">
+        </figure>
+        <div class="heroi-texto">
+          <h1 id="titulo">Sistemas que passam no crivo.</h1>
+          <p class="lead">Sou Lucas Dórea Cardoso, o Hako, proletário da tecnologia em Brasília. Construo sistemas de IA que param, conferem e pedem licença antes de agir.</p>
+          <div class="acoes">
+            <a class="botao botao-cheio" href="https://wa.me/5561993580909?text=Ol%C3%A1%2C%20Hako%21%20Vim%20pelo%20seu%20portf%C3%B3lio.">Conversar no WhatsApp</a>
+            <a class="botao" href="#projetos">Ver os três projetos</a>
+          </div>
+        </div>
+        <p class="canto canto-ie" aria-hidden="true">CAO · aparência Marx 1</p>
+        <p class="canto canto-id dica-rolar" aria-hidden="true">Role para abrir</p>
+      </div>
+      <div class="tela tela-pecas" data-encaixe>
+        <div class="bloco">
+          <h2>41 peças. Três viraram projeto.</h2>
+          <p>Este é o CAO, o personagem que acompanha o meu trabalho. O relevo dele foi cortado nas juntas da prancha original, segmento por segmento. Cada projeto abaixo ganhou uma das peças.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="projetos" class="secao projetos" data-cena="1" aria-labelledby="titulo-projetos">
+      <h2 id="titulo-projetos" class="sr">Três projetos em código aberto</h2>
+      <article class="tela projeto" data-encaixe aria-labelledby="p-escudo">
+        <div class="bloco">
+          <p class="rotulo"><span>Segurança digital</span><span>peça: a copa do chapéu</span></p>
+          <h3 id="p-escudo">escudo-mcp</h3>
+          <p>Auditor estático para servidores MCP, configurações de agentes e publicação segura. Acha credenciais, sempre mascaradas, risco de injeção em manifestos MCP e links privados expostos.</p>
+          <p class="prova">25 de 25 defeitos plantados acusados · 43 repositórios em 4,1 s</p>
+          <ul class="links">
+            <li><a class="botao" href="https://lucasdoreac.github.io/trabalho/escudo-mcp/">Estudo e simulação</a></li>
+            <li><a href="https://github.com/Lucasdoreac/escudo-mcp">Repositório</a></li>
+            <li><a href="https://lucasdoreac.github.io/escudo-mcp/">Página do projeto</a></li>
+          </ul>
+        </div>
+      </article>
+      <article class="tela projeto" data-encaixe aria-labelledby="p-crivo">
+        <div class="bloco">
+          <p class="rotulo"><span>Inteligência artificial</span><span>peça: a lente</span></p>
+          <h3 id="p-crivo">crivo-ia</h3>
+          <p>Motor determinístico de avaliação e portão de regressão para sistemas de IA. Valida contratos JSON, barra dado pessoal na resposta, mede latência P95 e custo e bloqueia queda contra a linha de base.</p>
+          <p class="prova">Mede o tempo da IA de verdade · 9 de 9 casos de dado pessoal</p>
+          <ul class="links">
+            <li><a class="botao" href="https://lucasdoreac.github.io/trabalho/crivo-ia/">Estudo e simulação</a></li>
+            <li><a href="https://github.com/Lucasdoreac/crivo-ia">Repositório</a></li>
+            <li><a href="https://lucasdoreac.github.io/crivo-ia/">Página do projeto</a></li>
+          </ul>
+        </div>
+      </article>
+      <article class="tela projeto" data-encaixe aria-labelledby="p-trilha">
+        <div class="bloco">
+          <p class="rotulo"><span>Sistemas</span><span>peça: a arcada</span></p>
+          <h3 id="p-trilha">trilha-controle</h3>
+          <p>Motor declarativo de execução idempotente, com política de risco, barreira de aprovação humana assinada com chave SSH e trilha encadeada que acusa edição, corte e apagamento.</p>
+          <p class="prova">15 de 15 ataques barrados · aprovação assinada com chave SSH</p>
+          <ul class="links">
+            <li><a class="botao" href="https://lucasdoreac.github.io/trabalho/trilha-controle/">Estudo e simulação</a></li>
+            <li><a href="https://github.com/Lucasdoreac/trilha-controle">Repositório</a></li>
+            <li><a href="https://lucasdoreac.github.io/trilha-controle/">Página do projeto</a></li>
+          </ul>
+        </div>
+      </article>
+    </section>
+
+    <section id="contato" class="secao contato" data-cena="2" aria-labelledby="titulo-contato">
+      <div class="tela" data-encaixe>
+        <div class="bloco">
+          <p class="rotulo">Vagas e projetos em 2027</p>
+          <h2 id="titulo-contato">Vamos conversar.</h2>
+          <p>Disponível para vagas em Segurança digital, Engenharia de IA e Sistemas, e para projetos sob medida de auditoria, automação com controle humano e integrações MCP.</p>
+          <div class="acoes">
+            <a class="botao botao-cheio" href="https://wa.me/5561993580909?text=Ol%C3%A1%2C%20Hako%21%20Vim%20pelo%20seu%20portf%C3%B3lio.">Conversar no WhatsApp</a>
+            <a class="botao" href="https://github.com/Lucasdoreac">Perfil no GitHub</a>
+          </div>
+          <p class="miudo"><a href="https://lucasdoreac.github.io/cv/">Currículo completo</a> · <a href="https://lucasdoreac.github.io/">Site atual, com o acervo inteiro</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>© 2026 Lucas Dórea Cardoso · prova de conceito · código MIT</p>
+    <p>O CAO e a arte dele são do Hako. Fontes Big Shoulders e IBM Plex, licença OFL.</p>
+  </footer>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
