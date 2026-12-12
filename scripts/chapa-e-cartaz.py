@@ -13,13 +13,17 @@ import re
 
 import numpy as np
 from PIL import Image, ImageDraw
-from shapely.geometry import Polygon
+from shapely.geometry import Polygon, box
 from shapely.ops import unary_union
 
 ORIGEM, DESTINO = 'arte/cao-marx1/cao-original.json', 'public/arte/cao.json'
-# Mesma lista de src/gl/cao.js (FIXAS). O chapéu inteiro é uma peça só, fixa.
-FIXAS = ['placa', 'copa', 'aba', 'faixa', 'chifre-D', 'chifre-E']
-CHAPAS = ['placa', 'copa']  # as fixas que recebem furos
+# Mesma lista de src/gl/cao.js (FIXAS): só a chapa do rosto fica. O chapéu sobe inteiro.
+FIXAS = ['placa']
+# Chapas que recebem os furos das peças que ficam por cima delas.
+FUROS = {
+    'placa': r'^(C-|O-|D-|E-|dente|ponte|nariz)',
+    'copa': r'^(martelo|foice)-',
+}
 dados = json.load(open(ORIGEM))
 
 
@@ -33,6 +37,35 @@ def poligono(subcaminhos):
 
 
 formas = {k: poligono(v) for k, v in dados['pieces'].items()}
+
+# 0a. Fundo de estúdio: o cinza ligado aos cantos da foto (preenchimento a partir das bordas).
+#     O metal cinza do chapéu não entra, porque fica cercado pelo contorno escuro. Esse fundo
+#     é recortado de todas as peças (a copa sobrava para fora no canto de cima à esquerda).
+_rgb = np.asarray(Image.open('arte/cao-marx1/fonte-cao-marx1.png').convert('RGB')).astype(int)
+_lum = _rgb.mean(2)
+# Liso: desvio do brilho numa janela de 7 px baixo (o fundo é liso; o metal tem riscos).
+_k = 7
+_pad = np.pad(_lum, _k // 2, mode='edge')
+_jan = np.lib.stride_tricks.sliding_window_view(_pad, (_k, _k))
+_liso = _jan.std(axis=(2, 3)) < 3.2
+_cinza = (_lum > 58) & (_lum < 140) & ((_rgb.max(2) - _rgb.min(2)) < 20) & _liso
+_mapa = Image.fromarray((_cinza * 255).astype(np.uint8)).copy()
+for canto in [(0, 0), (1023, 0), (0, 1023), (1023, 1023), (512, 0)]:
+    if _mapa.getpixel(canto) == 255:
+        ImageDraw.floodfill(_mapa, canto, 128)
+_fundo = np.asarray(_mapa) == 128
+_C = 2
+_cel = _fundo.reshape(1024 // _C, _C, 1024 // _C, _C).mean((1, 3)) > 0.5
+Image.fromarray(np.where(_fundo[..., None], [255, 0, 255], _rgb).astype(np.uint8)).save('/tmp/fundo-estudio.png')
+FUNDO_ESTUDIO = unary_union([box(x * _C, y * _C, (x + 1) * _C, (y + 1) * _C) for y, x in zip(*np.nonzero(_cel))]).buffer(2).buffer(-2)
+for k in list(formas):
+    antes = formas[k].area
+    f = formas[k].difference(FUNDO_ESTUDIO).buffer(-0.8).buffer(0.8)
+    if hasattr(f, 'geoms'):
+        f = unary_union([g for g in f.geoms if g.area > 30])
+    formas[k] = f
+    if antes - f.area > 50:
+        print(f'{k}: {antes - f.area:.0f} px² de fundo de estúdio recortados')
 
 # 0. A placa passava da moldura de cobre do rosto: sobrava uma faixa do fundo cinza de estúdio
 #    da foto nas laterais e embaixo. A placa agora termina no contorno externo das peças do
@@ -50,18 +83,25 @@ def pixels(forma):
     return np.asarray(m) > 0
 print(f"placa: {formas['placa'].area - placa.area:.0f} px² aparados; cinza de estúdio dentro: antes {(pixels(formas['placa']) & cinza).sum()} px, depois {(pixels(placa) & cinza).sum()} px")
 formas['placa'] = placa
-moveis = unary_union([f for k, f in formas.items() if k not in FIXAS]).buffer(1.5, join_style='mitre')
-for chapa in CHAPAS:
-    furada = formas[chapa].difference(moveis).simplify(0.6)
-    partes = list(furada.geoms) if hasattr(furada, 'geoms') else [furada]
+def aneis_de(forma):
+    partes = list(forma.geoms) if hasattr(forma, 'geoms') else [forma]
     aneis = []
     for parte in partes:
-        if parte.area < 40:
+        if parte.is_empty or parte.area < 40:
             continue
         for anel in [parte.exterior, *parte.interiors]:
             aneis.append([round(c, 1) for xy in list(anel.coords)[:-1] for c in xy])
-    dados['pieces'][chapa] = aneis
-    print(f'{chapa}: {len(aneis)} anéis depois dos furos')
+    return aneis
+
+
+for chapa, padrao in FUROS.items():
+    cima = unary_union([f for k, f in formas.items() if re.match(padrao, k)]).buffer(1.5, join_style='mitre')
+    formas[chapa] = formas[chapa].difference(cima).simplify(0.6)
+originais = {k: poligono(v) for k, v in dados['pieces'].items()}
+for k, f in formas.items():
+    if k in FUROS or abs(originais[k].area - f.area) > 50:
+        dados['pieces'][k] = aneis_de(f)
+        print(f'{k}: {len(dados["pieces"][k])} anéis gravados')
 dados['fixas'] = FIXAS
 json.dump(dados, open(DESTINO, 'w'), separators=(',', ':'))
 
