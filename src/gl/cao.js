@@ -2,22 +2,44 @@
 // Mesma extrusão do visualizador da skill relevo-glb, feita no navegador:
 // os contornos pesam 18 KB, contra 889 KB do GLB otimizado.
 import {
-  ExtrudeGeometry, ShapePath, Group, Mesh, Vector3, Box3,
-  MeshStandardMaterial, Color,
+  ExtrudeGeometry, ShapePath, Group, Mesh, Vector3, Box3, Euler, Quaternion,
+  MeshStandardMaterial, Color, CanvasTexture, NearestFilter, Float32BufferAttribute,
 } from 'three';
 
 // Peças que representam cada projeto (cena 2).
+// escudo-mcp: o emblema sobre a chapa do chapéu; crivo-ia: a lente; trilha-controle: a boca.
 export const PECAS_DO_PROJETO = [
-  ['copa', 'faixa'],                                   // escudo-mcp
-  ['O-lente', 'O-aro'],                                // crivo-ia
-  ['dente-1', 'dente-2', 'dente-3', 'dente-4', 'ponte-1', 'ponte-2', 'ponte-3'], // trilha-controle
+  ['copa', 'martelo-cabeca', 'martelo-cabo', 'foice-lamina', 'foice-cabo'],
+  ['O-lente', 'O-aro'],
+  ['dente-1', 'dente-2', 'dente-3', 'dente-4', 'ponte-1', 'ponte-2', 'ponte-3'],
 ];
+
+// A chapa do chapéu fica: é a única chapa que permanece. Ela tem os furos do emblema.
+export const FIXAS = ['copa'];
+
+// Grupos que saem juntos, para a máscara não se dispersar em peças soltas.
+// t = translação (mundo), g = giro do grupo em volta do próprio centro, a = atraso na rolagem.
+const GRUPOS = [
+  { nome: 'emblema', de: /^(martelo|foice)-/, t: [1.1, 1.5, 2.6], g: [-0.35, 0.45, 0.12], a: 0 },
+  { nome: 'aba', de: /^(aba|faixa|chifre-)/, t: [0, -0.2, 2.4], g: [-0.95, 0, 0], a: 0.05 },
+  { nome: 'olho-C', de: /^C-/, t: [-2.7, 0.5, 1.7], g: [0.1, -0.55, 0.15], a: 0.12 },
+  { nome: 'olho-O', de: /^O-/, t: [2.7, 0.4, 1.9], g: [0.1, 0.55, -0.15], a: 0.14 },
+  { nome: 'nariz', de: /^nariz$/, t: [0, -0.5, 2.8], g: [0.3, 0, 0], a: 0.2 },
+  { nome: 'boca', de: /^(dente|ponte)-/, t: [0, -2.8, 1.9], g: [0.55, 0, 0], a: 0.24 },
+  { nome: 'lado-E', de: /^E-/, t: [-2.4, -0.9, 1.3], g: [0, -0.6, 0.1], a: 0.28 },
+  { nome: 'lado-D', de: /^D-/, t: [2.4, -0.9, 1.3], g: [0, 0.6, -0.1], a: 0.3 },
+];
+
+// A chapa cinza de trás saiu do modelo: o rosto é só a máscara em peças, com o molde embaixo.
+export const REMOVIDAS = ['placa'];
 
 /** Gera as geometrias uma vez; cada cena cria as próprias malhas por cima delas. */
 export function geometrias(dados) {
   const { size, origin, px, lens } = dados;
   const lista = [];
+  const ids = new Map(Object.keys(dados.pieces).map((nome, i) => [nome, i + 1]));
   for (const [nome, subcaminhos] of Object.entries(dados.pieces)) {
+    if (REMOVIDAS.includes(nome)) continue;
     const caminho = new ShapePath();
     for (const pts of subcaminhos) {
       caminho.moveTo(pts[0], pts[1]);
@@ -36,14 +58,68 @@ export function geometrias(dados) {
       uv.setXY(i, x / size[0], 1 - y / size[1]);
       pos.setXYZ(i, (x - origin[0]) * px, (origin[1] - y) * px, -d * px);
     }
+    geo.setAttribute('dono', new Float32BufferAttribute(new Float32Array(pos.count).fill(ids.get(nome)), 1));
     geo.computeVertexNormals();
     geo.computeBoundingBox();
     const centro = geo.boundingBox.getCenter(new Vector3());
     // Recentra a geometria na própria peça, para girar cada peça em torno de si.
     geo.translate(-centro.x, -centro.y, 0);
-    lista.push({ nome, geo, centro, z: dados.z[nome] || 0 });
+    const tam = geo.boundingBox.getSize(new Vector3());
+    lista.push({ nome, geo, centro, tam: Math.max(tam.x, tam.y), z: dados.z[nome] || 0 });
   }
+  lista.donos = mapaDeDonos(dados, ids);
   return lista;
+}
+
+/**
+ * Mapa de donos: cada pixel da prancha pertence à última peça pintada ali, na ordem de
+ * montagem (z crescente). A foto só aparece no tampo da peça dona; embaixo de uma peça que
+ * está por cima, o tampo fica metal liso. Sem isso, a placa repetia a boca, o nariz e o C
+ * pintados quando essas peças saíam (cópia que ficava para trás).
+ */
+function mapaDeDonos(dados, ids) {
+  const [w, h] = dados.size;
+  const tela = document.createElement('canvas');
+  tela.width = w; tela.height = h;
+  const ctx = tela.getContext('2d');
+  // O contorno medido fica um pouco para dentro do desenho; o traço cobre a borda de cobre
+  // que sobrava em volta do encaixe vazio.
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.round(w / 128);
+  const ordem = Object.keys(dados.pieces).filter((n) => !REMOVIDAS.includes(n)).sort((a, b) => (dados.z[a] || 0) - (dados.z[b] || 0) || ids.get(a) - ids.get(b));
+  for (const nome of ordem) {
+    const id = ids.get(nome);
+    ctx.fillStyle = ctx.strokeStyle = `rgb(${id & 255},${(id >> 8) & 255},0)`;
+    ctx.beginPath();
+    for (const pts of dados.pieces[nome]) {
+      ctx.moveTo(pts[0], pts[1]);
+      for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+      ctx.closePath();
+    }
+    ctx.fill('evenodd');
+    ctx.stroke();
+  }
+  const mapa = new CanvasTexture(tela);
+  mapa.minFilter = mapa.magFilter = NearestFilter;
+  mapa.generateMipmaps = false;
+  return mapa;
+}
+
+/** A foto só no tampo da peça dona do pixel; avesso e zonas encobertas viram metal escuro. */
+function soDono(material, donos) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uDonos = { value: donos };
+    shader.vertexShader = 'attribute float dono; varying vec3 vDonoUv; varying float vDono;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDonoUv = vec3(uv, normal.z); vDono = dono;');
+    shader.fragmentShader = 'uniform sampler2D uDonos; varying vec3 vDonoUv; varying float vDono;\n' + shader.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        vec3 codigo = floor(texture2D(uDonos, vDonoUv.xy).rgb * 255. + .5);
+        bool foto = abs(codigo.r + codigo.g * 256. - vDono) < .25 && vDonoUv.z > .85;
+        if (!foto) diffuseColor.rgb = vec3(.064, .062, .059) * diffuse;`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (!foto) totalEmissiveRadiance = vec3(0.);');
+  };
+  material.customProgramCacheKey = () => 'cao-so-dono';
+  return material;
 }
 
 function areaDe(shape) {
@@ -54,12 +130,12 @@ function areaDe(shape) {
 }
 
 /** Materiais de uma cena: a prancha como cor, borda de cobre, aro escuro e lâmpada. */
-export function materiais(textura) {
+export function materiais(textura, donos) {
   return {
-    face: new MeshStandardMaterial({ map: textura, roughness: 0.58, metalness: 0.2, emissiveMap: textura, emissive: new Color(0xffffff), emissiveIntensity: 0.16 }),
+    face: soDono(new MeshStandardMaterial({ map: textura, roughness: 0.58, metalness: 0.2, emissiveMap: textura, emissive: new Color(0xffffff), emissiveIntensity: 0.16 }), donos),
     borda: new MeshStandardMaterial({ color: new Color('#ae5515'), metalness: 0.6, roughness: 0.38, emissive: new Color('#ff7a1a'), emissiveIntensity: 0 }),
     aro: new MeshStandardMaterial({ color: new Color('#352017'), metalness: 0.62, roughness: 0.5 }),
-    lampada: new MeshStandardMaterial({ map: textura, emissiveMap: textura, emissive: new Color(0xffffff), emissiveIntensity: 1.6, roughness: 0.3, metalness: 0.1 }),
+    lampada: soDono(new MeshStandardMaterial({ map: textura, emissiveMap: textura, emissive: new Color(0xffffff), emissiveIntensity: 1.6, roughness: 0.3, metalness: 0.1 }), donos),
   };
 }
 
@@ -71,6 +147,7 @@ export function criarCao(geos, mats, dados) {
   const raiz = new Group();
   const pecas = [];
   const caixa = new Box3();
+  const grupos = new Map();
   for (const { nome, geo, centro, z } of geos) {
     const ehLente = nome === dados.lens, ehAro = nome === dados.rim;
     const mesh = new Mesh(geo, [ehLente ? mats.lampada : mats.face, ehAro ? mats.aro : mats.borda]);
@@ -79,16 +156,15 @@ export function criarCao(geos, mats, dados) {
     mesh.position.copy(casa);
     raiz.add(mesh);
     caixa.expandByObject(mesh);
-    const dist = Math.hypot(centro.x, centro.y);
-    const semente = hash(nome);
-    const fundo = ['placa', 'copa', 'aba', 'faixa', 'C-disco', 'O-aro'].includes(nome);
-    const saida = new Vector3(
-      centro.x * (0.55 + semente * 0.35),
-      centro.y * (0.45 + semente * 0.3) + (centro.y > 2 ? 0.6 : 0),
-      fundo ? -1.6 - semente * 1.2 : 1.2 + semente * 2.4,
-    );
-    const giro = new Vector3((semente - 0.5) * 0.9, (hash(nome + 'y') - 0.5) * 1.1, (hash(nome + 'z') - 0.5) * 0.7);
-    pecas.push({ mesh, nome, casa, saida, giro, atraso: Math.min(0.32, (5 - Math.min(dist, 5)) * 0.02 + semente * 0.18) });
+    const grupo = FIXAS.includes(nome) ? null : GRUPOS.find((g) => g.de.test(nome)) || null;
+    const peca = { mesh, nome, casa, grupo, semente: hash(nome), atraso: grupo ? grupo.a + hash(nome) * 0.03 : 0 };
+    if (grupo) { if (!grupos.has(grupo)) grupos.set(grupo, []); grupos.get(grupo).push(peca); }
+    pecas.push(peca);
+  }
+  // Centro de cada grupo: o pivô do giro.
+  for (const [g, lista] of grupos) {
+    const c = lista.reduce((a, p) => a.add(p.casa), new Vector3()).divideScalar(lista.length);
+    for (const p of lista) { p.pivo = c; p.solto = new Vector3((p.semente - 0.5) * 0.25, (hash(p.nome + 'y') - 0.5) * 0.25, p.semente * 0.35); }
   }
   return { raiz, pecas, caixa };
 }
@@ -96,21 +172,23 @@ export function criarCao(geos, mats, dados) {
 const curva = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)); // expo out
 export const suave = (a, b, t) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
 
-/** Posiciona as peças para um grau de abertura t (0..1) e um tempo para a deriva parada. */
+const _q = new Quaternion(), _e = new Euler(), _v = new Vector3();
+/** Posiciona as peças para um grau de abertura t (0..1). Cada grupo sai inteiro e gira em volta do centro. */
 export function abrir(cao, t, tempo = 0, deriva = 0) {
   for (const p of cao.pecas) {
-    const local = curva(suave(p.atraso, p.atraso + 0.68, t));
+    if (!p.grupo) { p.mesh.position.copy(p.casa); p.mesh.rotation.set(0, 0, 0); continue; }
+    const g = p.grupo;
+    const local = curva(suave(p.atraso, p.atraso + 0.62, t));
     const balanco = deriva * local;
+    _e.set(g.g[0] * local + Math.sin(tempo * 0.4 + g.a * 30) * 0.03 * balanco, g.g[1] * local, g.g[2] * local);
+    _q.setFromEuler(_e);
+    _v.copy(p.casa).sub(p.pivo).applyQuaternion(_q);
     p.mesh.position.set(
-      p.casa.x + p.saida.x * local,
-      p.casa.y + p.saida.y * local + Math.sin(tempo * 0.6 + p.atraso * 20) * 0.06 * balanco,
-      p.casa.z + p.saida.z * local,
+      p.pivo.x + _v.x + g.t[0] * local + p.solto.x * local,
+      p.pivo.y + _v.y + g.t[1] * local + p.solto.y * local + Math.sin(tempo * 0.6 + g.a * 20) * 0.06 * balanco,
+      p.pivo.z + _v.z + g.t[2] * local + p.solto.z * local,
     );
-    p.mesh.rotation.set(
-      p.giro.x * local + Math.sin(tempo * 0.4 + p.atraso * 9) * 0.05 * balanco,
-      p.giro.y * local,
-      p.giro.z * local,
-    );
+    p.mesh.quaternion.copy(_q);
   }
 }
 
