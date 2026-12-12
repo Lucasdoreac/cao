@@ -1,0 +1,38 @@
+// Confere o dist/ que vai para o GitHub Pages, sem navegador e sem rede.
+import { readFileSync, statSync, readdirSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+
+const falhas = [];
+const exigir = (ok, msg) => { if (!ok) falhas.push(msg); };
+const ler = (f) => readFileSync(`dist/${f}`, 'utf8');
+const index = ler('index.html');
+
+// 1. Base relativa: nenhum recurso local com caminho absoluto (quebraria em /<repo>/).
+for (const f of ['index.html', ...readdirSync('dist/assets').filter((a) => a.endsWith('.css')).map((a) => `assets/${a}`)]) {
+  const absolutos = [...ler(f).matchAll(/(?:href|src)="(\/[^/][^"]*)"|url\((\/[^/][^)]*)\)/g)].map((m) => m[1] || m[2]);
+  exigir(!absolutos.length, `${f}: caminho absoluto ${absolutos.join(', ')}`);
+}
+// 2. O 404 recebe <base> com o caminho do site (o Pages serve o 404 em qualquer profundidade).
+exigir(/<base href="\/[^"]*\/?">/.test(ler('404.html')), '404.html sem <base href>');
+
+// 3. Conteúdo real no HTML, sem depender de JavaScript.
+for (const t of ['Sistemas que passam no crivo.', 'escudo-mcp', 'crivo-ia', 'trilha-controle', 'wa.me/5561993580909', 'github.com/Lucasdoreac', 'Vamos conversar.']) exigir(index.includes(t), `index.html sem "${t}"`);
+exigir(/<canvas id="cena" aria-hidden="true">/.test(index), 'canvas sem aria-hidden');
+exigir(index.includes('prefers-reduced-motion: reduce'), 'sem a decisão de reduzir movimento no <head>');
+exigir(/<img [^>]*alt="[^"]{20,}"/.test(index), 'cartaz sem texto alternativo');
+
+// 4. Peso: entrada leve; o 3D só vem sob demanda. Teto da primeira visita com 3D: 2 MB.
+const tam = (f) => gzipSync(readFileSync(`dist/${f}`)).length;
+const assets = readdirSync('dist/assets');
+const entrada = assets.filter((a) => /^index-.*\.js$/.test(a)).map((a) => tam(`assets/${a}`)).reduce((a, b) => a + b, 0);
+const app = assets.filter((a) => /^app-.*\.js$/.test(a)).map((a) => tam(`assets/${a}`)).reduce((a, b) => a + b, 0);
+exigir(entrada < 10 * 1024, `entrada JS com ${entrada} B (teto 10 KB)`);
+exigir(!/three|WebGLRenderer/.test(index), 'three.js no HTML inicial');
+const bin = (f) => statSync(`dist/${f}`).size;
+const visita3d = tam('index.html') + entrada + app + assets.filter((a) => a.endsWith('.css')).map((a) => tam(`assets/${a}`)).reduce((a, b) => a + b, 0)
+  + bin('fontes/ombros-100_900-normal.woff2') + bin('fontes/plex-sans-400-normal.woff2') + bin('fontes/plex-mono-400-normal.woff2')
+  + bin('arte/cao-1024.webp') + bin('arte/cao-marx1-cartaz.webp') + tam('arte/cao.json') + tam('favicon.svg');
+exigir(visita3d < 2 * 1024 * 1024, `primeira visita com 3D estimada em ${visita3d} B (teto 2 MB)`);
+
+if (falhas.length) { console.error('FALHOU:\n- ' + falhas.join('\n- ')); process.exit(1); }
+console.log(`ok: base relativa, 404 com <base>, conteúdo no HTML, entrada ${(entrada / 1024).toFixed(1)} KB, 3D ${(app / 1024).toFixed(0)} KB, primeira visita com 3D ~${(visita3d / 1024).toFixed(0)} KB (gzip estimado)`);

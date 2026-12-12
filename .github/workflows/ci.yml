@@ -1,0 +1,30 @@
+# Padrão do Hako (modelos/PADRAO.md): só evento de código, barato, mesma prova do Mac.
+name: Verificação
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: sh provas/rodar.sh
+      - uses: astral-sh/setup-uv@v10
+      - name: Escudo audita o próprio repositório
+        run: uvx --from git+https://github.com/Lucasdoreac/escudo-mcp escudo-mcp auditar . --politica escudo-politica.json

@@ -1,0 +1,43 @@
+# Publica o dist/ do Vite no GitHub Pages. Só quando o site muda (regra 3 do PADRAO.md);
+# aqui o site é gerado pelo build, então o filtro olha as fontes, não docs/.
+name: Publicar página
+
+on:
+  push:
+    branches: [main]
+    paths: ["index.html", "404.html", "src/**", "public/**", "vite.config.js", "package*.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - id: pages
+        uses: actions/configure-pages@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: sh provas/rodar.sh
+        env:
+          PAGES_BASE: ${{ steps.pages.outputs.base_path }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v5
