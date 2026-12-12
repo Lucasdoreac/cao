@@ -1,0 +1,70 @@
+# Medidas da prova de conceito (12/12/2026)
+
+Só o que foi medido. Ambiente: MacBook Air M1 8 GB, Google Chrome 159.0.8154.58 com janela e
+GPU real (ANGLE sobre Metal), `vite preview` local, cache desligado, uma aba por vez.
+Roteiro: `scripts/medir.mjs`. Números brutos em `medidas/brutas/2026-12-12-*.json`.
+Durante as medições havia outro `vite preview`, de outro projeto, aberto no Mac.
+
+## Peso da primeira visita (teto: 2 MB)
+
+O servidor local não comprime. A coluna "com gzip" recomprime em gzip os arquivos de texto
+(HTML, CSS, JS, JSON e SVG), como o GitHub Pages faz. Imagens e fontes entram com o tamanho real.
+
+| Situação | Pedidos | Sem compressão | Com gzip | Baixou o 3D |
+|---|---|---|---|---|
+| 1280 px, com 3D | 11 | 913 KB | 374 KB | sim |
+| 390 px, com 3D (textura de 512) | 11 | 868 KB | 329 KB | sim |
+| 1280 px, reduzir movimento | 8 | 141 KB | 127 KB | não |
+| 1280 px, sem WebGL | 8 | 141 KB | 127 KB | não |
+
+O three.js, o postprocessing e o Lenis vêm num arquivo só, baixado depois da primeira pintura
+(173 KB com gzip, segundo o `vite build`).
+
+## Tempo
+
+| Situação | 1ª pintura (FCP) | Maior pintura (LCP) | 3D pronto |
+|---|---|---|---|
+| 1280 px | 176 ms | 176 ms | 637 ms |
+| 390 px | 316 ms | 316 ms | 581 ms |
+| 390 px, Slow 4G (562 ms, 180 KB/s) e CPU 4x mais lenta | 1752 ms | 1836 ms | 7374 ms |
+| 1280 px, reduzir movimento | 188 ms | 188 ms | não carrega |
+| 1280 px, sem WebGL | 284 ms | 284 ms | não carrega |
+
+Nos cinco casos, o título, os três projetos e os 15 links estavam no HTML e visíveis, sem
+rolagem lateral (a largura do documento era igual à da tela).
+
+## FPS no M1
+
+Medido pelo próprio laço de desenho: 3 s parado com o ponteiro sobre a página, depois a página
+inteira rolada com a roda do mouse, para baixo e para cima. Cinco rodadas em 1280 px e três em
+390 px. A resolução adaptativa não precisou baixar a escala em nenhuma (`escala` = 1).
+
+| Tela | FPS médio parado | FPS médio rolando | p95 do quadro | Pior quadro |
+|---|---|---|---|---|
+| 1280 px, densidade 2 | 53,5 a 60 | 57,9 a 60 | 17,6 a 27 ms | 17,8 a 100 ms |
+| 390 px, densidade 3 (desenho limitado a 1,5) | 59,3 a 60 | 60 | 17,4 a 17,7 ms | 17,7 a 34 ms |
+
+No 1280 aparece às vezes um quadro isolado de 34 a 100 ms. Depois que as cenas 2 e 3 passaram a
+ser pré-compiladas no tempo ocioso, o pior quadro ficou entre 18 e 67 ms (duas rodadas). Ainda é
+hipótese que a causa seja a compilação de shaders. O teste que resolve: gravar um perfil de
+desempenho no DevTools durante a primeira transição.
+
+## Memória da aba
+
+Pegada de memória (footprint do `top`, não RSS), lida 9 s depois do fim da rolagem.
+
+| Situação | Processo da aba | Processo da GPU do Chrome | Heap JS |
+|---|---|---|---|
+| 1280 px, com 3D | 68 a 71 MB | 334 a 426 MB | 11 a 13 MB |
+| 390 px, com 3D | 64 a 65 MB | 123 a 146 MB | 10 a 13 MB |
+| 1280 px, reduzir movimento | 29 MB | 107 MB | 2 MB |
+| 1280 px, sem WebGL | 28 MB | 64 MB | 2 MB |
+
+O processo da GPU é do Chrome inteiro (inclui a composição da janela), não só do canvas.
+
+## O que não foi medido
+
+- Celular de verdade: a rodada de 390 px é o Chrome do Mac imitando um celular, com a GPU do M1.
+- O site publicado no GitHub Pages (nada foi publicado).
+- Leitor de tela de verdade (VoiceOver). Só foi conferido que o conteúdo é HTML e o canvas é
+  `aria-hidden`.

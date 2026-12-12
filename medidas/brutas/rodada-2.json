@@ -1,0 +1,311 @@
+{
+ "data": "2026-12-12T18:00:05.980Z",
+ "url": "http://127.0.0.1:4400/",
+ "chrome": "Google Chrome 159.0.8154.58",
+ "rodadas": [
+  {
+   "nome": "computador 1280",
+   "largura": 1280,
+   "altura": 800,
+   "dpr": 2,
+   "modo": "com-gl",
+   "cpu": 1,
+   "rede": "sem limite",
+   "duracao_s": 20.654,
+   "fcp_ms": 232,
+   "lcp_ms": 232,
+   "gl_pronto_ms": 507,
+   "texto_visivel": 3,
+   "links": 15,
+   "largura_documento": 1280,
+   "peso_primeira_tela": {
+    "pedidos": 11,
+    "bytes_sem_compressao": 913027,
+    "bytes_com_gzip_do_pages": 374478,
+    "por_tipo_kb": {
+     "html": 3,
+     "css": 3,
+     "woff2": 94,
+     "js": 168,
+     "webp": 90,
+     "svg": 0,
+     "json": 8
+    },
+    "baixou_3d": true
+   },
+   "peso_total": {
+    "pedidos": 11,
+    "bytes_sem_compressao": 913027,
+    "bytes_com_gzip_do_pages": 374478,
+    "por_tipo_kb": {
+     "html": 3,
+     "css": 3,
+     "woff2": 94,
+     "js": 168,
+     "webp": 90,
+     "svg": 0,
+     "json": 8
+    },
+    "baixou_3d": true
+   },
+   "quadros": {
+    "parado": {
+     "quadros": 178,
+     "fps_medio": 60,
+     "p95_ms": 17.6,
+     "pior_ms": 17.7,
+     "acima_20ms_pct": 0
+    },
+    "rolando": {
+     "quadros": 525,
+     "fps_medio": 57.7,
+     "p95_ms": 17.7,
+     "pior_ms": 100,
+     "acima_20ms_pct": 2.1
+    },
+    "escala": 1,
+    "programas": 17,
+    "geometrias": 48,
+    "texturas": 17
+   },
+   "heap_js_mb": 11,
+   "memoria": {
+    "renderer_mb": 66,
+    "gpu_mb": 354,
+    "processos": 6
+   },
+   "erros": []
+  },
+  {
+   "nome": "celular 390",
+   "largura": 390,
+   "altura": 844,
+   "dpr": 3,
+   "modo": "com-gl",
+   "cpu": 1,
+   "rede": "sem limite",
+   "duracao_s": 20.37,
+   "fcp_ms": 236,
+   "lcp_ms": 236,
+   "gl_pronto_ms": 968,
+   "texto_visivel": 3,
+   "links": 15,
+   "largura_documento": 390,
+   "peso_primeira_tela": {
+    "pedidos": 11,
+    "bytes_sem_compressao": 867891,
+    "bytes_com_gzip_do_pages": 329342,
+    "por_tipo_kb": {
+     "html": 3,
+     "css": 3,
+     "woff2": 94,
+     "webp": 46,
+     "js": 168,
+     "svg": 0,
+     "json": 8
+    },
+    "baixou_3d": true
+   },
+   "peso_total": {
+    "pedidos": 11,
+    "bytes_sem_compressao": 867891,
+    "bytes_com_gzip_do_pages": 329342,
+    "por_tipo_kb": {
+     "html": 3,
+     "css": 3,
+     "woff2": 94,
+     "webp": 46,
+     "js": 168,
+     "svg": 0,
+     "json": 8
+    },
+    "baixou_3d": true
+   },
+   "quadros": {
+    "parado": {
+     "quadros": 175,
+     "fps_medio": 60,
+     "p95_ms": 17.6,
+     "pior_ms": 17.7,
+     "acima_20ms_pct": 0
+    },
+    "rolando": {
+     "quadros": 520,
+     "fps_medio": 59.3,
+     "p95_ms": 17.6,
+     "pior_ms": 100,
+     "acima_20ms_pct": 0.4
+    },
+    "escala": 1,
+    "programas": 15,
+    "geometrias": 46,
+    "texturas": 13
+   },
+   "heap_js_mb": 10,
+   "memoria": {
+    "renderer_mb": 63,
+    "gpu_mb": 121,
+    "processos": 6
+   },
+   "erros": []
+  },
+  {
+   "nome": "celular 390, Slow 4G e CPU 4x (só carregamento)",
+   "largura": 390,
+   "altura": 844,
+   "dpr": 3,
+   "modo": "com-gl",
+   "cpu": 4,
+   "rede": "Slow 4G (562,5 ms, 180 KB/s)",
+   "duracao_s": 16.934,
+   "fcp_ms": 1728,
+   "lcp_ms": 1812,
+   "gl_pronto_ms": 7888,
+   "texto_visivel": 3,
+   "links": 15,
+   "largura_documento": 390,
+   "peso_primeira_tela": {
+    "pedidos": 11,
+    "bytes_sem_compressao": 867891,
+    "bytes_com_gzip_do_pages": 329342,
+    "por_tipo_kb": {
+     "html": 3,
+     "css": 3,
+     "webp": 46,
+     "js": 168,
+     "woff2": 94,
+     "svg": 0,
+     "json": 8
+    },
+    "baixou_3d": true
+   },
+   "peso_total": {
+    "pedidos": 11,
+    "bytes_sem_compressao": 867891,
+    "bytes_com_gzip_do_pages": 329342,
+    "por_tipo_kb": {
+     "html": 3,
+     "css": 3,
+     "webp": 46,
+     "js": 168,
+     "woff2": 94,
+     "svg": 0,
+     "json": 8
+    },
+    "baixou_3d": true
+   },
+   "quadros": null,
+   "heap_js_mb": 10,
+   "memoria": {
+    "renderer_mb": 60,
+    "gpu_mb": 126,
+    "processos": 6
+   },
+   "erros": []
+  },
+  {
+   "nome": "computador 1280, reduzir movimento",
+   "largura": 1280,
+   "altura": 800,
+   "dpr": 2,
+   "modo": "sem-gl",
+   "cpu": 1,
+   "rede": "sem limite",
+   "duracao_s": 9.118,
+   "fcp_ms": 256,
+   "lcp_ms": 256,
+   "gl_pronto_ms": null,
+   "texto_visivel": 3,
+   "links": 15,
+   "largura_documento": 1280,
+   "peso_primeira_tela": {
+    "pedidos": 8,
+    "bytes_sem_compressao": 140967,
+    "bytes_com_gzip_do_pages": 126531,
+    "por_tipo_kb": {
+     "html": 3,
+     "css": 3,
+     "woff2": 94,
+     "js": 1,
+     "webp": 22,
+     "svg": 0
+    },
+    "baixou_3d": false
+   },
+   "peso_total": {
+    "pedidos": 8,
+    "bytes_sem_compressao": 140967,
+    "bytes_com_gzip_do_pages": 126531,
+    "por_tipo_kb": {
+     "html": 3,
+     "css": 3,
+     "woff2": 94,
+     "js": 1,
+     "webp": 22,
+     "svg": 0
+    },
+    "baixou_3d": false
+   },
+   "quadros": null,
+   "heap_js_mb": 2,
+   "memoria": {
+    "renderer_mb": 28,
+    "gpu_mb": 68,
+    "processos": 6
+   },
+   "erros": []
+  },
+  {
+   "nome": "computador 1280, sem WebGL",
+   "largura": 1280,
+   "altura": 800,
+   "dpr": 2,
+   "modo": "sem-gl",
+   "cpu": 1,
+   "rede": "sem limite",
+   "duracao_s": 9.057,
+   "fcp_ms": 140,
+   "lcp_ms": 140,
+   "gl_pronto_ms": null,
+   "texto_visivel": 3,
+   "links": 15,
+   "largura_documento": 1280,
+   "peso_primeira_tela": {
+    "pedidos": 8,
+    "bytes_sem_compressao": 140967,
+    "bytes_com_gzip_do_pages": 126531,
+    "por_tipo_kb": {
+     "html": 3,
+     "css": 3,
+     "js": 1,
+     "webp": 22,
+     "woff2": 94,
+     "svg": 0
+    },
+    "baixou_3d": false
+   },
+   "peso_total": {
+    "pedidos": 8,
+    "bytes_sem_compressao": 140967,
+    "bytes_com_gzip_do_pages": 126531,
+    "por_tipo_kb": {
+     "html": 3,
+     "css": 3,
+     "js": 1,
+     "webp": 22,
+     "woff2": 94,
+     "svg": 0
+    },
+    "baixou_3d": false
+   },
+   "quadros": null,
+   "heap_js_mb": 2,
+   "memoria": {
+    "renderer_mb": 28,
+    "gpu_mb": 70,
+    "processos": 6
+   },
+   "erros": []
+  }
+ ]
+}
