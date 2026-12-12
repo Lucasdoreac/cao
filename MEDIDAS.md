@@ -76,6 +76,25 @@ Mesmo roteiro, uma rodada de cada situação (`medidas/brutas/2026-12-12-sem-var
 
 Nenhum erro no console em nenhuma das cinco.
 
+## Rodada depois do molde com circuito (máscara sem a chapa do rosto, saída em grupos)
+
+Duas rodadas com 3D e uma de cada versão sem 3D (`medidas/brutas/2026-12-12-grupos-*.json`).
+O peso subiu porque o cartaz da primeira tela agora tem transparência (72 KB, antes 22 KB) e
+porque o contorno da chapa do chapéu ganhou os furos do emblema.
+
+| Situação | Com gzip | FCP | 3D pronto | FPS parado | FPS rolando | Pior quadro rolando | Aba | GPU do Chrome |
+|---|---|---|---|---|---|---|---|---|
+| 1280 px, com 3D | 430 KB | 212 a 268 ms | 679 a 822 ms | 60 | 58,2 a 59,2 | 100 ms | 80 a 83 MB | 402 a 458 MB |
+| 390 px, com 3D | 385 KB | 264 a 300 ms | 682 a 702 ms | 60 | 59,4 a 59,6 | 50 a 100 ms | 78 a 79 MB | 166 a 169 MB |
+| 1280 px, reduzir movimento | 176 KB | 380 ms | não carrega | não se aplica | não se aplica | não se aplica | 32 MB | 80 MB |
+| 1280 px, sem WebGL | 176 KB | 204 ms | não carrega | não se aplica | não se aplica | não se aplica | 31 MB | 82 MB |
+
+O desenho do circuito em canvas custa 60 ms uma vez, antes do primeiro quadro (medido com
+`performance.measure('hako:molde-desenho')`, textura de 1536 px no computador e 1024 no celular).
+Na rolagem continua aparecendo um quadro isolado de 50 a 100 ms. A causa ainda é hipótese; o teste
+que resolve é um perfil do DevTools na primeira passagem por cada cena.
+Nenhum erro no console.
+
 ## O que não foi medido
 
 - Celular de verdade: a rodada de 390 px é o Chrome do Mac imitando um celular, com a GPU do M1.

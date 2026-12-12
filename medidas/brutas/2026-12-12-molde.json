@@ -1,0 +1,205 @@
+{
+ "data": "2026-12-12T23:15:02.916Z",
+ "url": "http://127.0.0.1:4400/",
+ "chrome": "Google Chrome 159.0.8154.58",
+ "rodadas": [
+  {
+   "nome": "computador 1280",
+   "largura": 1280,
+   "altura": 800,
+   "dpr": 2,
+   "modo": "com-gl",
+   "cpu": 1,
+   "rede": "sem limite",
+   "duracao_s": 27.34,
+   "fcp_ms": 732,
+   "lcp_ms": 732,
+   "gl_pronto_ms": 1527,
+   "texto_visivel": 3,
+   "links": 15,
+   "largura_documento": 1280,
+   "peso_primeira_tela": {
+    "pedidos": 11,
+    "bytes_sem_compressao": 927952,
+    "bytes_com_gzip_do_pages": 378761,
+    "por_tipo_kb": {
+     "html": 3,
+     "css": 3,
+     "webp": 90,
+     "woff2": 94,
+     "js": 172,
+     "json": 8,
+     "svg": 0
+    },
+    "baixou_3d": true
+   },
+   "peso_total": {
+    "pedidos": 11,
+    "bytes_sem_compressao": 927952,
+    "bytes_com_gzip_do_pages": 378761,
+    "por_tipo_kb": {
+     "html": 3,
+     "css": 3,
+     "webp": 90,
+     "woff2": 94,
+     "js": 172,
+     "json": 8,
+     "svg": 0
+    },
+    "baixou_3d": true
+   },
+   "quadros": {
+    "parado": {
+     "quadros": 165,
+     "fps_medio": 56.5,
+     "p95_ms": 21.1,
+     "pior_ms": 52.8,
+     "acima_20ms_pct": 9.1
+    },
+    "rolando": {
+     "quadros": 506,
+     "fps_medio": 59,
+     "p95_ms": 17.7,
+     "pior_ms": 100,
+     "acima_20ms_pct": 1.4
+    },
+    "escala": 1,
+    "programas": 43,
+    "geometrias": 132,
+    "texturas": 20
+   },
+   "heap_js_mb": 10,
+   "memoria": {
+    "renderer_mb": 81,
+    "gpu_mb": 433,
+    "processos": 6
+   },
+   "erros": []
+  },
+  {
+   "nome": "celular 390",
+   "largura": 390,
+   "altura": 844,
+   "dpr": 3,
+   "modo": "com-gl",
+   "cpu": 1,
+   "rede": "sem limite",
+   "duracao_s": 25.776,
+   "fcp_ms": 196,
+   "lcp_ms": 196,
+   "gl_pronto_ms": 722,
+   "texto_visivel": 3,
+   "links": 15,
+   "largura_documento": 390,
+   "peso_primeira_tela": {
+    "pedidos": 11,
+    "bytes_sem_compressao": 882816,
+    "bytes_com_gzip_do_pages": 333625,
+    "por_tipo_kb": {
+     "html": 3,
+     "css": 3,
+     "webp": 46,
+     "woff2": 94,
+     "js": 172,
+     "json": 8,
+     "svg": 0
+    },
+    "baixou_3d": true
+   },
+   "peso_total": {
+    "pedidos": 11,
+    "bytes_sem_compressao": 882816,
+    "bytes_com_gzip_do_pages": 333625,
+    "por_tipo_kb": {
+     "html": 3,
+     "css": 3,
+     "webp": 46,
+     "woff2": 94,
+     "js": 172,
+     "json": 8,
+     "svg": 0
+    },
+    "baixou_3d": true
+   },
+   "quadros": {
+    "parado": {
+     "quadros": 175,
+     "fps_medio": 60,
+     "p95_ms": 17.3,
+     "pior_ms": 17.7,
+     "acima_20ms_pct": 0
+    },
+    "rolando": {
+     "quadros": 516,
+     "fps_medio": 59.7,
+     "p95_ms": 17.3,
+     "pior_ms": 49.9,
+     "acima_20ms_pct": 0.4
+    },
+    "escala": 1,
+    "programas": 41,
+    "geometrias": 128,
+    "texturas": 16
+   },
+   "heap_js_mb": 10,
+   "memoria": {
+    "renderer_mb": 75,
+    "gpu_mb": 164,
+    "processos": 6
+   },
+   "erros": []
+  },
+  {
+   "nome": "computador 1280, reduzir movimento",
+   "largura": 1280,
+   "altura": 800,
+   "dpr": 2,
+   "modo": "sem-gl",
+   "cpu": 1,
+   "rede": "sem limite",
+   "duracao_s": 14.898,
+   "fcp_ms": 212,
+   "lcp_ms": 212,
+   "gl_pronto_ms": null,
+   "texto_visivel": 3,
+   "links": 15,
+   "largura_documento": 1280,
+   "peso_primeira_tela": {
+    "pedidos": 8,
+    "bytes_sem_compressao": 140605,
+    "bytes_com_gzip_do_pages": 126355,
+    "por_tipo_kb": {
+     "html": 3,
+     "css": 3,
+     "webp": 22,
+     "woff2": 94,
+     "js": 1,
+     "svg": 0
+    },
+    "baixou_3d": false
+   },
+   "peso_total": {
+    "pedidos": 8,
+    "bytes_sem_compressao": 140605,
+    "bytes_com_gzip_do_pages": 126355,
+    "por_tipo_kb": {
+     "html": 3,
+     "css": 3,
+     "webp": 22,
+     "woff2": 94,
+     "js": 1,
+     "svg": 0
+    },
+    "baixou_3d": false
+   },
+   "quadros": null,
+   "heap_js_mb": 2,
+   "memoria": {
+    "renderer_mb": 29,
+    "gpu_mb": 88,
+    "processos": 6
+   },
+   "erros": []
+  }
+ ]
+}
