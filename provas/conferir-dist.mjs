@@ -21,6 +21,10 @@ exigir(/<canvas id="cena" aria-hidden="true">/.test(index), 'canvas sem aria-hid
 exigir(index.includes('prefers-reduced-motion: reduce'), 'sem a decisão de reduzir movimento no <head>');
 exigir(/<img [^>]*alt="[^"]{20,}"/.test(index), 'cartaz sem texto alternativo');
 
+// 3b. Regra do Hako: o texto não descreve o desenho do logo (vale para texto, alt, title e aria).
+const proibidas = /(?<![\p{L}])(chapéu|chapeu|copa|aba|faixa|lente|aro|dentes?|martelo|foice)(?![\p{L}])/iu;
+for (const f of ['index.html', '404.html']) { const m = ler(f).match(proibidas); exigir(!m, `${f}: palavra proibida "${m && m[0]}"`); }
+
 // 4. Peso: entrada leve; o 3D só vem sob demanda. Teto da primeira visita com 3D: 2 MB.
 const tam = (f) => gzipSync(readFileSync(`dist/${f}`)).length;
 const assets = readdirSync('dist/assets');
