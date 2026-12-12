@@ -95,6 +95,20 @@ Na rolagem continua aparecendo um quadro isolado de 50 a 100 ms. A causa ainda �
 que resolve é um perfil do DevTools na primeira passagem por cada cena.
 Nenhum erro no console.
 
+## Rodada com a chapa furada e o circuito cyber (versão atual)
+
+Duas rodadas com 3D e uma de cada versão sem 3D (`medidas/brutas/2026-12-12-cyber-*.json`).
+Com 3D, o cartaz não é mais baixado (ele só serve à versão sem 3D), por isso o peso caiu.
+
+| Situação | Com gzip | FCP | 3D pronto | FPS parado | FPS rolando | Pior quadro rolando | Aba | GPU do Chrome |
+|---|---|---|---|---|---|---|---|---|
+| 1280 px, com 3D | 360 KB | 204 a 220 ms | 755 a 785 ms | 60 | 59,6 | 50 a 68 ms | 83 a 84 MB | 425 a 426 MB |
+| 390 px, com 3D | 315 KB | 136 ms | 627 a 636 ms | 60 | 59,4 a 59,7 | 50 a 100 ms | 79 a 80 MB | 159 a 161 MB |
+| 1280 px, reduzir movimento | 155 KB | 140 ms (LCP 204 ms) | não carrega | não se aplica | não se aplica | não se aplica | 29 MB | 68 MB |
+| 1280 px, sem WebGL | 155 KB | 112 ms (LCP 164 ms) | não carrega | não se aplica | não se aplica | não se aplica | 31 MB | 75 MB |
+
+Nenhum erro no console.
+
 ## O que não foi medido
 
 - Celular de verdade: a rodada de 390 px é o Chrome do Mac imitando um celular, com a GPU do M1.
