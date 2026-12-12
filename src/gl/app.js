@@ -176,13 +176,13 @@ function cenaAbertura(geos, textura, dados, bancada) {
   const cena = new Scene();
   cena.background = new Color('#0B0D0C');
   cena.fog = new Fog(new Color('#0B0D0C'), 22, 46);
-  const camera = new PerspectiveCamera(30, 1, 0.1, 80);
+  const camera = new PerspectiveCamera(30, 1, 4, 60);
   camera.position.set(0, 0, 24);
   luzesDeOficina(cena);
-  const fundo = new Mesh(new PlaneGeometry(80, 50), bancada); fundo.position.z = -6; cena.add(fundo);
+  const fundo = new Mesh(new PlaneGeometry(80, 50), bancada); fundo.position.z = -6; fundo.renderOrder = -1; cena.add(fundo);
   const mats = materiais(textura, geos.donos);
   const cao = criarCao(geos, mats, dados);
-  const molde = criarMolde(dados, { lado: LADO_MOLDE });
+  const molde = criarMolde(dados, { lado: LADO_MOLDE, donos: geos.donos });
   cao.raiz.add(molde.raiz);
   cena.add(cao.raiz);
   const lente = cao.pecas.find((p) => p.nome === dados.lens);
@@ -194,7 +194,7 @@ function cenaAbertura(geos, textura, dados, bancada) {
     redimensionar(w, h) { enquadrar(camera, w, h); cao.raiz.scale.setScalar(w < 760 ? 0.48 : 1); },
     atualizar({ p, dt, tempo, ponteiro }) {
       abrir(cao, p, tempo, 1);
-      molde.atualizar(p, tempo);
+      molde.atualizar(p, tempo, cao.pecas);
       gx = amortecer(gx, ponteiro.x * 0.22 + p * 0.5, 3, dt);
       gy = amortecer(gy, ponteiro.y * 0.14 + p * 0.12, 3, dt);
       cao.raiz.rotation.set(gy, gx, 0);
@@ -208,16 +208,16 @@ function cenaProjetos(geos, textura, dados, bancada) {
   const cena = new Scene();
   cena.background = new Color('#0B0D0C');
   cena.fog = new Fog(new Color('#0B0D0C'), 14, 34);
-  const camera = new PerspectiveCamera(34, 1, 0.1, 80);
+  const camera = new PerspectiveCamera(34, 1, 1, 60);
   luzesDeOficina(cena);
-  const chao = new Mesh(new PlaneGeometry(80, 80), bancada); chao.rotation.x = -Math.PI / 2; chao.position.y = -0.4; cena.add(chao);
+  const chao = new Mesh(new PlaneGeometry(80, 80), bancada); chao.rotation.x = -Math.PI / 2; chao.position.y = -0.4; chao.renderOrder = -1; cena.add(chao);
   const acesos = materiais(textura, geos.donos);
   const apagados = materiais(textura, geos.donos);
   apagados.face.color.setScalar(0.32); apagados.face.emissiveIntensity = 0.04; apagados.borda.color.multiplyScalar(0.4);
   apagados.lampada.emissiveIntensity = 0.25; apagados.lampada.color.setScalar(0.4);
   const cao = criarCao(geos, acesos, dados);
   cao.raiz.rotation.x = -Math.PI / 2; // deitado na bancada, de rosto para cima
-  const molde = criarMolde(dados, { lado: LADO_MOLDE });
+  const molde = criarMolde(dados, { lado: LADO_MOLDE, donos: geos.donos });
   cao.raiz.add(molde.raiz);
   cena.add(cao.raiz);
   // Peças no próprio encaixe; as do projeto em foco sobem e recuam, destampando o poço.
@@ -225,7 +225,8 @@ function cenaProjetos(geos, textura, dados, bancada) {
   let focado = -1;
   const conjuntos = PECAS_DO_PROJETO.map((nomes) => cao.pecas.filter((p) => nomes.includes(p.nome)));
   const centroDe = (lista) => lista.reduce((a, p) => a.add(p.mesa), new Vector3()).divideScalar(lista.length);
-  const alvos = conjuntos.map((c) => { const l = centroDe(c); return new Vector3(l.x, 0, -l.y); });
+  // A câmera mira entre a peça levantada (sobe 1,25 e recua 0,45) e o poço dela: a parte citada fica no centro.
+  const alvos = conjuntos.map((c) => { const l = centroDe(c); return new Vector3(l.x, 0.75, -l.y - 0.25); });
   const olhar = new Vector3(), pos = new Vector3();
   let px = 0, py = 0;
   return {
@@ -242,7 +243,7 @@ function cenaProjetos(geos, textura, dados, bancada) {
       camera.lookAt(olhar);
       const ativo = Math.round(k);
       if (ativo !== focado) { focado = ativo; molde.focar(PECAS_DO_PROJETO[ativo]); }
-      molde.atualizar(entrada, tempo);
+      molde.atualizar(entrada, tempo, cao.pecas);
       conjuntos.forEach((lista, j) => {
         const foco = 1 - suave(0, 0.55, Math.abs(k - j));
         for (const peca of lista) {
@@ -257,6 +258,7 @@ function cenaProjetos(geos, textura, dados, bancada) {
         // A peça do projeto sobe no próprio lugar (e recua um pouco), acesa; o poço com o circuito
         // aparece embaixo dela. A chapa do chapéu é fixa: só acende.
         const sobe = FIXAS.includes(peca.nome) ? 0 : foco;
+        peca.aberto = sobe;
         peca.mesh.position.set(peca.mesa.x, peca.mesa.y + sobe * 0.45, peca.casa.z + sobe * 1.25 + Math.sin(tempo * 1.3 + peca.semente * 30) * 0.04 * sobe);
         peca.mesh.rotation.set(Math.sin(tempo * 0.7) * 0.08 * sobe, Math.cos(tempo * 0.6) * 0.08 * sobe, 0);
       }
@@ -270,14 +272,14 @@ function cenaContato(geos, textura, dados, bancada) {
   const cena = new Scene();
   cena.background = new Color('#0B0D0C');
   cena.fog = new Fog(new Color('#0B0D0C'), 20, 44);
-  const camera = new PerspectiveCamera(30, 1, 0.1, 80);
+  const camera = new PerspectiveCamera(30, 1, 4, 60);
   camera.position.set(0, -2.2, 22);
   camera.lookAt(0, 0.4, 0);
   luzesDeOficina(cena);
-  const fundo = new Mesh(new PlaneGeometry(80, 50), bancada); fundo.position.z = -6; cena.add(fundo);
+  const fundo = new Mesh(new PlaneGeometry(80, 50), bancada); fundo.position.z = -6; fundo.renderOrder = -1; cena.add(fundo);
   const mats = materiais(textura, geos.donos);
   const cao = criarCao(geos, mats, dados);
-  const molde = criarMolde(dados, { lado: LADO_MOLDE });
+  const molde = criarMolde(dados, { lado: LADO_MOLDE, donos: geos.donos });
   cao.raiz.add(molde.raiz);
   cena.add(cao.raiz);
   const lente = cao.pecas.find((p) => p.nome === dados.lens);
@@ -298,7 +300,7 @@ function cenaContato(geos, textura, dados, bancada) {
     atualizar({ entrada, dt, tempo, ponteiro }) {
       const aberto = 1 - suave(0.1, 1, entrada);
       abrir(cao, aberto, tempo, 1);
-      molde.atualizar(aberto, tempo);
+      molde.atualizar(aberto, tempo, cao.pecas);
       gx = amortecer(gx, ponteiro.x * 0.35, 2.5, dt);
       gy = amortecer(gy, ponteiro.y * 0.2 - 0.06, 2.5, dt);
       cao.raiz.rotation.set(gy, gx, 0);
@@ -310,9 +312,14 @@ function cenaContato(geos, textura, dados, bancada) {
   };
 }
 
-/** Bancada: grade ortogonal fina com marcas maiores a cada 2 unidades, que some nas bordas. */
+/**
+ * Bancada: grade ortogonal fina com marcas maiores a cada 2 unidades, que some nas bordas.
+ * É o fundo da página: desenhada primeiro (renderOrder -1) e sem gravar profundidade, para os
+ * furos da máscara atravessarem o fundo e mostrarem o circuito "por trás" dele.
+ */
 function criarMaterialBancada(deitada = false, forca = 1) {
   return new ShaderMaterial({
+    depthWrite: false,
     uniforms: { uLinha: { value: new Color('#ECEFEA').multiplyScalar(forca) } },
     vertexShader: 'varying vec3 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
     fragmentShader: `

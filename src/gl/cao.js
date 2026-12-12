@@ -14,24 +14,35 @@ export const PECAS_DO_PROJETO = [
   ['dente-1', 'dente-2', 'dente-3', 'dente-4', 'ponte-1', 'ponte-2', 'ponte-3'],
 ];
 
-// A chapa do chapéu fica: é a única chapa que permanece. Ela tem os furos do emblema.
-export const FIXAS = ['copa'];
+// Peças fixas: a chapa do rosto e o chapéu inteiro (copa, aba, faixa e chifres), agrupados.
+// As chapas têm os furos das peças móveis (scripts/chapa-e-cartaz.py): quando uma peça sai,
+// o furo mostra o circuito lá atrás. Mesma lista do script.
+export const FIXAS = ['placa', 'copa', 'aba', 'faixa', 'chifre-D', 'chifre-E'];
 
 // Grupos que saem juntos, para a máscara não se dispersar em peças soltas.
 // t = translação (mundo), g = giro do grupo em volta do próprio centro, a = atraso na rolagem.
 const GRUPOS = [
   { nome: 'emblema', de: /^(martelo|foice)-/, t: [1.1, 1.5, 2.6], g: [-0.35, 0.45, 0.12], a: 0 },
-  { nome: 'aba', de: /^(aba|faixa|chifre-)/, t: [0, -0.2, 2.4], g: [-0.95, 0, 0], a: 0.05 },
   { nome: 'olho-C', de: /^C-/, t: [-2.7, 0.5, 1.7], g: [0.1, -0.55, 0.15], a: 0.12 },
   { nome: 'olho-O', de: /^O-/, t: [2.7, 0.4, 1.9], g: [0.1, 0.55, -0.15], a: 0.14 },
-  { nome: 'nariz', de: /^nariz$/, t: [0, -0.5, 2.8], g: [0.3, 0, 0], a: 0.2 },
+  { nome: 'nariz', de: /^nariz$/, t: [-0.5, 1.1, 1.2], g: [0.3, 0, 0], a: 0.2 },
   { nome: 'boca', de: /^(dente|ponte)-/, t: [0, -2.8, 1.9], g: [0.55, 0, 0], a: 0.24 },
   { nome: 'lado-E', de: /^E-/, t: [-2.4, -0.9, 1.3], g: [0, -0.6, 0.1], a: 0.28 },
   { nome: 'lado-D', de: /^D-/, t: [2.4, -0.9, 1.3], g: [0, 0.6, -0.1], a: 0.3 },
 ];
 
-// A chapa cinza de trás saiu do modelo: o rosto é só a máscara em peças, com o molde embaixo.
-export const REMOVIDAS = ['placa'];
+// Nenhuma peça é descartada (a lista fica para variações da máscara).
+export const REMOVIDAS = [];
+
+// Peças sobrepostas no mesmo z piscavam (o cabo do martelo e a lâmina da foice dividem
+// 2736 px² no mesmo plano: a GPU alternava entre as duas). Cada peça ganha um degrau mínimo
+// de profundidade na ordem do mapa de donos: a dona do pixel fica na frente.
+const DEGRAU = 0.0006;
+export function zDe(dados, nome) {
+  const z = dados.z[nome] || 0;
+  const mesmos = Object.keys(dados.pieces).filter((n) => (dados.z[n] || 0) === z);
+  return z + mesmos.indexOf(nome) * DEGRAU;
+}
 
 /** Gera as geometrias uma vez; cada cena cria as próprias malhas por cima delas. */
 export function geometrias(dados) {
@@ -65,7 +76,7 @@ export function geometrias(dados) {
     // Recentra a geometria na própria peça, para girar cada peça em torno de si.
     geo.translate(-centro.x, -centro.y, 0);
     const tam = geo.boundingBox.getSize(new Vector3());
-    lista.push({ nome, geo, centro, tam: Math.max(tam.x, tam.y), z: dados.z[nome] || 0 });
+    lista.push({ nome, id: ids.get(nome), geo, centro, tam: Math.max(tam.x, tam.y), z: zDe(dados, nome) });
   }
   lista.donos = mapaDeDonos(dados, ids);
   return lista;
@@ -148,7 +159,7 @@ export function criarCao(geos, mats, dados) {
   const pecas = [];
   const caixa = new Box3();
   const grupos = new Map();
-  for (const { nome, geo, centro, z } of geos) {
+  for (const { nome, id, geo, centro, z } of geos) {
     const ehLente = nome === dados.lens, ehAro = nome === dados.rim;
     const mesh = new Mesh(geo, [ehLente ? mats.lampada : mats.face, ehAro ? mats.aro : mats.borda]);
     mesh.name = nome;
@@ -157,14 +168,15 @@ export function criarCao(geos, mats, dados) {
     raiz.add(mesh);
     caixa.expandByObject(mesh);
     const grupo = FIXAS.includes(nome) ? null : GRUPOS.find((g) => g.de.test(nome)) || null;
-    const peca = { mesh, nome, casa, grupo, semente: hash(nome), atraso: grupo ? grupo.a + hash(nome) * 0.03 : 0 };
+    const peca = { mesh, nome, id, aberto: 0, casa, grupo, semente: hash(nome), atraso: grupo ? grupo.a : 0 };
     if (grupo) { if (!grupos.has(grupo)) grupos.set(grupo, []); grupos.get(grupo).push(peca); }
     pecas.push(peca);
   }
   // Centro de cada grupo: o pivô do giro.
   for (const [g, lista] of grupos) {
     const c = lista.reduce((a, p) => a.add(p.casa), new Vector3()).divideScalar(lista.length);
-    for (const p of lista) { p.pivo = c; p.solto = new Vector3((p.semente - 0.5) * 0.25, (hash(p.nome + 'y') - 0.5) * 0.25, p.semente * 0.35); }
+    // O grupo sai rígido (o C do olho sobe inteiro com o disco): sem desvio por peça.
+    for (const p of lista) { p.pivo = c; p.solto = new Vector3(); }
   }
   return { raiz, pecas, caixa };
 }
@@ -176,9 +188,10 @@ const _q = new Quaternion(), _e = new Euler(), _v = new Vector3();
 /** Posiciona as peças para um grau de abertura t (0..1). Cada grupo sai inteiro e gira em volta do centro. */
 export function abrir(cao, t, tempo = 0, deriva = 0) {
   for (const p of cao.pecas) {
-    if (!p.grupo) { p.mesh.position.copy(p.casa); p.mesh.rotation.set(0, 0, 0); continue; }
+    if (!p.grupo) { p.mesh.position.copy(p.casa); p.mesh.rotation.set(0, 0, 0); p.aberto = 0; continue; }
     const g = p.grupo;
     const local = curva(suave(p.atraso, p.atraso + 0.62, t));
+    p.aberto = local;
     const balanco = deriva * local;
     _e.set(g.g[0] * local + Math.sin(tempo * 0.4 + g.a * 30) * 0.03 * balanco, g.g[1] * local, g.g[2] * local);
     _q.setFromEuler(_e);
