@@ -168,7 +168,9 @@ let compartilhado = null;
 /** Texturas e geometrias do molde, feitas uma vez para as três cenas. */
 function preparar(dados, lado) {
   if (compartilhado) return compartilhado;
-  const ordem = Object.entries(dados.pieces).map(([nome, aneis], indice) => ({ nome, aneis, indice, z: dados.z[nome] || 0 }))
+  // Poços só onde há chapa por trás (dados.pocos, gerado por scripts/chapa-e-cartaz.py).
+  const nomes = Object.keys(dados.pieces);
+  const ordem = Object.entries(dados.pocos || dados.pieces).map(([nome, aneis]) => ({ nome, aneis, indice: nomes.indexOf(nome), z: dados.z[nome] || 0 }))
     .filter((p) => !REMOVIDAS.includes(p.nome) && !FIXAS.includes(p.nome)).sort((a, b) => a.z - b.z || a.indice - b.indice);
   const t0 = performance.now();
   const { base, luz, chips } = desenharFundos(ordem, dados.size, lado);

@@ -17,13 +17,8 @@ from shapely.geometry import Polygon, box
 from shapely.ops import unary_union
 
 ORIGEM, DESTINO = 'arte/cao-marx1/cao-original.json', 'public/arte/cao.json'
-# Mesma lista de src/gl/cao.js (FIXAS): só a chapa do rosto fica. O chapéu sobe inteiro.
-FIXAS = ['placa']
-# Chapas que recebem os furos das peças que ficam por cima delas.
-FUROS = {
-    'placa': r'^(C-|O-|D-|E-|dente|ponte|nariz)',
-    'copa': r'^(martelo|foice)-',
-}
+# Mesma lista de src/gl/cao.js (FIXAS): as duas chapas, a do rosto e a do fundo do chapéu.
+FIXAS = ['placa', 'copa']
 dados = json.load(open(ORIGEM))
 
 
@@ -94,12 +89,29 @@ def aneis_de(forma):
     return aneis
 
 
-for chapa, padrao in FUROS.items():
-    cima = unary_union([f for k, f in formas.items() if re.match(padrao, k)]).buffer(1.5, join_style='mitre')
+# Chapas: cada uma perde o recorte das peças móveis que ficam por cima dela.
+# Poços: o circuito só existe onde há chapa por trás (sem poço solto no ar, que desenhava o
+# contorno da peça de novo, como cópia).
+def cheio(forma):
+    """Só o contorno de fora: a placa original já tinha furos nos olhos."""
+    partes = forma.geoms if hasattr(forma, 'geoms') else [forma]
+    return unary_union([Polygon(p.exterior) for p in partes if not p.is_empty])
+
+
+chapas = unary_union([cheio(formas[k]) for k in FIXAS])
+moveis = {k: f for k, f in formas.items() if k not in FIXAS}
+dados['pocos'] = {}
+for k, f in moveis.items():
+    poco = f.intersection(chapas)
+    if poco.area > 40:
+        dados['pocos'][k] = aneis_de(poco.simplify(0.6))
+cima = unary_union(list(moveis.values())).buffer(1.5, join_style='mitre')
+for chapa in FIXAS:
     formas[chapa] = formas[chapa].difference(cima).simplify(0.6)
+print('poços:', len(dados['pocos']), 'de', len(moveis), 'peças móveis')
 originais = {k: poligono(v) for k, v in dados['pieces'].items()}
 for k, f in formas.items():
-    if k in FUROS or abs(originais[k].area - f.area) > 50:
+    if k in FIXAS or abs(originais[k].area - f.area) > 50:
         dados['pieces'][k] = aneis_de(f)
         print(f'{k}: {len(dados["pieces"][k])} anéis gravados')
 dados['fixas'] = FIXAS

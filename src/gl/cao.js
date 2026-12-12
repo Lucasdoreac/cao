@@ -14,15 +14,16 @@ export const PECAS_DO_PROJETO = [
   ['dente-1', 'dente-2', 'dente-3', 'dente-4', 'ponte-1', 'ponte-2', 'ponte-3'],
 ];
 
-// Peça fixa: só a chapa do rosto. Ela tem os furos das peças do rosto (scripts/chapa-e-cartaz.py):
-// quando uma peça sai, o furo mostra o circuito lá atrás. Mesma lista do script.
-export const FIXAS = ['placa'];
+// Peças fixas: as duas chapas, a do rosto (placa) e a do fundo do chapéu (copa). Elas têm o
+// recorte das peças móveis (scripts/chapa-e-cartaz.py): quando uma peça sobe, o recorte mostra
+// o circuito lá atrás. Mesma lista do script.
+export const FIXAS = ['placa', 'copa'];
 
 // Grupos que saem juntos, para a máscara não se dispersar em peças soltas.
 // t = translação (mundo), g = giro do grupo em volta do centro, a = atraso na rolagem.
-// O chapéu sobe inteiro, separado do rosto. Martelo e foice vão com ele (pivô = 'chapeu') e
+// O chapéu (aba, faixa e chifres) sobe inteiro, separado do rosto; a chapa do fundo fica. Martelo e foice vão com ele (pivô = 'chapeu') e
 // só se afastam um pouco um do outro (t somado ao do chapéu, p = giro próprio em z).
-const CHAPEU = { nome: 'chapeu', de: /^(copa|aba|faixa|chifre-)/, t: [0, 1.5, 1.2], g: [-0.12, 0, 0], a: 0 };
+const CHAPEU = { nome: 'chapeu', de: /^(aba|faixa|chifre-)/, t: [0, 1.5, 1.2], g: [-0.12, 0, 0], a: 0 };
 const GRUPOS = [
   CHAPEU,
   { nome: 'martelo', de: /^martelo-/, pivoDe: CHAPEU, t: [-0.14, 0.1, 1.3], g: CHAPEU.g, p: 0.07, a: 0 },
