@@ -7,7 +7,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, WebGLRenderTarget, HalfFloatType,
   TextureLoader, SRGBColorSpace, Color, Fog, HemisphereLight, DirectionalLight, PointLight,
   Mesh, PlaneGeometry, ShaderMaterial, Vector3, Vector2, AdditiveBlending, CylinderGeometry,
-  DoubleSide, BoxGeometry, MeshBasicMaterial, MathUtils,
+  DoubleSide, MathUtils,
 } from 'three';
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing';
 import Lenis from 'lenis';
@@ -221,9 +221,6 @@ function cenaProjetos(geos, textura, dados, bancada) {
   const conjuntos = PECAS_DO_PROJETO.map((nomes) => cao.pecas.filter((p) => nomes.includes(p.nome)));
   const centroDe = (lista) => lista.reduce((a, p) => a.add(p.mesa), new Vector3()).divideScalar(lista.length);
   const alvos = conjuntos.map((c) => { const l = centroDe(c); return new Vector3(l.x, 0, -l.y); });
-  // Linha de varredura (o crivo passando)
-  const varredura = new Mesh(new BoxGeometry(3.4, 0.02, 0.02), new MeshBasicMaterial({ color: new Color('#ff9a3c').multiplyScalar(3) }));
-  cena.add(varredura);
   const olhar = new Vector3(), pos = new Vector3();
   let px = 0, py = 0;
   return {
@@ -255,9 +252,6 @@ function cenaProjetos(geos, textura, dados, bancada) {
       }
       acesos.borda.emissiveIntensity = 0.35 + Math.sin(tempo * 2) * 0.1;
       acesos.lampada.emissiveIntensity = 2;
-      const vai = (tempo * 0.45) % 1;
-      varredura.position.set(olhar.x, 1.25, olhar.z - 2.2 + vai * 4.4);
-      varredura.visible = vai < 0.98;
     },
   };
 }
