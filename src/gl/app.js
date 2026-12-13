@@ -44,12 +44,18 @@ export async function iniciar() {
   const alvoA = new WebGLRenderTarget(1, 1, opcoesAlvo);
   const alvoB = new WebGLRenderTarget(1, 1, opcoesAlvo);
 
+  // Compila com o alvo de renderização ligado: a chave do programa no three inclui o espaço de cor
+  // de saída, que é sRGB na tela e linear no alvo. Compilar com a tela ligada (o padrão) deixava
+  // tudo para ser recompilado de forma síncrona no primeiro quadro de cada cena (perfil do
+  // DevTools: 8 programas, 59 ms de espera da GPU num quadro só, na primeira transição).
+  const compilar = (c) => { renderer.setRenderTarget(alvoA); const p = renderer.compileAsync(c.cena, c.camera); renderer.setRenderTarget(null); return p; };
+
   const cenas = [cenaAbertura(geos, textura, dados, criarMaterialBancada())];
   // A primeira cena abre antes; as outras duas são montadas logo depois, sem travar a primeira tela.
   let montadas = false;
   const restantes = () => { if (montadas) return; montadas = true; cenas.push(cenaProjetos(geos, textura, dados, criarMaterialBancada(true, 0.45)), cenaContato(geos, textura, dados, criarMaterialBancada())); redimensionar();
     // Compila os shaders das cenas novas em paralelo, para a primeira transição não engasgar.
-    for (const c of cenas.slice(1)) renderer.compileAsync(c.cena, c.camera).catch(() => {});
+    for (const c of cenas.slice(1)) compilar(c).catch(() => {});
   };
 
   // Composição final
@@ -92,7 +98,7 @@ export async function iniciar() {
   addEventListener('pointermove', (e) => { ponteiro.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); }, { passive: true });
 
   redimensionar();
-  await renderer.compileAsync(cenas[0].cena, cenas[0].camera);
+  await compilar(cenas[0]);
   carga(1);
 
   // Resolução adaptativa (técnica 9): desce se a média ficar abaixo de 48 FPS, sobe acima de 58.
