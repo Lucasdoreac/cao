@@ -44,7 +44,14 @@ const atualizarFibras = criarFibras(cao, {
   X: x => (x - dados.origin[0]) * dados.px, Y: y => (dados.origin[1] - y) * dados.px,
   fundoZ: -.45, topo: -.17,
 });
-const escudo = criarEscudo(cao);
+// O atlas das cargas é desenhado num canvas; aqui basta um contexto que não desenha nada.
+const tela = { ...contexto, clearRect: vazio, fillText: vazio, measureText: (t) => ({ width: t.length * 12 }) };
+globalThis.document = { createElement: () => ({ getContext: () => tela }) };
+const escudo = criarEscudo(cao, { molde: {
+  X: x => (x - dados.origin[0]) * dados.px, Y: y => (dados.origin[1] - y) * dados.px,
+  fundoZ: -.45, topo: -.17, pocos: [],
+} });
+delete globalThis.document;
 const fibras = cao.raiz.getObjectByName('fibras-opticas');
 for (let i = 0; i <= 100; i++) {
   abrir(cao, i / 100, i / 30, 1);
@@ -75,19 +82,22 @@ const pontas = () => chapeu.filter(p => p.nome.startsWith('chifre-')).map(p => {
   return Math.abs(new Vector3().fromBufferAttribute(v, topo).applyMatrix4(p.mesh.matrix).x);
 });
 const abertas = pontas();
-const posicoes = chapeu.map(p => p.mesh.position.clone());
 escudo(1.95, 1);
 assert(pontas().every((x,i) => x < abertas[i] - .7), "Os chifres devem fechar para dentro");
 for (const [i, p] of chapeu.entries()) {
-  const articulada = p.nome.startsWith('chifre-');
-  const curso = posicoes[i].distanceTo(p.mesh.position);
-  if (articulada) assert(curso > .1, p.nome);
-  else if (/^(moldura-|faixa-|beira-|aba$)/.test(p.nome)) assert(curso < .15, p.nome);
-  else assert(curso < 1e-6, p.nome);
+  const curso = p.mesh.position.distanceTo(p.casa);
+  // A copa é o corpo do escudo e fica; o emblema, as placas e os chifres saem dela.
+  if (p.nome === 'copa') assert(curso < 1e-6, p.nome);
+  else assert(curso > .25, p.nome + ' deveria sair do poço');
 }
+const mecanismo = cao.raiz.getObjectByName('mecanismo-do-chapeu');
+assert(mecanismo.visible);
+for (const m of mecanismo.children) if (m.isInstancedMesh) assert(m.instanceMatrix.array.every(Number.isFinite), 'pistão inválido');
+assert(cao.raiz.getObjectByName('cargas-maliciosas').visible);
 abrir(cao, 0, 4, 1);
 escudo(4, 0);
-assert(!cao.raiz.getObjectByName('blindagem').visible);
+assert(!mecanismo.visible);
+assert(!cao.raiz.getObjectByName('cargas-maliciosas').visible);
 assert(chapeu.every(p => p.mesh.position.distanceTo(p.casa) < 1e-6));
 atualizarFibras(4);
 assert(!fibras.visible);

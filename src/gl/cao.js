@@ -75,6 +75,21 @@ export const BLOCOS_C = Object.fromEntries(CORTES_C.slice(1).map((fim, i) => [
   `C-inserto-${i + 1}`, [arcoC(CORTES_C[i] + (i ? 1.4 : 0), fim - (i < 3 ? 1.4 : 0), 0)],
 ]));
 
+// No fundo dos poços, os rebites traçados como furos viravam ilhas soltas no circuito.
+// Só ficam os vãos reais (o cruzamento do cabo do martelo com a lâmina mede 4094 px²).
+export function semRebites(nome, aneis) {
+  if (!/^(martelo|foice)-/.test(nome)) return aneis;
+  return aneis.filter((anel, i) => {
+    if (!i) return true;
+    let area = 0;
+    for (let k = 0; k < anel.length; k += 2) {
+      const j = (k + 2) % anel.length;
+      area += anel[k] * anel[j + 1] - anel[j] * anel[k + 1];
+    }
+    return Math.abs(area / 2) >= 1000;
+  });
+}
+
 function recortarPlaca(aneis) {
   // Só o anel do olho esquerdo envolve o ponto (402, 671) entre os furos da placa.
   return aneis.map((anel, i) => {

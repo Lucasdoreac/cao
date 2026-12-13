@@ -7,7 +7,10 @@ import {
   ExtrudeGeometry, Group, InstancedMesh, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   Object3D, BackSide, ShapePath, PlaneGeometry, SRGBColorSpace, Vector4, Matrix4,
 } from 'three';
-import { suave, REMOVIDAS, FIXAS, BLOCOS_C } from './cao.js';
+import { suave, REMOVIDAS, FIXAS, BLOCOS_C, semRebites } from './cao.js';
+
+// Sob cada placa e cada chifre do chapéu, o mesmo poço da face: recorte exato e circuito sob medida.
+export const POCOS_DO_CHAPEU = /^(moldura-|faixa-|beira-|aba$|chifre-)/;
 
 const VERMELHO = new Color('#ff2030');
 const MAX_PECAS = 72; // ids do mapa de donos vão de 1 a 64 (com 64, a última peça nunca acendia)
@@ -31,7 +34,9 @@ export function prepararMolde(dados, lado) {
   if (compartilhado) return compartilhado;
   // Poços só onde há chapa por trás (dados.pocos, gerado por scripts/chapa-e-cartaz.py).
   const nomes = Object.keys(dados.pieces);
-  const ordem = Object.entries({ ...(dados.pocos || dados.pieces), ...BLOCOS_C }).map(([nome, aneis]) => ({ nome, aneis, indice: nomes.indexOf(nome), z: dados.z[nome] || 0 }))
+  const chapeu = Object.fromEntries(Object.entries(dados.pieces).filter(([nome]) => POCOS_DO_CHAPEU.test(nome)));
+  const ordem = Object.entries({ ...chapeu, ...(dados.pocos || dados.pieces), ...BLOCOS_C })
+    .map(([nome, aneis]) => [nome, semRebites(nome, aneis)]).map(([nome, aneis]) => ({ nome, aneis, indice: nomes.indexOf(nome), z: dados.z[nome] || 0 }))
     // Os quatro insertos do C já têm poços próprios. O disco criaria um quinto, circular.
     .filter((p) => p.nome !== 'C-disco' && !REMOVIDAS.includes(p.nome) && !FIXAS.includes(p.nome)).sort((a, b) => a.z - b.z || a.indice - b.indice);
   const mapa = new Texture(); mapa.colorSpace = SRGBColorSpace; mapa.anisotropy = 4;

@@ -229,7 +229,7 @@ function cenaAbertura(geos, foto, dados, bancada) {
   cao.raiz.add(molde.raiz);
   cena.add(cao.raiz);
   const lente = cao.pecas.find((p) => p.nome === dados.lens);
-  const chapeu = criarEscudo(cao);
+  const chapeu = criarEscudo(cao, { molde: prepararMolde(dados, LADO_MOLDE) });
   const atualizarFibras = criarFibras(cao, prepararMolde(dados, LADO_MOLDE));
   const luzLente = new PointLight(new Color('#ffa51f'), 6, 9, 1.6);
   cena.add(luzLente);
@@ -275,7 +275,8 @@ function cenaProjetos(geos, foto, dados, bancada) {
   cena.add(cao.raiz);
   // Peças no próprio encaixe; as do projeto em foco sobem e recuam, destampando o poço.
   for (const p of cao.pecas) p.mesa = new Vector3(p.casa.x, p.casa.y, 0);
-  const blindagem = criarEscudo(cao, true);
+  const blindagem = criarEscudo(cao, { bancada: true, molde: prepararMolde(dados, LADO_MOLDE) });
+  const focoDoEscudo = [...PECAS_DO_PROJETO[0], ...cao.pecas.filter((p) => parteDoChapeu.test(p.nome)).map((p) => p.nome)];
   const voz = criarVoz(cao);
   const visao = criarVisao(cao);
   const leitura = criarLeitura(cao);
@@ -313,7 +314,7 @@ function cenaProjetos(geos, foto, dados, bancada) {
       camera.position.copy(pos);
       camera.lookAt(olhar);
       const ativo = Math.round(k);
-      if (ativo !== focado) { focado = ativo; molde.focar(PECAS_DO_PROJETO[ativo]); }
+      if (ativo !== focado) { focado = ativo; molde.focar(ativo === 0 ? focoDoEscudo : PECAS_DO_PROJETO[ativo]); }
       conjuntos.forEach((lista, j) => {
         const foco = 1 - suave(0, 0.55, Math.abs(k - j));
         for (const peca of lista) {

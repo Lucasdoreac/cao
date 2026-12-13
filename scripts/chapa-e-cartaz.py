@@ -143,6 +143,21 @@ def aneis_de(forma):
     return aneis
 
 
+# 0b. Borda de baixo da beira. O traçado fechou a beira num V reto, até 15 px acima do metal
+#     nas laterais; a faixa que sobrava ficava pintada na testa, com o corte invertido. Na foto a
+#     borda é um arco: y = 528 em x = 260 e 760, y = 541 em 340, y = 548 em 400 e y = 555 em 510
+#     (descida mais forte do brilho, coluna a coluna). As quatro beiras sobre a testa descem
+#     até esse arco e a testa perde a mesma faixa no recorte das chapas, logo abaixo.
+def arco_da_beira(x):
+    return 555 - 0.000432 * (x - 510) ** 2
+
+
+_xs = np.arange(212, 817, 2)
+_faixa = Polygon([(212, 512), (816, 512)] + [(float(x), arco_da_beira(x)) for x in _xs[::-1]])
+for _nome, (_x0, _x1) in {'beira-2': (212, 356), 'beira-3': (356, 510), 'beira-4': (510, 697), 'beira-5': (697, 816)}.items():
+    formas[_nome] = unary_union([formas[_nome], _faixa.intersection(box(_x0, 500, _x1, 600))]).buffer(0.4).buffer(-0.4)
+
+
 # Chapas: cada uma perde o recorte das peças móveis que ficam por cima dela.
 # Poços: o circuito só existe onde há chapa por trás (sem poço solto no ar, que desenhava o
 # contorno da peça de novo, como cópia).
