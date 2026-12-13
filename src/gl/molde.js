@@ -7,7 +7,7 @@ import {
   ExtrudeGeometry, Group, InstancedMesh, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   Object3D, BackSide, ShapePath, PlaneGeometry, SRGBColorSpace, Vector4, Matrix4,
 } from 'three';
-import { suave, REMOVIDAS, FIXAS } from './cao.js';
+import { suave, REMOVIDAS, FIXAS, BLOCOS_C } from './cao.js';
 
 const AMBAR = new Color('#ffa51f');
 const MAX_PECAS = 72; // ids do mapa de donos vão de 1 a 64 (com 64, a última peça nunca acendia)
@@ -32,8 +32,9 @@ export function prepararMolde(dados, lado) {
   if (compartilhado) return compartilhado;
   // Poços só onde há chapa por trás (dados.pocos, gerado por scripts/chapa-e-cartaz.py).
   const nomes = Object.keys(dados.pieces);
-  const ordem = Object.entries(dados.pocos || dados.pieces).map(([nome, aneis]) => ({ nome, aneis, indice: nomes.indexOf(nome), z: dados.z[nome] || 0 }))
-    .filter((p) => !REMOVIDAS.includes(p.nome) && !FIXAS.includes(p.nome)).sort((a, b) => a.z - b.z || a.indice - b.indice);
+  const ordem = Object.entries({ ...(dados.pocos || dados.pieces), ...BLOCOS_C }).map(([nome, aneis]) => ({ nome, aneis, indice: nomes.indexOf(nome), z: dados.z[nome] || 0 }))
+    // Os quatro insertos do C já têm poços próprios. O disco criaria um quinto, circular.
+    .filter((p) => p.nome !== 'C-disco' && !REMOVIDAS.includes(p.nome) && !FIXAS.includes(p.nome)).sort((a, b) => a.z - b.z || a.indice - b.indice);
   const mapa = new Texture(); mapa.colorSpace = SRGBColorSpace; mapa.anisotropy = 4;
   const mapaLuz = new Texture(); // dados lineares (luz parada, fase, pulso), não é cor
   const estado = { chips: null, ouvintes: [] };

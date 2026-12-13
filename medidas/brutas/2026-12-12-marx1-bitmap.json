@@ -1,0 +1,235 @@
+{
+ "data": "2026-12-13T01:29:30.188Z",
+ "url": "http://localhost:4410/",
+ "chrome": "Google Chrome 159.0.8154.58",
+ "rodadas": [
+  {
+   "nome": "computador 1280",
+   "largura": 1280,
+   "altura": 800,
+   "dpr": 2,
+   "modo": "com-gl",
+   "cpu": 1,
+   "rede": "sem limite",
+   "duracao_s": 25.127,
+   "foto_inicial_px": 1024,
+   "fcp_ms": 156,
+   "lcp_ms": 156,
+   "gl_pronto_ms": 676,
+   "texto_visivel": 3,
+   "links": 15,
+   "largura_documento": 1280,
+   "peso_primeira_tela": {
+    "pedidos": 10,
+    "bytes_transferidos": 411067,
+    "bytes_sem_compressao": 1186130,
+    "bytes_com_gzip_do_pages": 407570,
+    "por_tipo_kb": {
+     "html": 4,
+     "css": 3,
+     "woff2": 94,
+     "js": 176,
+     "svg": 0,
+     "webp": 68,
+     "json": 54
+    },
+    "baixou_3d": true
+   },
+   "peso_total": {
+    "pedidos": 11,
+    "bytes_transferidos": 861031,
+    "bytes_sem_compressao": 1635824,
+    "bytes_com_gzip_do_pages": 857264,
+    "por_tipo_kb": {
+     "html": 4,
+     "css": 3,
+     "woff2": 94,
+     "js": 176,
+     "svg": 0,
+     "webp": 507,
+     "json": 54
+    },
+    "baixou_3d": true
+   },
+   "foto": {
+    "lado": 2048,
+    "carregando": 0,
+    "falhas": [],
+    "trocas": [
+     {
+      "lado": 2048,
+      "fim_ms": 6339
+     }
+    ]
+   },
+   "quadros": {
+    "parado": {
+     "quadros": 175,
+     "fps_medio": 60,
+     "p95_ms": 17.7,
+     "pior_ms": 17.7,
+     "acima_20ms_pct": 0
+    },
+    "rolando": {
+     "quadros": 497,
+     "fps_medio": 59.8,
+     "p95_ms": 17.7,
+     "pior_ms": 49.9,
+     "acima_20ms_pct": 0.2
+    },
+    "picos": [
+     {
+      "fim_ms": 6332,
+      "intervalo_ms": 49.9,
+      "y": 1033,
+      "foto_px": 2048,
+      "carregando_px": 0
+     }
+    ],
+    "quadros_longos_chrome": [
+     {
+      "inicio_ms": 6268,
+      "duracao_ms": 73,
+      "bloqueio_ms": 18,
+      "scripts_ms": 56
+     }
+    ],
+    "escala": 1,
+    "adaptativa": {
+     "limitado": false,
+     "semEfeito": false,
+     "mediana": 16.7
+    },
+    "molde_trabalhador_ms": 509,
+    "molde_desenho_ms": 57,
+    "molde_linha_principal_ms": 0,
+    "programas": 27,
+    "geometrias": 147,
+    "texturas": 20
+   },
+   "heap_js_mb": 12,
+   "memoria": {
+    "renderer_mb": 155,
+    "gpu_mb": 458,
+    "processos": 6
+   },
+   "erros": []
+  },
+  {
+   "nome": "celular 390",
+   "largura": 390,
+   "altura": 844,
+   "dpr": 3,
+   "modo": "com-gl",
+   "cpu": 1,
+   "rede": "sem limite",
+   "duracao_s": 25.425,
+   "foto_inicial_px": 512,
+   "fcp_ms": 172,
+   "lcp_ms": 172,
+   "gl_pronto_ms": 632,
+   "texto_visivel": 3,
+   "links": 15,
+   "largura_documento": 390,
+   "peso_primeira_tela": {
+    "pedidos": 10,
+    "bytes_transferidos": 365931,
+    "bytes_sem_compressao": 1140994,
+    "bytes_com_gzip_do_pages": 362434,
+    "por_tipo_kb": {
+     "html": 4,
+     "css": 3,
+     "woff2": 94,
+     "js": 176,
+     "svg": 0,
+     "webp": 24,
+     "json": 54
+    },
+    "baixou_3d": true
+   },
+   "peso_total": {
+    "pedidos": 12,
+    "bytes_transferidos": 885877,
+    "bytes_sem_compressao": 1660350,
+    "bytes_com_gzip_do_pages": 881790,
+    "por_tipo_kb": {
+     "html": 4,
+     "css": 3,
+     "woff2": 94,
+     "js": 176,
+     "svg": 0,
+     "webp": 531,
+     "json": 54
+    },
+    "baixou_3d": true
+   },
+   "foto": {
+    "lado": 2048,
+    "carregando": 0,
+    "falhas": [],
+    "trocas": [
+     {
+      "lado": 1024,
+      "fim_ms": 5939
+     },
+     {
+      "lado": 2048,
+      "fim_ms": 6688
+     }
+    ]
+   },
+   "quadros": {
+    "parado": {
+     "quadros": 175,
+     "fps_medio": 60,
+     "p95_ms": 17.6,
+     "pior_ms": 17.8,
+     "acima_20ms_pct": 0
+    },
+    "rolando": {
+     "quadros": 517,
+     "fps_medio": 59.8,
+     "p95_ms": 17.7,
+     "pior_ms": 50,
+     "acima_20ms_pct": 0.2
+    },
+    "picos": [
+     {
+      "fim_ms": 6678,
+      "intervalo_ms": 50,
+      "y": 938,
+      "foto_px": 2048,
+      "carregando_px": 0
+     }
+    ],
+    "quadros_longos_chrome": [
+     {
+      "inicio_ms": 6614,
+      "duracao_ms": 75,
+      "bloqueio_ms": 12,
+      "scripts_ms": 53
+     }
+    ],
+    "escala": 1,
+    "adaptativa": {
+     "limitado": false,
+     "semEfeito": false,
+     "mediana": 16.7
+    },
+    "molde_trabalhador_ms": 410,
+    "molde_desenho_ms": 30,
+    "molde_linha_principal_ms": 0,
+    "programas": 27,
+    "geometrias": 143,
+    "texturas": 16
+   },
+   "heap_js_mb": 11,
+   "memoria": {
+    "renderer_mb": 141,
+    "gpu_mb": 202,
+    "processos": 6
+   },
+   "erros": []
+  }
+ ]
+}

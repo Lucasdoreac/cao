@@ -1,0 +1,347 @@
+{
+ "data": "2026-12-13T01:26:52.918Z",
+ "url": "http://localhost:4410/",
+ "chrome": "Google Chrome 159.0.8154.58",
+ "rodadas": [
+  {
+   "nome": "computador 1280",
+   "largura": 1280,
+   "altura": 800,
+   "dpr": 2,
+   "modo": "com-gl",
+   "cpu": 1,
+   "rede": "sem limite",
+   "duracao_s": 26.559,
+   "foto_inicial_px": 1024,
+   "fcp_ms": 204,
+   "lcp_ms": 204,
+   "gl_pronto_ms": 798,
+   "texto_visivel": 3,
+   "links": 15,
+   "largura_documento": 1280,
+   "peso_primeira_tela": {
+    "pedidos": 10,
+    "bytes_transferidos": 410932,
+    "bytes_sem_compressao": 1185799,
+    "bytes_com_gzip_do_pages": 407435,
+    "por_tipo_kb": {
+     "html": 4,
+     "css": 3,
+     "woff2": 94,
+     "js": 176,
+     "svg": 0,
+     "webp": 68,
+     "json": 54
+    },
+    "baixou_3d": true
+   },
+   "peso_total": {
+    "pedidos": 11,
+    "bytes_transferidos": 860948,
+    "bytes_sem_compressao": 1635493,
+    "bytes_com_gzip_do_pages": 857129,
+    "por_tipo_kb": {
+     "html": 4,
+     "css": 3,
+     "woff2": 94,
+     "js": 176,
+     "svg": 0,
+     "webp": 507,
+     "json": 54
+    },
+    "baixou_3d": true
+   },
+   "foto": {
+    "lado": 2048,
+    "carregando": 0,
+    "falhas": [],
+    "trocas": [
+     {
+      "lado": 2048,
+      "fim_ms": 6517
+     }
+    ]
+   },
+   "quadros": {
+    "parado": {
+     "quadros": 175,
+     "fps_medio": 60,
+     "p95_ms": 17.7,
+     "pior_ms": 17.8,
+     "acima_20ms_pct": 0
+    },
+    "rolando": {
+     "quadros": 498,
+     "fps_medio": 59.4,
+     "p95_ms": 17.7,
+     "pior_ms": 99.6,
+     "acima_20ms_pct": 0.2
+    },
+    "picos": [
+     {
+      "fim_ms": 6512,
+      "intervalo_ms": 99.6,
+      "y": 1067,
+      "foto_px": 2048,
+      "carregando_px": 0
+     }
+    ],
+    "quadros_longos_chrome": [
+     {
+      "inicio_ms": 6398,
+      "duracao_ms": 121,
+      "bloqueio_ms": 0,
+      "scripts_ms": 0
+     }
+    ],
+    "escala": 1,
+    "adaptativa": {
+     "limitado": false,
+     "semEfeito": false,
+     "mediana": 16.7
+    },
+    "molde_trabalhador_ms": 528,
+    "molde_desenho_ms": 47,
+    "molde_linha_principal_ms": 0,
+    "programas": 27,
+    "geometrias": 147,
+    "texturas": 20
+   },
+   "heap_js_mb": 15,
+   "memoria": {
+    "renderer_mb": 136,
+    "gpu_mb": 445,
+    "processos": 6
+   },
+   "erros": []
+  },
+  {
+   "nome": "celular 390",
+   "largura": 390,
+   "altura": 844,
+   "dpr": 3,
+   "modo": "com-gl",
+   "cpu": 1,
+   "rede": "sem limite",
+   "duracao_s": 25.541,
+   "foto_inicial_px": 512,
+   "fcp_ms": 172,
+   "lcp_ms": 172,
+   "gl_pronto_ms": 705,
+   "texto_visivel": 3,
+   "links": 15,
+   "largura_documento": 390,
+   "peso_primeira_tela": {
+    "pedidos": 10,
+    "bytes_transferidos": 365796,
+    "bytes_sem_compressao": 1140663,
+    "bytes_com_gzip_do_pages": 362299,
+    "por_tipo_kb": {
+     "html": 4,
+     "css": 3,
+     "woff2": 94,
+     "js": 176,
+     "svg": 0,
+     "webp": 24,
+     "json": 54
+    },
+    "baixou_3d": true
+   },
+   "peso_total": {
+    "pedidos": 12,
+    "bytes_transferidos": 885794,
+    "bytes_sem_compressao": 1660019,
+    "bytes_com_gzip_do_pages": 881655,
+    "por_tipo_kb": {
+     "html": 4,
+     "css": 3,
+     "woff2": 94,
+     "js": 176,
+     "svg": 0,
+     "webp": 531,
+     "json": 54
+    },
+    "baixou_3d": true
+   },
+   "foto": {
+    "lado": 2048,
+    "carregando": 0,
+    "falhas": [],
+    "trocas": [
+     {
+      "lado": 1024,
+      "fim_ms": 6016
+     },
+     {
+      "lado": 2048,
+      "fim_ms": 6823
+     }
+    ]
+   },
+   "quadros": {
+    "parado": {
+     "quadros": 175,
+     "fps_medio": 60,
+     "p95_ms": 17.6,
+     "pior_ms": 17.7,
+     "acima_20ms_pct": 0
+    },
+    "rolando": {
+     "quadros": 517,
+     "fps_medio": 59.4,
+     "p95_ms": 17.6,
+     "pior_ms": 101,
+     "acima_20ms_pct": 0.2
+    },
+    "picos": [
+     {
+      "fim_ms": 6813,
+      "intervalo_ms": 101,
+      "y": 969,
+      "foto_px": 2048,
+      "carregando_px": 0
+     }
+    ],
+    "quadros_longos_chrome": [
+     {
+      "inicio_ms": 6698,
+      "duracao_ms": 126,
+      "bloqueio_ms": 0,
+      "scripts_ms": 0
+     }
+    ],
+    "escala": 1,
+    "adaptativa": {
+     "limitado": false,
+     "semEfeito": false,
+     "mediana": 16.7
+    },
+    "molde_trabalhador_ms": 465,
+    "molde_desenho_ms": 60,
+    "molde_linha_principal_ms": 0,
+    "programas": 27,
+    "geometrias": 143,
+    "texturas": 16
+   },
+   "heap_js_mb": 12,
+   "memoria": {
+    "renderer_mb": 131,
+    "gpu_mb": 203,
+    "processos": 6
+   },
+   "erros": []
+  },
+  {
+   "nome": "computador 1280, reduzir movimento",
+   "largura": 1280,
+   "altura": 800,
+   "dpr": 2,
+   "modo": "sem-gl",
+   "cpu": 1,
+   "rede": "sem limite",
+   "duracao_s": 14.584,
+   "foto_inicial_px": null,
+   "fcp_ms": 192,
+   "lcp_ms": 256,
+   "gl_pronto_ms": null,
+   "texto_visivel": 3,
+   "links": 15,
+   "largura_documento": 1280,
+   "peso_primeira_tela": {
+    "pedidos": 8,
+    "bytes_transferidos": 182000,
+    "bytes_sem_compressao": 196729,
+    "bytes_com_gzip_do_pages": 179415,
+    "por_tipo_kb": {
+     "html": 4,
+     "css": 3,
+     "woff2": 94,
+     "js": 1,
+     "webp": 73,
+     "svg": 0
+    },
+    "baixou_3d": false
+   },
+   "peso_total": {
+    "pedidos": 8,
+    "bytes_transferidos": 182000,
+    "bytes_sem_compressao": 196729,
+    "bytes_com_gzip_do_pages": 179415,
+    "por_tipo_kb": {
+     "html": 4,
+     "css": 3,
+     "woff2": 94,
+     "js": 1,
+     "webp": 73,
+     "svg": 0
+    },
+    "baixou_3d": false
+   },
+   "foto": null,
+   "quadros": null,
+   "heap_js_mb": 2,
+   "memoria": {
+    "renderer_mb": 31,
+    "gpu_mb": 123,
+    "processos": 6
+   },
+   "erros": []
+  },
+  {
+   "nome": "computador 1280, sem WebGL",
+   "largura": 1280,
+   "altura": 800,
+   "dpr": 2,
+   "modo": "sem-gl",
+   "cpu": 1,
+   "rede": "sem limite",
+   "duracao_s": 14.645,
+   "foto_inicial_px": null,
+   "fcp_ms": 232,
+   "lcp_ms": 296,
+   "gl_pronto_ms": null,
+   "texto_visivel": 3,
+   "links": 15,
+   "largura_documento": 1280,
+   "peso_primeira_tela": {
+    "pedidos": 8,
+    "bytes_transferidos": 182000,
+    "bytes_sem_compressao": 196729,
+    "bytes_com_gzip_do_pages": 179415,
+    "por_tipo_kb": {
+     "html": 4,
+     "css": 3,
+     "woff2": 94,
+     "js": 1,
+     "webp": 73,
+     "svg": 0
+    },
+    "baixou_3d": false
+   },
+   "peso_total": {
+    "pedidos": 8,
+    "bytes_transferidos": 182000,
+    "bytes_sem_compressao": 196729,
+    "bytes_com_gzip_do_pages": 179415,
+    "por_tipo_kb": {
+     "html": 4,
+     "css": 3,
+     "woff2": 94,
+     "js": 1,
+     "webp": 73,
+     "svg": 0
+    },
+    "baixou_3d": false
+   },
+   "foto": null,
+   "quadros": null,
+   "heap_js_mb": 2,
+   "memoria": {
+    "renderer_mb": 29,
+    "gpu_mb": 67,
+    "processos": 6
+   },
+   "erros": []
+  }
+ ]
+}

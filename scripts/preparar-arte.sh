@@ -1,11 +1,13 @@
 #!/bin/sh
 # Gera a arte do CAO (aparência Marx 1) usada pelo site, a partir da prancha frontal.
 # 1. skill relevo-glb: peças, contornos e GLB de referência em arte/cao-marx1/saida/
-# 2. contornos -> public/arte/cao.json (pontos por peça, lidos pelo three no navegador)
+# 2. contornos -> arte/cao-marx1/cao-original.json
 # 3. textura -> WebP 1024 e 512
-# 4. copa furada no emblema e cartaz com transparência (scripts/chapa-e-cartaz.py)
+# 4. encaixes e contornos finais das 64 peças em public/arte/cao.json
+# 5. atlas em 2048 e 4096 e cartaz com transparência (ImageMagick 7 com WebP)
 set -eu
 cd "$(dirname "$0")/.."
+command -v magick >/dev/null || { echo "Instale o ImageMagick 7 com suporte a WebP." >&2; exit 1; }
 ARTE=arte/cao-marx1
 uv run ~/.claude/skills/relevo-glb/scripts/relevo.py all "$ARTE/relevo.json" "$ARTE/saida"
 node scripts/contornos-para-json.mjs "$ARTE/relevo.json" "$ARTE/saida/.trabalho/contours.json" "$ARTE/cao-original.json"
@@ -17,8 +19,10 @@ atlas = Image.open(f"{arte}/saida/atlas-lente.png").convert("RGB")
 atlas.save("public/arte/cao-1024.webp", "WEBP", quality=82, method=6)
 atlas.resize((512, 512), Image.LANCZOS).save("public/arte/cao-512.webp", "WEBP", quality=80, method=6)
 PY
-# Chapa do chapéu furada no emblema e cartaz igual ao 3D fechado (sem a placa)
+# Chapa do chapéu furada no emblema e recortes na placa do rosto.
 uv run --with shapely --with pillow --with numpy python scripts/chapa-e-cartaz.py
+# Detalhes registrados nos contornos finais. Não modifica as texturas de entrada.
+node scripts/atlas-marx1.mjs
 # GLB de referência, enxuto (não é usado pelo site; serve para outros projetos)
 npx -y @gltf-transform/cli@4 weld "$ARTE/saida/cao-marx1.glb" /tmp/cao-w.glb >/dev/null
 npx -y @gltf-transform/cli@4 webp /tmp/cao-w.glb /tmp/cao-p.glb --quality 80 >/dev/null

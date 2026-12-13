@@ -3,8 +3,7 @@
 1. Chapas furadas: as peças fixas (a placa do rosto e a copa do chapéu) perdem o recorte das
    peças móveis que ficam por cima delas. As chapas ficam no lugar; quando uma peça sai, o furo
    mostra o circuito lá atrás, com o contorno exato da peça.
-2. Cartaz da versão sem 3D: a foto só onde há peça, com transparência no resto (sem o fundo
-   cinza de estúdio).
+O cartaz é gerado por atlas-marx1.mjs a partir dos contornos finais.
 Lê a saída pura do relevo (arte/cao-marx1/cao-original.json) e escreve public/arte/cao.json.
 Uso: uv run --with shapely --with pillow --with numpy python scripts/chapa-e-cartaz.py
 """
@@ -171,20 +170,3 @@ for k, f in formas.items():
         print(f'{k}: {len(dados["pieces"][k])} anéis gravados')
 dados['fixas'] = FIXAS
 json.dump(dados, open(DESTINO, 'w'), separators=(',', ':'))
-
-# Cartaz com alfa: a união das peças (a placa já sem o cinza de estúdio).
-mascara = Image.new('L', tuple(dados['size']), 0)
-desenho = ImageDraw.Draw(mascara)
-for forma in formas.values():
-    for parte in (forma.geoms if hasattr(forma, 'geoms') else [forma]):
-        if parte.is_empty:
-            continue
-        desenho.polygon(list(parte.exterior.coords), fill=255)
-        for buraco in parte.interiors:
-            desenho.polygon(list(buraco.coords), fill=0)
-foto = Image.open('arte/cao-marx1/fonte-cao-marx1.png').convert('RGBA')
-foto.putalpha(mascara)
-cartaz = foto.crop(mascara.getbbox())
-cartaz.thumbnail((640, 640), Image.LANCZOS)
-cartaz.save('public/arte/cao-marx1-cartaz.webp', 'WEBP', quality=80, method=6)
-print('cartaz', cartaz.size)

@@ -162,6 +162,36 @@ Outras medidas desta rodada:
 - Esta rodada foi medida antes da correção do NaN no feixe do farol (bloco preto na cena de
   contato), que não mexe no custo.
 
+## Marx 1 em 4K, prévia local de 12/12 à noite
+
+Na porta 4410, o Chrome 159 no MacBook Air M1 fez uma ida e volta por largura em cada
+rodada, com alimentação externa. Em 390 px o Chrome emulou uma tela de celular.
+O intervalo entre quadros passou a ser registrado integralmente. Só o passo da animação
+continua limitado a 100 ms.
+
+| Largura | Pior quadro antes | Depois | Média depois | Percentil 95 | Entrada transferida | 3D pronto |
+|---|---:|---:|---:|---:|---:|---:|
+| 1280 px | 99,6 ms | 49,9 ms | 59,8 FPS | 17,7 ms | 411.067 B | 676 ms |
+| 390 px | 101 ms | 50 ms | 59,8 FPS | 17,7 ms | 365.931 B | 632 ms |
+
+A primeira rodada usou a imagem decodificada pelo elemento HTML. A segunda preparou
+a textura maior com `createImageBitmap` na orientação da GPU. Nas duas, o pior
+intervalo coincidiu com a troca para 2048 px. Isso não isola a causa dos picos antigos.
+O Chrome também registrou quadros longos de 73 e 75 ms na segunda rodada. Essa medida
+inclui o trabalho até a apresentação do quadro e difere do intervalo entre chamadas
+de animação. O ajuste de contraste no celular ocorreu depois dessas medições.
+
+Na rolagem contínua a textura chegou a 2048 px. Em outra verificação, parando em Projetos,
+o computador passou de 1024 para 2048 e 4096 px e voltou a 2048 após o afastamento.
+A tela de 390 px passou de 512 para 1024 e 2048. A textura de 4096 px é uma transferência
+adicional de cerca de 2 MB, fora da primeira tela. O cartaz apareceu sem baixar o 3D
+nas verificações sem WebGL e com redução de movimento.
+
+Dados brutos [antes](medidas/brutas/2026-12-12-marx1-antes-bitmap.json)
+e [depois](medidas/brutas/2026-12-12-marx1-bitmap.json). Para reproduzir a segunda rodada
+com a prévia em execução, use
+`DIST=.shots/integrada RODADAS=0,1 node scripts/medir.mjs http://localhost:4410/`.
+
 ## O que não foi medido
 
 - Celular de verdade: a rodada de 390 px é o Chrome do Mac imitando um celular, com a GPU do M1.

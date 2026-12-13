@@ -1,6 +1,8 @@
 #!/bin/sh
-# Prova única: sem rede, sem custo; código 0 só se tudo passar. O CI e o Paseo chamam este arquivo.
+# Prova única sem rede. DIST permite testar uma prévia sem tocar na outra.
 set -eu
 cd "$(dirname "$0")/.."
-npm run build --silent
+npm run build --silent -- --outDir "${DIST:-dist}"
 node provas/conferir-dist.mjs
+node provas/marx1.mjs
+node provas/foto.mjs

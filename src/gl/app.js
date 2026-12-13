@@ -5,14 +5,15 @@
 // o Lenis e desenha.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, WebGLRenderTarget, HalfFloatType,
-  TextureLoader, SRGBColorSpace, Color, Fog, HemisphereLight, DirectionalLight, PointLight,
+  Color, Fog, HemisphereLight, DirectionalLight, PointLight,
   Mesh, PlaneGeometry, ShaderMaterial, Vector3, Vector2, AdditiveBlending, CylinderGeometry,
   DoubleSide, MathUtils,
 } from 'three';
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing';
 import Lenis from 'lenis';
 import Snap from 'lenis/snap';
-import { geometrias, materiais, criarCao, abrir, suave, PECAS_DO_PROJETO, FIXAS, CAPAS } from './cao.js';
+import { criarFoto } from './foto.js';
+import { geometrias, criarCao, abrir, suave, PECAS_DO_PROJETO, FIXAS, CAPAS } from './cao.js';
 import { criarTransicao } from './transicao.js';
 import { criarMolde, prepararMolde } from './molde.js';
 
@@ -31,13 +32,11 @@ export async function iniciar() {
   let escala = 1;
   renderer.setPixelRatio(dprBase);
 
-  const [dados, textura] = await Promise.all([
+  const [dados, foto] = await Promise.all([
     // O desenho do circuito começa assim que os contornos chegam, num Web Worker, em paralelo com a foto.
     fetch(`${BASE}arte/cao.json`).then((r) => r.json()).then((d) => (prepararMolde(d, LADO_MOLDE), carga(0.5), d)),
-    new TextureLoader().loadAsync(`${BASE}arte/${innerWidth < 760 ? 'cao-512' : 'cao-1024'}.webp`).then((t) => (carga(0.75), t)),
+    criarFoto(renderer, BASE, toque).then((t) => (carga(0.75), t)),
   ]);
-  textura.colorSpace = SRGBColorSpace;
-  textura.anisotropy = 4;
   const geos = geometrias(dados);
 
   // Alvos de renderização: um por cena visível (no máximo duas ao mesmo tempo).
@@ -51,10 +50,10 @@ export async function iniciar() {
   // DevTools: 8 programas, 59 ms de espera da GPU num quadro só, na primeira transição).
   const compilar = (c) => { renderer.setRenderTarget(alvoA); const p = renderer.compileAsync(c.cena, c.camera); renderer.setRenderTarget(null); return p; };
 
-  const cenas = [cenaAbertura(geos, textura, dados, criarMaterialBancada())];
+  const cenas = [cenaAbertura(geos, foto, dados, criarMaterialBancada())];
   // A primeira cena abre antes; as outras duas são montadas logo depois, sem travar a primeira tela.
   let montadas = false;
-  const restantes = () => { if (montadas) return; montadas = true; cenas.push(cenaProjetos(geos, textura, dados, criarMaterialBancada(true, 0.45)), cenaContato(geos, textura, dados, criarMaterialBancada())); redimensionar();
+  const restantes = () => { if (montadas) return; montadas = true; cenas.push(cenaProjetos(geos, foto, dados, criarMaterialBancada(true, 0.45)), cenaContato(geos, foto, dados, criarMaterialBancada())); redimensionar();
     // Compila os shaders das cenas novas em paralelo, para a primeira transição não engasgar.
     for (const c of cenas.slice(1)) compilar(c).catch(() => {});
   };
@@ -108,16 +107,18 @@ export async function iniciar() {
   // uma descida não melhorar o FPS em 10 %, a escala volta e não desce mais.
   const quadros = [], janelaMs = [];
   const adaptativa = { limitado: false, semEfeito: false, mediana: 0 };
-  window.__hako = { quadros, renderer, lenis, encaixe, get escala() { return escala; }, adaptativa, molde: prepararMolde(dados, LADO_MOLDE).estado };
+  window.__hako = { quadros, renderer, lenis, encaixe, get escala() { return escala; }, adaptativa, foto: foto.estado, molde: prepararMolde(dados, LADO_MOLDE).estado };
   let janela = 0, trocas = 0, teste = null;
 
   let anterior = performance.now(), primeiro = true, tempo = 0, usoB = 0, bVivo = false;
   function quadro(agora) {
-    const dt = Math.min(0.1, (agora - anterior) / 1000);
+    // A simulação avança no máximo 100 ms. A medição precisa do intervalo inteiro.
+    const intervalo = agora - anterior;
+    const dt = Math.min(0.1, intervalo / 1000);
     anterior = agora;
     tempo += dt;
     lenis.raf(agora);
-    quadros.push(dt * 1000); if (quadros.length > 900) quadros.shift();
+    quadros.push(intervalo); if (quadros.length > 900) quadros.shift();
 
     // Qual cena e quanto da transição
     const y = lenis.scroll, vh = innerHeight;
@@ -131,13 +132,16 @@ export async function iniciar() {
     const progresso = (k) => { const m = medidas[k]; return m.altura - vh > 1 ? MathUtils.clamp((y - m.topo) / (m.altura - vh), 0, 1) : 0; };
 
     const u = transicao.material.uniforms;
+    let pixels = 0;
     u.uTempo.value = tempo;
-    cenas[i].atualizar({ p: progresso(i), entrada: 1, dt, tempo, ponteiro });
+    const projecao = cenas[i].atualizar({ p: progresso(i), entrada: 1, dt, tempo, ponteiro });
+    if (i === 1) pixels = projecao;
     renderer.setRenderTarget(alvoA); renderer.render(cenas[i].cena, cenas[i].camera);
     u.tA.value = alvoA.texture;
     u.uP.value = tr;
     if (tr > 0) {
-      cenas[i + 1].atualizar({ p: progresso(i + 1), entrada: tr, dt, tempo, ponteiro });
+      const proxima = cenas[i + 1].atualizar({ p: progresso(i + 1), entrada: tr, dt, tempo, ponteiro });
+      if (i === 0) pixels = proxima;
       renderer.setRenderTarget(alvoB); renderer.render(cenas[i + 1].cena, cenas[i + 1].camera);
       u.tB.value = alvoB.texture;
       usoB = agora; bVivo = true;
@@ -147,6 +151,7 @@ export async function iniciar() {
     }
     renderer.setRenderTarget(null);
     composer.render(dt);
+    foto.atualizar(agora, y, progresso(0), pixels * alvoA.height);
 
     if (primeiro) {
       primeiro = false;
@@ -178,10 +183,10 @@ export async function iniciar() {
 // ---------- Cenas ----------
 
 /** Enquadramento: no computador o objeto fica à direita; no celular, na metade de cima. */
-function enquadrar(camera, w, h) {
+function enquadrar(camera, w, h, deslocamentoMovel = 0.27) {
   camera.aspect = w / h;
   if (w >= 760) camera.setViewOffset(w, h, -w * 0.2, 0, w, h);
-  else camera.setViewOffset(w, h, 0, h * 0.27, w, h);
+  else camera.setViewOffset(w, h, 0, h * deslocamentoMovel, w, h);
   camera.updateProjectionMatrix();
 }
 
@@ -191,7 +196,7 @@ function luzesDeOficina(cena) {
   const recorte = new DirectionalLight(new Color('#ff6a1a'), 1.6); recorte.position.set(6, 1, -3); cena.add(recorte);
 }
 
-function cenaAbertura(geos, textura, dados, bancada) {
+function cenaAbertura(geos, foto, dados, bancada) {
   const cena = new Scene();
   cena.background = new Color('#0B0D0C');
   cena.fog = new Fog(new Color('#0B0D0C'), 22, 46);
@@ -199,7 +204,7 @@ function cenaAbertura(geos, textura, dados, bancada) {
   camera.position.set(0, 0, 24);
   luzesDeOficina(cena);
   const fundo = new Mesh(new PlaneGeometry(80, 50), bancada); fundo.position.z = -6; fundo.renderOrder = -1; cena.add(fundo);
-  const mats = materiais(textura, geos.donos, geos.capa);
+  const mats = foto.materiais(geos);
   const cao = criarCao(geos, mats, dados);
   const molde = criarMolde(dados, { lado: LADO_MOLDE, donos: geos.donos });
   cao.raiz.add(molde.raiz);
@@ -210,8 +215,10 @@ function cenaAbertura(geos, textura, dados, bancada) {
   let gx = 0, gy = 0;
   return {
     cena, camera,
-    redimensionar(w, h) { enquadrar(camera, w, h); cao.raiz.scale.setScalar(w < 760 ? 0.48 : 1); },
+    redimensionar(w, h) { enquadrar(camera, w, h); },
     atualizar({ p, dt, tempo, ponteiro }) {
+      // Reserve espaço para as peças que sobem e descem ao abrir a máscara.
+      cao.raiz.scale.setScalar(innerWidth < 760 ? 0.48 - 0.11 * suave(0.1, 1, p) : 1 - 0.23 * suave(0.1, 1, p));
       mats.lampada.emissiveIntensity = 1.5 + Math.sin(tempo * 1.7) * 0.35;
       abrir(cao, p, tempo, 1);
       molde.atualizar(p, tempo, cao.pecas);
@@ -223,15 +230,15 @@ function cenaAbertura(geos, textura, dados, bancada) {
   };
 }
 
-function cenaProjetos(geos, textura, dados, bancada) {
+function cenaProjetos(geos, foto, dados, bancada) {
   const cena = new Scene();
   cena.background = new Color('#0B0D0C');
   cena.fog = new Fog(new Color('#0B0D0C'), 14, 34);
   const camera = new PerspectiveCamera(34, 1, 1, 60);
   luzesDeOficina(cena);
   const chao = new Mesh(new PlaneGeometry(80, 80), bancada); chao.rotation.x = -Math.PI / 2; chao.position.y = -0.4; chao.renderOrder = -1; cena.add(chao);
-  const acesos = materiais(textura, geos.donos, geos.capa);
-  const apagados = materiais(textura, geos.donos, geos.capa);
+  const acesos = foto.materiais(geos);
+  const apagados = foto.materiais(geos);
   apagados.face.color.setScalar(0.32); apagados.face.emissiveIntensity = 0.04; apagados.borda.color.multiplyScalar(0.4);
   apagados.lampada.emissiveIntensity = 0.25; apagados.lampada.color.setScalar(0.4);
   apagados.capa.emissiveIntensity = 0.3; apagados.capa.color.setScalar(0.4); apagados.capaBorda.emissiveIntensity = 0.12;
@@ -286,11 +293,13 @@ function cenaProjetos(geos, textura, dados, bancada) {
       }
       acesos.borda.emissiveIntensity = 0.35 + Math.sin(tempo * 2) * 0.1;
       acesos.lampada.emissiveIntensity = 2;
+      // Largura da prancha projetada no plano do foco, em alturas da tela.
+      return dados.size[0] * dados.px * camera.projectionMatrix.elements[5] / (2 * pos.distanceTo(olhar));
     },
   };
 }
 
-function cenaContato(geos, textura, dados, bancada) {
+function cenaContato(geos, foto, dados, bancada) {
   const cena = new Scene();
   cena.background = new Color('#0B0D0C');
   cena.fog = new Fog(new Color('#0B0D0C'), 20, 44);
@@ -299,7 +308,7 @@ function cenaContato(geos, textura, dados, bancada) {
   camera.lookAt(0, 0.4, 0);
   luzesDeOficina(cena);
   const fundo = new Mesh(new PlaneGeometry(80, 50), bancada); fundo.position.z = -6; fundo.renderOrder = -1; cena.add(fundo);
-  const mats = materiais(textura, geos.donos, geos.capa);
+  const mats = foto.materiais(geos);
   const cao = criarCao(geos, mats, dados);
   const molde = criarMolde(dados, { lado: LADO_MOLDE, donos: geos.donos });
   cao.raiz.add(molde.raiz);
@@ -318,7 +327,7 @@ function cenaContato(geos, textura, dados, bancada) {
   let gx = 0, gy = 0;
   return {
     cena, camera,
-    redimensionar(w, h) { enquadrar(camera, w, h); cao.raiz.scale.setScalar(w < 760 ? 0.42 : 1); },
+    redimensionar(w, h) { enquadrar(camera, w, h, 0.33); cao.raiz.scale.setScalar(w < 760 ? 0.27 : 1); },
     atualizar({ entrada, dt, tempo, ponteiro }) {
       const aberto = 1 - suave(0.1, 1, entrada);
       mats.lampada.emissiveIntensity = 2.6 + Math.sin(tempo * 2.2) * 0.25;
