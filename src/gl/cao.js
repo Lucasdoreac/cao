@@ -3,7 +3,7 @@
 // os contornos pesam 18 KB, contra 889 KB do GLB otimizado.
 import {
   ExtrudeGeometry, ShapePath, Group, Mesh, Vector3, Box3, Euler, Quaternion,
-  MeshStandardMaterial, Color, CanvasTexture, NearestFilter, Float32BufferAttribute,
+  MeshStandardMaterial, Color, CanvasTexture, NearestFilter, Float32BufferAttribute, Vector4,
 } from 'three';
 
 // Peças que representam cada projeto (cena 2).
@@ -89,6 +89,13 @@ export function geometrias(dados) {
     lista.push({ nome, id: ids.get(nome), geo, centro, tam: Math.max(tam.x, tam.y), z: zDe(dados, nome) });
   }
   lista.donos = mapaDeDonos(dados, ids);
+  // Centro e raio (em uv da prancha) do disco do C, para o brilho radial da capa.
+  const disco = dados.pieces['C-disco'];
+  if (disco) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const a of disco) for (let i = 0; i < a.length; i += 2) { x0 = Math.min(x0, a[i]); x1 = Math.max(x1, a[i]); y0 = Math.min(y0, a[i + 1]); y1 = Math.max(y1, a[i + 1]); }
+    lista.capa = new Vector4((x0 + x1) / 2 / size[0], 1 - (y0 + y1) / 2 / size[1], (x1 - x0) / 2 / size[0], ids.get('C-disco'));
+  } else lista.capa = new Vector4(0, 0, 1, -1);
   return lista;
 }
 
@@ -126,13 +133,21 @@ function mapaDeDonos(dados, ids) {
   return mapa;
 }
 
-/** A foto só no tampo da peça dona do pixel; avesso escuro, tampo encoberto com a cor vizinha da peça. */
-function soDono(material, donos) {
+// Peças de capa luminosa: o C do olho esquerdo acende por dentro, como a lâmpada do olho direito.
+export const CAPAS = /^C-/;
+
+/**
+ * A foto só no tampo da peça dona do pixel; avesso escuro, tampo encoberto com a cor vizinha da peça.
+ * capa = a peça é uma capa translúcida acesa por dentro: a foto escurece e vira difusor, e a luz
+ * âmbar passa mais forte onde o cobre é liso e mais fraca nos rebites e nas juntas.
+ */
+function soDono(material, donos, capa = null) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uDonos = { value: donos };
+    if (capa) shader.uniforms.uCapa = { value: capa };
     shader.vertexShader = 'attribute float dono; varying vec3 vDonoUv; varying float vDono;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDonoUv = vec3(uv, normal.z); vDono = dono;');
-    shader.fragmentShader = 'uniform sampler2D uDonos; varying vec3 vDonoUv; varying float vDono;\n' + shader.fragmentShader
+    shader.fragmentShader = 'uniform sampler2D uDonos; uniform vec4 uCapa; varying vec3 vDonoUv; varying float vDono;\n' + shader.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec3 codigo = floor(texture2D(uDonos, vDonoUv.xy).rgb * 255. + .5);
         bool foto = abs(codigo.r + codigo.g * 256. - vDono) < .25 && vDonoUv.z > .85;
@@ -153,9 +168,19 @@ function soDono(material, donos) {
           }
           diffuseColor.rgb = cor * diffuse;
         }`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (!foto) totalEmissiveRadiance = vec3(0.);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (capa
+        // uCapa = centro (uv) e raio do disco, e o id do disco. A letra é a casca acesa: núcleo
+        // quente onde o cobre é liso, mais fraco nos rebites; o disco é vidro escuro com brilho
+        // radial e as linhas finas da lente. Cor do âmbar fundo (borda) ao âmbar claro (núcleo).
+        ? ` float liso = smoothstep(.06, .5, dot(emissiveColor.rgb, vec3(.2126, .7152, .0722)));
+            float miolo = 1. - smoothstep(0., 1., length(vDonoUv.xy - uCapa.xy) / uCapa.z);
+            bool disco = abs(vDono - uCapa.w) < .25;
+            float brilho = disco ? (.1 + .5 * miolo * miolo) * (.86 + .14 * sin(vDonoUv.y * 700.)) : (.35 + .55 * liso) * (.7 + .35 * miolo);
+            totalEmissiveRadiance = emissive * mix(vec3(1., .13, .01), vec3(1., .42, .1), clamp(brilho, 0., 1.)) * brilho;
+            diffuseColor.rgb *= disco ? .18 : .22;\n`
+        : '') + ' if (!foto) totalEmissiveRadiance = vec3(0.);');
   };
-  material.customProgramCacheKey = () => 'cao-so-dono';
+  material.customProgramCacheKey = () => (capa ? 'cao-capa' : 'cao-so-dono');
   return material;
 }
 
@@ -167,7 +192,7 @@ function areaDe(shape) {
 }
 
 /** Materiais de uma cena: a prancha como cor, borda de cobre, aro escuro e lâmpada. */
-export function materiais(textura, donos) {
+export function materiais(textura, donos, capa) {
   return {
     face: soDono(new MeshStandardMaterial({ map: textura, roughness: 0.58, metalness: 0.2, emissiveMap: textura, emissive: new Color(0xffffff), emissiveIntensity: 0.16 }), donos),
     borda: new MeshStandardMaterial({ color: new Color('#ae5515'), metalness: 0.6, roughness: 0.38, emissive: new Color('#ff7a1a'), emissiveIntensity: 0 }),
@@ -176,6 +201,10 @@ export function materiais(textura, donos) {
     faceLuz: soDono(new MeshStandardMaterial({ map: textura, roughness: 0.5, metalness: 0.2, emissiveMap: textura, emissive: new Color('#ffb36b'), emissiveIntensity: 0.16 }), donos),
     bordaLuz: new MeshStandardMaterial({ color: new Color('#ae5515'), metalness: 0.6, roughness: 0.38, emissive: new Color('#ff8a2a'), emissiveIntensity: 0 }),
     lampada: soDono(new MeshStandardMaterial({ map: textura, emissiveMap: textura, emissive: new Color(0xffffff), emissiveIntensity: 1.6, roughness: 0.3, metalness: 0.1 }), donos),
+    // Capa luminosa do C: âmbar da lente, abaixo do limiar do bloom no pico (brilho contido).
+    capa: soDono(new MeshStandardMaterial({ map: textura, emissiveMap: textura, emissive: new Color(0xffffff), emissiveIntensity: 1, roughness: 0.32, metalness: 0.05 }), donos, capa),
+    // Lateral da capa: a luz vaza pela borda da casca.
+    capaBorda: new MeshStandardMaterial({ color: new Color('#2a1a10'), metalness: 0.4, roughness: 0.45, emissive: new Color('#ff9a2a'), emissiveIntensity: 0.55 }),
   };
 }
 
@@ -189,10 +218,10 @@ export function criarCao(geos, mats, dados) {
   const caixa = new Box3();
   const grupos = new Map();
   for (const { nome, id, geo, centro, z } of geos) {
-    const ehLente = nome === dados.lens, ehAro = nome === dados.rim;
+    const ehLente = nome === dados.lens, ehAro = nome === dados.rim, ehCapa = CAPAS.test(nome);
     const grupo = FIXAS.includes(nome) ? null : GRUPOS.find((g) => g.de.test(nome)) || null;
     const luz = grupo?.luz && mats.faceLuz;
-    const mesh = new Mesh(geo, [ehLente ? mats.lampada : luz ? mats.faceLuz : mats.face, ehAro ? mats.aro : luz ? mats.bordaLuz : mats.borda]);
+    const mesh = new Mesh(geo, [ehLente ? mats.lampada : ehCapa ? mats.capa : luz ? mats.faceLuz : mats.face, ehAro ? mats.aro : ehCapa ? mats.capaBorda : luz ? mats.bordaLuz : mats.borda]);
     mesh.name = nome;
     const casa = new Vector3(centro.x, centro.y, z);
     mesh.position.copy(casa);
@@ -261,6 +290,13 @@ export function abrir(cao, t, tempo = 0, deriva = 0) {
     p.mesh.quaternion.multiplyQuaternions(_q, _qp).multiply(_qi);
   }
   // Os grupos com luz acendem conforme abrem (o valor é do quadro anterior: diferença invisível).
+  if (cao.mats?.capa) {
+    // A capa respira junto com a lente e sobe um pouco quando o C sai.
+    const capa = cao.pecas.find((p) => CAPAS.test(p.nome));
+    const k = cao.mats.lampada.emissiveIntensity / 1.6;
+    cao.mats.capa.emissiveIntensity = k * (1 + 0.18 * (capa ? capa.aberto : 0));
+    cao.mats.capaBorda.emissiveIntensity = 0.55 * k;
+  }
   if (cao.mats?.faceLuz) {
     const pulso = 0.85 + 0.15 * Math.sin(tempo * 1.6);
     cao.mats.faceLuz.emissiveIntensity = 0.16 + 0.55 * acesa * pulso;

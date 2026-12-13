@@ -12,7 +12,7 @@ import {
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing';
 import Lenis from 'lenis';
 import Snap from 'lenis/snap';
-import { geometrias, materiais, criarCao, abrir, suave, PECAS_DO_PROJETO, FIXAS } from './cao.js';
+import { geometrias, materiais, criarCao, abrir, suave, PECAS_DO_PROJETO, FIXAS, CAPAS } from './cao.js';
 import { criarTransicao } from './transicao.js';
 import { criarMolde } from './molde.js';
 
@@ -186,7 +186,7 @@ function cenaAbertura(geos, textura, dados, bancada) {
   camera.position.set(0, 0, 24);
   luzesDeOficina(cena);
   const fundo = new Mesh(new PlaneGeometry(80, 50), bancada); fundo.position.z = -6; fundo.renderOrder = -1; cena.add(fundo);
-  const mats = materiais(textura, geos.donos);
+  const mats = materiais(textura, geos.donos, geos.capa);
   const cao = criarCao(geos, mats, dados);
   const molde = criarMolde(dados, { lado: LADO_MOLDE, donos: geos.donos });
   cao.raiz.add(molde.raiz);
@@ -199,12 +199,12 @@ function cenaAbertura(geos, textura, dados, bancada) {
     cena, camera,
     redimensionar(w, h) { enquadrar(camera, w, h); cao.raiz.scale.setScalar(w < 760 ? 0.48 : 1); },
     atualizar({ p, dt, tempo, ponteiro }) {
+      mats.lampada.emissiveIntensity = 1.5 + Math.sin(tempo * 1.7) * 0.35;
       abrir(cao, p, tempo, 1);
       molde.atualizar(p, tempo, cao.pecas);
       gx = amortecer(gx, ponteiro.x * 0.22 + p * 0.5, 3, dt);
       gy = amortecer(gy, ponteiro.y * 0.14 + p * 0.12, 3, dt);
       cao.raiz.rotation.set(gy, gx, 0);
-      mats.lampada.emissiveIntensity = 1.5 + Math.sin(tempo * 1.7) * 0.35;
       lente.mesh.getWorldPosition(luzLente.position); luzLente.position.z += 1.2;
     },
   };
@@ -217,10 +217,13 @@ function cenaProjetos(geos, textura, dados, bancada) {
   const camera = new PerspectiveCamera(34, 1, 1, 60);
   luzesDeOficina(cena);
   const chao = new Mesh(new PlaneGeometry(80, 80), bancada); chao.rotation.x = -Math.PI / 2; chao.position.y = -0.4; chao.renderOrder = -1; cena.add(chao);
-  const acesos = materiais(textura, geos.donos);
-  const apagados = materiais(textura, geos.donos);
+  const acesos = materiais(textura, geos.donos, geos.capa);
+  const apagados = materiais(textura, geos.donos, geos.capa);
   apagados.face.color.setScalar(0.32); apagados.face.emissiveIntensity = 0.04; apagados.borda.color.multiplyScalar(0.4);
   apagados.lampada.emissiveIntensity = 0.25; apagados.lampada.color.setScalar(0.4);
+  apagados.capa.emissiveIntensity = 0.3; apagados.capa.color.setScalar(0.4); apagados.capaBorda.emissiveIntensity = 0.12;
+  const faceDe = (m, peca) => (peca.nome === dados.lens ? m.lampada : CAPAS.test(peca.nome) ? m.capa : m.face);
+  const bordaDe = (m, peca) => (peca.nome === dados.rim ? m.aro : CAPAS.test(peca.nome) ? m.capaBorda : m.borda);
   const cao = criarCao(geos, acesos, dados);
   cao.raiz.rotation.x = -Math.PI / 2; // deitado na bancada, de rosto para cima
   const molde = criarMolde(dados, { lado: LADO_MOLDE, donos: geos.donos });
@@ -253,13 +256,13 @@ function cenaProjetos(geos, textura, dados, bancada) {
       conjuntos.forEach((lista, j) => {
         const foco = 1 - suave(0, 0.55, Math.abs(k - j));
         for (const peca of lista) {
-          peca.mesh.material = j === ativo ? [peca.nome === dados.lens ? acesos.lampada : acesos.face, peca.nome === dados.rim ? acesos.aro : acesos.borda] : peca.mesh.material;
+          peca.mesh.material = j === ativo ? [faceDe(acesos, peca), bordaDe(acesos, peca)] : peca.mesh.material;
           peca.foco = foco;
         }
       });
       for (const peca of cao.pecas) {
         const noAtivo = conjuntos[ativo].includes(peca);
-        if (!noAtivo) peca.mesh.material = [peca.nome === dados.lens ? apagados.lampada : apagados.face, peca.nome === dados.rim ? apagados.aro : apagados.borda];
+        if (!noAtivo) peca.mesh.material = [faceDe(apagados, peca), bordaDe(apagados, peca)];
         const foco = noAtivo ? peca.foco : 0;
         // A peça do projeto sobe no próprio lugar (e recua um pouco), acesa; o poço com o circuito
         // aparece embaixo dela. A chapa do chapéu é fixa: só acende.
@@ -283,7 +286,7 @@ function cenaContato(geos, textura, dados, bancada) {
   camera.lookAt(0, 0.4, 0);
   luzesDeOficina(cena);
   const fundo = new Mesh(new PlaneGeometry(80, 50), bancada); fundo.position.z = -6; fundo.renderOrder = -1; cena.add(fundo);
-  const mats = materiais(textura, geos.donos);
+  const mats = materiais(textura, geos.donos, geos.capa);
   const cao = criarCao(geos, mats, dados);
   const molde = criarMolde(dados, { lado: LADO_MOLDE, donos: geos.donos });
   cao.raiz.add(molde.raiz);
@@ -305,12 +308,12 @@ function cenaContato(geos, textura, dados, bancada) {
     redimensionar(w, h) { enquadrar(camera, w, h); cao.raiz.scale.setScalar(w < 760 ? 0.42 : 1); },
     atualizar({ entrada, dt, tempo, ponteiro }) {
       const aberto = 1 - suave(0.1, 1, entrada);
+      mats.lampada.emissiveIntensity = 2.6 + Math.sin(tempo * 2.2) * 0.25;
       abrir(cao, aberto, tempo, 1);
       molde.atualizar(aberto, tempo, cao.pecas);
       gx = amortecer(gx, ponteiro.x * 0.35, 2.5, dt);
       gy = amortecer(gy, ponteiro.y * 0.2 - 0.06, 2.5, dt);
       cao.raiz.rotation.set(gy, gx, 0);
-      mats.lampada.emissiveIntensity = 2.6 + Math.sin(tempo * 2.2) * 0.25;
       lente.mesh.getWorldPosition(feixe.position);
       feixe.rotation.set(Math.PI / 2 + gy, gx, 0);
       feixe.material.uniforms.uForca.value = 0.45 * entrada;
