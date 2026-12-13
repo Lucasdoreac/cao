@@ -34,10 +34,10 @@
   <script>
     // Decide o modo antes da primeira pintura, para não piscar.
     (function () {
-      // ?3d no endereço, ou o botão Ativar 3D usado antes neste navegador, liga o 3D mesmo
+      // ?animar no endereço, ou o botão Ativar animação usado antes neste navegador, liga a animação mesmo
       // com Reduzir movimento ligado no sistema.
       var escolha = false;
-      try { escolha = /(?:^|[?&])3d(?:=1)?(?:&|$)/.test(location.search.slice(1)) || localStorage.getItem('hako-3d') === '1'; } catch (e) {}
+      try { escolha = /(?:^|[?&])animar(?:=1)?(?:&|$)/.test(location.search.slice(1)) || localStorage.getItem('cao-animado') === '1'; } catch (e) {}
       var d = document.documentElement, rm = !escolha && matchMedia('(prefers-reduced-motion: reduce)').matches;
       var poupa = navigator.connection && navigator.connection.saveData;
       var gl = false;
@@ -86,7 +86,7 @@
           <p class="lead">Sou Lucas Dórea Cardoso, o Hako, proletário da tecnologia em Brasília. Faço ferramentas para quem usa agentes de IA: elas conferem antes de publicar, testam cada resposta e esperam uma pessoa aprovar o passo arriscado.</p>
           <div class="alternativa" hidden>
             <span role="status"></span>
-            <button type="button" class="botao botao-cheio" hidden>Ativar 3D</button>
+            <button type="button" class="botao botao-cheio" hidden>Ativar animação</button>
             <a class="botao" href="./arte/marx-em-movimento.mp4">Ver animação em vídeo</a>
           </div>
           <div class="acoes">

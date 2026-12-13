@@ -39,7 +39,7 @@ if (html.classList.contains('com-gl')) animar();
 else mostrarCartaz(html.dataset.pausa, !html.dataset.semWebgl);
 ativar.addEventListener('click', () => {
   // A escolha vale para as próximas visitas neste navegador.
-  try { localStorage.setItem('hako-3d', '1'); } catch {}
+  try { localStorage.setItem('cao-animado', '1'); } catch {}
   animar();
 });
 document.querySelector('#cena').addEventListener('webglcontextlost', () => {

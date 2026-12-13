@@ -55,7 +55,7 @@ try {
     console.log(await pagina.locator('.alternativa span').innerText());
     assert.equal(await pagina.locator('.alternativa button').isVisible(),!semGL);
     if (!semGL) {
-      await pagina.getByRole('button',{name:/Ativar 3D/}).click();
+      await pagina.getByRole('button',{name:/Ativar animação/}).click();
       await pagina.waitForSelector('html.gl-pronto');
     } else {
       await pagina.locator('.alternativa a').click();
