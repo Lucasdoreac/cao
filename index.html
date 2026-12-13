@@ -34,7 +34,11 @@
   <script>
     // Decide o modo antes da primeira pintura, para não piscar.
     (function () {
-      var d = document.documentElement, rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // ?3d no endereço, ou o botão Ativar 3D usado antes neste navegador, liga o 3D mesmo
+      // com Reduzir movimento ligado no sistema.
+      var escolha = false;
+      try { escolha = /(?:^|[?&])3d(?:=1)?(?:&|$)/.test(location.search.slice(1)) || localStorage.getItem('hako-3d') === '1'; } catch (e) {}
+      var d = document.documentElement, rm = !escolha && matchMedia('(prefers-reduced-motion: reduce)').matches;
       var poupa = navigator.connection && navigator.connection.saveData;
       var gl = false;
       try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch (e) {}
