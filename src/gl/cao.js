@@ -25,11 +25,13 @@ export const FIXAS = ['placa', 'copa'];
 // (o C, as ferramentas, o A do nariz e a trilha da boca).
 // Martelo e foice sobem juntos do recorte na chapa do chapéu e, abertos, respiram um contra o
 // outro (p = giro próprio em z e sentido do afastamento).
+// O chapéu é um só: moldura, faixa, aba e beira sobem juntas, separadas do fundo da copa, e as
+// barras se afastam umas das outras (espalha = quanto cada barra se afasta do centro do grupo).
 const GRUPOS = [
   { nome: 'martelo', de: /^martelo-/, t: [-0.12, 1.45, 1.7], g: [-0.15, 0, 0], p: 0.07, a: 0, luz: true },
   { nome: 'foice', de: /^foice-/, t: [0.14, 1.4, 1.85], g: [-0.15, 0, 0], p: -0.07, a: 0, luz: true },
   { nome: 'chifres', de: /^chifre-/, t: [0, 1.9, 0.9], g: [0, 0, 0], a: 0.02 },
-  { nome: 'aba', de: /^(aba|faixa)$/, t: [0, 1.05, 1.3], g: [-0.22, 0, 0], a: 0.05 },
+  { nome: 'chapeu', de: /^(aba|faixa-|moldura-|beira-)/, t: [0, 1.05, 1.3], g: [-0.22, 0, 0], a: 0.05, espalha: 0.12 },
   { nome: 'olho-C', de: /^C-/, t: [-2.7, 0.5, 1.7], g: [0.1, -0.55, 0.15], a: 0.12, luz: true },
   { nome: 'olho-O', de: /^O-/, t: [2.7, 0.4, 1.9], g: [0.1, 0.55, -0.15], a: 0.14 },
   { nome: 'nariz', de: /^nariz$/, t: [-0.5, 1.1, 1.2], g: [0.3, 0, 0], a: 0.2, luz: true },
@@ -124,7 +126,7 @@ function mapaDeDonos(dados, ids) {
   return mapa;
 }
 
-/** A foto só no tampo da peça dona do pixel; avesso e zonas encobertas viram metal escuro. */
+/** A foto só no tampo da peça dona do pixel; avesso escuro, tampo encoberto com a cor vizinha da peça. */
 function soDono(material, donos) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uDonos = { value: donos };
@@ -134,7 +136,23 @@ function soDono(material, donos) {
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec3 codigo = floor(texture2D(uDonos, vDonoUv.xy).rgb * 255. + .5);
         bool foto = abs(codigo.r + codigo.g * 256. - vDono) < .25 && vDonoUv.z > .85;
-        if (!foto) diffuseColor.rgb = vec3(.064, .062, .059) * diffuse;`)
+        // Tampo encoberto por outra peça (a lâmina da foice sob o cabo do martelo): copia a cor
+        // do pixel mais perto que é da própria peça, em vez de um retângulo escuro. Avesso e
+        // laterais seguem metal escuro.
+        if (!foto) {
+          vec3 cor = vec3(.064, .062, .059);
+          if (vDonoUv.z > .85) {
+            vec2 passo = 12. / vec2(textureSize(uDonos, 0));
+            bool achou = false;
+            for (int r = 1; r <= 5 && !achou; r++) for (int k = 0; k < 8 && !achou; k++) {
+              float a = float(k) * .7854 + float(r) * .39;
+              vec2 uv2 = vDonoUv.xy + vec2(cos(a), sin(a)) * passo * float(r);
+              vec3 c2 = floor(texture2D(uDonos, uv2).rgb * 255. + .5);
+              if (abs(c2.r + c2.g * 256. - vDono) < .25) { cor = texture2D(map, uv2).rgb * .92; achou = true; }
+            }
+          }
+          diffuseColor.rgb = cor * diffuse;
+        }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (!foto) totalEmissiveRadiance = vec3(0.);');
   };
   material.customProgramCacheKey = () => 'cao-so-dono';
@@ -180,7 +198,7 @@ export function criarCao(geos, mats, dados) {
     mesh.position.copy(casa);
     raiz.add(mesh);
     caixa.expandByObject(mesh);
-    const peca = { mesh, nome, id, aberto: 0, casa, grupo, semente: hash(nome), atraso: grupo ? grupo.a : 0 };
+    const peca = { mesh, nome, id, aberto: 0, casa, grupo, semente: hash(nome), atraso: grupo ? grupo.a : 0, fora: new Vector3() };
     if (grupo) { if (!grupos.has(grupo)) grupos.set(grupo, []); grupos.get(grupo).push(peca); }
     pecas.push(peca);
   }
@@ -188,8 +206,12 @@ export function criarCao(geos, mats, dados) {
   const centros = new Map();
   for (const [g, lista] of grupos) centros.set(g, lista.reduce((a, p) => a.add(p.casa), new Vector3()).divideScalar(lista.length));
   for (const [g, lista] of grupos) {
-    // O grupo sai rígido (o C do olho sobe inteiro com o disco): sem desvio por peça.
-    for (const p of lista) { p.pivo = centros.get(g.pivoDe || g) || centros.get(g); p.centro = centros.get(g); }
+    // O grupo sai inteiro; cada peça ainda tem o próprio balanço (abrir) e, no chapéu, a direção
+    // em que a barra se afasta do centro.
+    for (const p of lista) {
+      p.pivo = centros.get(g.pivoDe || g) || centros.get(g); p.centro = centros.get(g);
+      if (g.espalha) p.fora.set(p.casa.x - p.centro.x, p.casa.y - p.centro.y, 0);
+    }
   }
   return { raiz, pecas, caixa, mats };
 }
@@ -197,7 +219,7 @@ export function criarCao(geos, mats, dados) {
 const curva = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)); // expo out
 export const suave = (a, b, t) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
 
-const _q = new Quaternion(), _qp = new Quaternion(), _e = new Euler(), _v = new Vector3();
+const _q = new Quaternion(), _qp = new Quaternion(), _qi = new Quaternion(), _e = new Euler(), _ei = new Euler(), _v = new Vector3();
 /**
  * Posiciona as peças para um grau de abertura t (0..1). Cada grupo sai inteiro e gira em volta
  * do pivô; o emblema ainda gira um pouco em volta do próprio centro. Aberto, o chapéu flutua
@@ -221,12 +243,22 @@ export function abrir(cao, t, tempo = 0, deriva = 0) {
     // Martelo e foice se afastam e voltam, devagar, um contra o outro.
     const tx = g.t[0] + (g.p ? -Math.sign(g.p) * 0.1 * respira * balanco : 0);
     const tz = g.t[2];
+    // Balanço próprio de cada peça dentro do grupo: deriva e giro pequenos, cada um no seu ritmo.
+    const s = p.semente * 6.283, ritmo = 0.7 + p.semente * 0.6;
+    const solta = balanco * (g.espalha ? 1 : 0.5);
+    const ox = Math.sin(tempo * ritmo + s) * 0.035 * solta;
+    const oy = Math.sin(tempo * ritmo * 0.8 + s * 1.7) * 0.03 * solta;
+    const oz = Math.sin(tempo * ritmo * 0.6 + s * 2.3) * 0.06 * solta;
+    // No chapéu, as barras se afastam do centro do grupo e respiram um pouco.
+    const abre = g.espalha ? g.espalha * local * (1 + 0.15 * Math.sin(tempo * 0.5 + s) * balanco) : 0;
     p.mesh.position.set(
-      p.pivo.x + _v.x + tx * local,
-      p.pivo.y + _v.y + g.t[1] * local + Math.sin(tempo * 0.6 + fase) * 0.09 * balanco,
-      p.pivo.z + _v.z + tz * local,
+      p.pivo.x + _v.x + tx * local + p.fora.x * abre + ox,
+      p.pivo.y + _v.y + g.t[1] * local + Math.sin(tempo * 0.6 + fase) * 0.09 * balanco + p.fora.y * abre + oy,
+      p.pivo.z + _v.z + tz * local + oz,
     );
-    p.mesh.quaternion.multiplyQuaternions(_q, _qp);
+    _ei.set(Math.sin(tempo * ritmo * 0.9 + s) * 0.05 * solta, Math.sin(tempo * ritmo * 0.7 + s * 1.3) * 0.05 * solta, Math.sin(tempo * ritmo * 0.5 + s * 0.7) * 0.04 * solta);
+    _qi.setFromEuler(_ei);
+    p.mesh.quaternion.multiplyQuaternions(_q, _qp).multiply(_qi);
   }
   // Os grupos com luz acendem conforme abrem (o valor é do quadro anterior: diferença invisível).
   if (cao.mats?.faceLuz) {
