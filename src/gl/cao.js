@@ -128,6 +128,10 @@ export function geometrias(dados) {
     }
     geo.setAttribute('dono', new Float32BufferAttribute(new Float32Array(pos.count).fill(ids.get(nome)), 1));
     geo.computeVertexNormals();
+    // Triângulos degenerados da extrusão (pontos colineares no contorno) ficam com normal nula;
+    // o normalize do shader dá NaN num pixel e o bloom espalha um bloco preto (visto no SwiftShader).
+    const nor = geo.attributes.normal;
+    for (let i = 0; i < nor.count; i++) if (!(Math.hypot(nor.getX(i), nor.getY(i), nor.getZ(i)) > 1e-6)) nor.setXYZ(i, 0, 0, 1);
     geo.computeBoundingBox();
     const centro = geo.boundingBox.getCenter(new Vector3());
     // Recentra a geometria na própria peça, para girar cada peça em torno de si.

@@ -1,0 +1,40 @@
+{
+  "data": "2026-12-13T15:08:03.035Z",
+  "resultado": {
+    "E1": {
+      "ok": true,
+      "medido": "0 erros no console",
+      "detalhe": ""
+    },
+    "E2": {
+      "ok": true,
+      "medido": "0.030 % dos pixels diferem",
+      "detalhe": "duas cargas da página com expr=feliz&t=2.5, diferença de canal > 2"
+    },
+    "E3": {
+      "ok": true,
+      "medido": "menor diferença entre pares: 15.7 % (neutro x surpreso)",
+      "detalhe": "28 pares, região dos olhos, diferença de canal > 24"
+    },
+    "E4": {
+      "ok": false,
+      "medido": "luminância do O: 44.7 (0) / 130.2 (0,5) / 174.9 (1); fechada = 25.6 % da aberta",
+      "detalhe": "média no disco da lente (elipse inscrita na região do O), sem o aro"
+    },
+    "E5": {
+      "ok": true,
+      "medido": "correlação envelope × fenda medida nas malhas = 1.000",
+      "detalhe": "envelope tirado do WAV; × brilho da boca na imagem = 0.422; × envelope que gerou o WAV = 0.942"
+    },
+    "E6": {
+      "ok": false,
+      "medido": "maior quadrado preto puro no rosto: 25 px",
+      "detalhe": "120 quadros neutro → feliz → irritado, pior no quadro 0"
+    },
+    "E8": {
+      "ok": true,
+      "medido": "provas do site: passaram; arquivos do estúdio no dist: 0",
+      "detalhe": "4 linhas ok"
+    }
+  }
+}
