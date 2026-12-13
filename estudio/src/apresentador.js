@@ -1,5 +1,7 @@
 // CAO apresentador: o Marx 1 de frente, falando e mudando de expressão.
 // Parâmetros: ?expr=<id>&abertura=<0..1>&t=<s>&roteiro=<url>&fundo=transparente&piscar=0&gravar=1
+// lente=ambar|ciano|vermelha|<hex> (cor do farol) · enquadrar=icone (só C, A e O, de perto)
+// giro=<rx>,<ry> (rad, pose fixa) · nariz=<escala do A no ícone>
 // t congela o relógio (captura determinística). gravar=1 não anima sozinho: o gravador chama
 // window.__cao.desenhar(t) quadro a quadro.
 import {
@@ -24,7 +26,14 @@ const opcoes = {
   expr: params.get('expr'), abertura: num('abertura'), t: num('t'), roteiro: params.get('roteiro'),
   transparente: params.get('fundo') === 'transparente', piscar: params.get('piscar') !== '0',
   gravar: params.get('gravar') === '1',
+  lente: params.get('lente'), icone: params.get('enquadrar') === 'icone',
+  giro: params.get('giro')?.split(',').map(Number) ?? null, nariz: num('nariz') ?? 1, margem: num('margem'),
 };
+// Cores do farol das personas. Todas tingem a luz da foto (anéis e estrias) pela luminância.
+// [cor, força, vidro da foto]: cada cor aguenta uma luz diferente antes de o AgX desbotar para branco.
+// O âmbar é a cor da própria foto: o vidro fica com ela e só a luz é tingida.
+const LENTES = { ambar: ['#ff9a1f', 0.47, true], ciano: ['#00d0ff', 0.9, false], vermelha: ['#ff2a2a', 1.0, false] };
+const [corLente, forcaLente, vidroDaFoto] = opcoes.lente ? (LENTES[opcoes.lente] ?? ['#' + opcoes.lente.replace(/^#/, ''), 1, false]) : [null, 1, true];
 if (opcoes.expr && !EXPRESSOES[opcoes.expr]) console.warn(`expressão desconhecida "${opcoes.expr}"; use ${ORDEM.join(', ')}`);
 const html = document.documentElement;
 if (opcoes.transparente) html.classList.add('transparente');
@@ -102,6 +111,37 @@ async function iniciar() {
   const lente = cao.pecas.find((p) => p.nome === dados.lens);
   const luzLente = new PointLight(new Color('#ffa51f'), 6, 9, 1.6);
   cena.add(luzLente);
+  if (corLente) {
+    // A lente guarda o desenho da foto (anéis e estrias): a luz vira a luminância dela, na cor nova.
+    const cor = new Color(corLente);
+    const lampada = mats.lampada, antes = lampada.onBeforeCompile;
+    lampada.onBeforeCompile = (sh, r) => {
+      antes(sh, r);
+      sh.uniforms.uCorLente = { value: cor.clone().multiplyScalar(forcaLente) };
+      // Antes de lights_physical_fragment: é ali que o three copia a cor difusa para a iluminação.
+      sh.fragmentShader = 'uniform vec3 uCorLente;\n' + sh.fragmentShader.replace('#include <lights_physical_fragment>', `
+        float lumE = dot(totalEmissiveRadiance, vec3(.2126, .7152, .0722));
+        totalEmissiveRadiance = uCorLente * lumE * .9;
+        // O corpo do vidro fica escuro: a cor vem só da luz própria, não da luz quente do estúdio.
+        ${vidroDaFoto ? '' : 'diffuseColor.rgb = uCorLente * dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)) * .05;'}
+        #include <lights_physical_fragment>`);
+    };
+    lampada.customProgramCacheKey = () => 'cao-lente-' + corLente;
+    lampada.roughness = 0.75; // vidro fosco: a luz pontual da frente não lava a cor com reflexo branco
+    lampada.needsUpdate = true;
+    luzLente.color.copy(cor);
+    palpebra.tingir(cor);
+  }
+  if (opcoes.icone) {
+    // Ícone C·A·O: só o disco e os blocos do C, o A do nariz, o aro e a lente.
+    const ficam = /^(C-disco|nariz|O-aro|O-lente)$/;
+    for (const p of cao.pecas) p.mesh.visible = ficam.test(p.nome);
+    for (const p of boca.partes) p.mesh.visible = false;
+    molde.raiz.visible = false;
+    palpebra.malha.visible = false;
+    cao.raiz.getObjectByName('voz-da-trilha').visible = false;
+    cao.pecas.find((p) => p.nome === 'nariz').mesh.scale.setScalar(opcoes.nariz);
+  }
   // O poço de cada peça acende pela abertura (id do mapa de donos), como no site.
   const pocos = cao.pecas.map((p) => ({ id: p.id, aberto: 0 }));
   const pocoDe = new Map(pocos.map((p) => [p.id, p]));
@@ -116,17 +156,18 @@ async function iniciar() {
 
   // Enquadramento: cabeça inteira (8,8 x 9,4 unidades) a 84 %; em pé, a cabeça sobe e deixa
   // a parte de baixo para legenda.
-  const CABECA = { w: 8.9, h: 9.5, cy: 0.05 };
+  // No ícone, a caixa do C·A·O (x 306 a 723, y 579 a 782 da prancha).
+  const CABECA = opcoes.icone ? { w: 4.3, h: 2.1 + 0.6 * (opcoes.nariz - 1), cy: -1.4 - 0.3 * (opcoes.nariz - 1), cx: 0, margem: opcoes.margem ?? 0.94 } : { w: 8.9, h: 9.5, cy: 0.05, cx: 0, margem: opcoes.margem ?? 0.84 };
   function redimensionar() {
     const w = innerWidth, h = innerHeight, aspecto = w / h;
     renderer.setSize(w, h, false);
     composer.setSize(w, h, false);
     camera.aspect = aspecto;
-    const alturaQuadro = Math.max(CABECA.h, CABECA.w / aspecto) / 0.84;
+    const alturaQuadro = Math.max(CABECA.h, CABECA.w / aspecto) / CABECA.margem;
     const dist = alturaQuadro / 2 / Math.tan((camera.fov / 2) * Math.PI / 180);
     const sobe = aspecto < 0.8 ? alturaQuadro * 0.12 : 0;
-    camera.position.set(0, CABECA.cy - sobe, dist);
-    camera.lookAt(0, CABECA.cy - sobe, 0);
+    camera.position.set(CABECA.cx, CABECA.cy - sobe, dist);
+    camera.lookAt(CABECA.cx, CABECA.cy - sobe, 0);
     camera.near = dist - 12; camera.far = dist + 20;
     camera.updateProjectionMatrix();
   }
@@ -149,6 +190,7 @@ async function iniciar() {
     const rz = v('rz') + 0.012 * Math.sin(t * 0.31 + 2);
     cao.raiz.rotation.set(rx, ry, rz);
     cao.raiz.position.y = 0.035 * Math.sin(t * 1.1);
+    if (opcoes.giro) { cao.raiz.rotation.set(opcoes.giro[0] || 0, opcoes.giro[1] || 0, opcoes.giro[2] || 0); cao.raiz.position.y = 0; }
 
     // Letras. Na piscada o C também achata, como um emoticon piscando.
     const realce = v('realce');

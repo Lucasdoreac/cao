@@ -68,9 +68,9 @@ export function criarPalpebra({ centro, X, Y, z = 0.058 }) {
   // Anel de foco, atrás das lâminas e na frente da lente.
   const foco = new Mesh(disco, new ShaderMaterial({
     transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false,
-    uniforms: { uFoco: { value: 0.5 }, uLuz: { value: 1 }, uR: { value: RAIO_FAROL }, uPx: { value: px } },
+    uniforms: { uFoco: { value: 0.5 }, uLuz: { value: 1 }, uR: { value: RAIO_FAROL }, uPx: { value: px }, uCor: { value: new Color(1, 0.5, 0.14) } },
     vertexShader: 'uniform float uPx; varying vec2 vLocal; void main(){ vLocal = position.xy / uPx; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `uniform float uFoco, uLuz, uR; varying vec2 vLocal;
+    fragmentShader: `uniform float uFoco, uLuz, uR; uniform vec3 uCor; varying vec2 vLocal;
       void main(){
         float r = length(vLocal);
         float rf = mix(12., 60., uFoco);
@@ -78,7 +78,7 @@ export function criarPalpebra({ centro, X, Y, z = 0.058 }) {
         float anel = exp(-dr * dr);
         float nucleo = exp(-r * r / (rf * rf * .3 + 1.));
         float dentro = 1. - smoothstep(uR - 8., uR - 2., r);
-        gl_FragColor = vec4(vec3(1., .5, .14) * (anel * .45 + nucleo * .18) * uLuz * dentro, 1.);
+        gl_FragColor = vec4(uCor * (anel * .45 + nucleo * .18) * uLuz * dentro, 1.);
       }`,
   }));
   foco.name = 'foco-do-farol';
@@ -86,6 +86,8 @@ export function criarPalpebra({ centro, X, Y, z = 0.058 }) {
 
   return {
     malha, foco,
+    /** Cor da luz do farol (personas): lábio das lâminas e anel de foco. */
+    tingir(cor) { material.emissive.copy(cor); foco.material.uniforms.uCor.value.copy(cor).multiplyScalar(0.8); },
     atualizar({ abertura, inclinacao, centro: c, sorriso, luz, focoValor }) {
       u.uAbertura.value = Math.min(1, Math.max(0, abertura));
       u.uInclinacao.value = inclinacao; u.uCentro.value = c; u.uSorriso.value = sorriso;

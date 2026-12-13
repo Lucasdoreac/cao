@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marca do CAO: ícone, avatar e personas</title>
+<style>
+  @font-face { font-family: Plex; src: url(../public/fontes/plex-sans-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: PlexMono; src: url(../public/fontes/plex-mono-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: Ombros; src: url(../public/fontes/ombros-100_900-normal.woff2) format('woff2'); font-weight: 100 900; }
+  :root { --fundo: #0B0D0C; --chapa: #121614; --linha: #262c29; --texto: #E4E9E2; --apagado: #a9b2ab; --ambar: #ffa51f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 17px/1.5 Plex, system-ui, sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 48px 32px 56px; }
+  h1 { font: 700 clamp(40px, 6vw, 76px)/0.95 Ombros, sans-serif; letter-spacing: .01em; margin: 0 0 8px; text-transform: uppercase; }
+  .sub { color: var(--apagado); margin: 0 0 40px; max-width: 62ch; }
+  h2 { font: 600 30px/1.05 Ombros, sans-serif; color: var(--ambar); letter-spacing: .02em; text-transform: uppercase; margin: 0 0 18px; }
+  section { border-top: 1px solid var(--linha); padding: 28px 0 32px; }
+  .abas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .navegador { border-radius: 12px; overflow: hidden; border: 1px solid var(--linha); }
+  .navegador.claro { background: #dee1e6; color: #1f1f1f; }
+  .navegador.escuro { background: #202124; color: #e8eaed; }
+  .barra { display: flex; align-items: flex-end; gap: 4px; padding: 10px 10px 0; }
+  .aba { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 9px 9px 0 0; font: 13px/1 system-ui, sans-serif; white-space: nowrap; }
+  .claro .aba.ativa { background: #fff; } .escuro .aba.ativa { background: #35363a; }
+  .aba.outra { opacity: .7; }
+  .endereco { height: 40px; display: flex; align-items: center; padding: 0 14px; font: 13px/1 system-ui, sans-serif; }
+  .claro .endereco { background: #fff; } .escuro .endereco { background: #35363a; }
+  .ampliado { display: flex; gap: 28px; align-items: flex-end; padding: 18px 16px 16px; flex-wrap: wrap; }
+  .claro .ampliado { background: #f6f7f8; } .escuro .ampliado { background: #292a2d; }
+  .ampliado figure { margin: 0; text-align: center; font: 13px/1.3 PlexMono, monospace; }
+  .px { image-rendering: pixelated; display: block; margin: 0 auto 6px; }
+  .rotulo { font: 14px/1.4 PlexMono, monospace; color: var(--apagado); }
+  .linha { display: flex; gap: 32px; align-items: flex-start; flex-wrap: wrap; }
+  .peca { margin: 0; }
+  .peca img { display: block; border-radius: 10px; border: 1px solid var(--linha); }
+  .peca figcaption { margin-top: 10px; }
+  .peca b { display: block; font-weight: 600; color: var(--texto); }
+  .personas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .personas img { width: 100%; height: auto; }
+  .ponto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+  @media (max-width: 760px) { .abas, .personas { grid-template-columns: 1fr; } main { padding: 32px 16px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Marca do CAO</h1>
+  <p class="sub">Fotos das peças do Marx 1 no estúdio do apresentador, as mesmas do site: o C de quatro blocos, o A do nariz e o farol do O. Nada redesenhado; os tamanhos pequenos são a foto reduzida com Lanczos.</p>
+
+  <section>
+    <h2>Favicon na aba, tamanho real e 4×</h2>
+    <div class="abas">
+      <div class="navegador claro">
+        <div class="barra">
+          <div class="aba ativa"><img src="../public/marca/favicon-16.png" width="16" height="16" alt="">CAO · Hako</div>
+          <div class="aba outra">Nova aba</div>
+        </div>
+        <div class="endereco">lucasdoreac.github.io/cao/</div>
+        <div class="ampliado">
+          <figure><img class="px" src="../public/marca/favicon-16.png" width="16" height="16" alt="">16</figure>
+          <figure><img class="px" src="../public/marca/favicon-32.png" width="32" height="32" alt="">32</figure>
+          <figure><img class="px" src="../public/marca/favicon-16.png" width="64" height="64" alt="">16 a 4×</figure>
+          <figure><img class="px" src="../public/marca/favicon-32.png" width="128" height="128" alt="">32 a 4×</figure>
+        </div>
+      </div>
+      <div class="navegador escuro">
+        <div class="barra">
+          <div class="aba ativa"><img src="../public/marca/favicon-16.png" width="16" height="16" alt="">CAO · Hako</div>
+          <div class="aba outra">Nova aba</div>
+        </div>
+        <div class="endereco">lucasdoreac.github.io/cao/</div>
+        <div class="ampliado">
+          <figure><img class="px" src="../public/marca/favicon-16.png" width="16" height="16" alt="">16</figure>
+          <figure><img class="px" src="../public/marca/favicon-32.png" width="32" height="32" alt="">32</figure>
+          <figure><img class="px" src="../public/marca/favicon-16.png" width="64" height="64" alt="">16 a 4×</figure>
+          <figure><img class="px" src="../public/marca/favicon-32.png" width="128" height="128" alt="">32 a 4×</figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="linha">
+    <figure class="peca"><img src="../public/marca/apple-touch-icon.png" width="180" height="180" alt="Ícone C·A·O de 180 px"><figcaption class="rotulo"><b>Tela inicial do celular</b>180 px, fundo opaco</figcaption></figure>
+    <figure class="peca"><img src="../public/marca/cao-icone-512.png" width="256" height="256" alt="Ícone C·A·O sem fundo" style="background:#1b201e"><figcaption class="rotulo"><b>Ícone sem fundo</b>512 px (mostrado a 256)</figcaption></figure>
+    <figure class="peca"><img src="../public/marca/cao-avatar-512.png" width="256" height="256" alt="Rosto inteiro do CAO de frente"><figcaption class="rotulo"><b>Avatar do README</b>512 px (mostrado a 256)</figcaption></figure>
+  </section>
+
+  <section>
+    <h2>Personas da página de atendimento</h2>
+    <div class="personas">
+      <figure class="peca"><img src="../public/marca/persona-escreve.png" width="512" height="512" alt="CAO com o farol âmbar, olhar atento"><figcaption class="rotulo"><b><span class="ponto" style="background:#ffa51f"></span>Escreve o rascunho</b>farol âmbar, olhar atento</figcaption></figure>
+      <figure class="peca"><img src="../public/marca/persona-confere.png" width="512" height="512" alt="CAO com o farol ciano e a pálpebra semicerrada"><figcaption class="rotulo"><b><span class="ponto" style="background:#00d0ff"></span>Confere</b>farol ciano, pálpebra semicerrada</figcaption></figure>
+      <figure class="peca"><img src="../public/marca/persona-registra.png" width="512" height="512" alt="CAO com o farol vermelho e o olhar firme"><figcaption class="rotulo"><b><span class="ponto" style="background:#ff2a2a"></span>Registra</b>farol vermelho, olhar firme</figcaption></figure>
+    </div>
+  </section>
+</main>
+</body>
+</html>
