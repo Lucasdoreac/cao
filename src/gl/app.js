@@ -230,6 +230,10 @@ function cenaAbertura(geos, foto, dados, bancada) {
   cena.add(cao.raiz);
   const lente = cao.pecas.find((p) => p.nome === dados.lens);
   const chapeu = criarEscudo(cao, { molde: prepararMolde(dados, LADO_MOLDE) });
+  // Na tela "Texto, imagem e voz": o equalizador da trilha-controle na boca aberta e a
+  // varredura do crivo-ia no poço do olho, de onde a lente saiu.
+  const voz = criarVoz(cao, { deFrente: true });
+  const visao = criarVisao(cao);
   const atualizarFibras = criarFibras(cao, prepararMolde(dados, LADO_MOLDE));
   const luzLente = new PointLight(new Color('#ffa51f'), 6, 9, 1.6);
   cena.add(luzLente);
@@ -244,6 +248,9 @@ function cenaAbertura(geos, foto, dados, bancada) {
       cao.raiz.position.y = innerWidth < 760 ? -1.6 * suave(.1, 1, p) : 0;
       abrir(cao, p, tempo, 1);
       chapeu(tempo, suave(.08, .88, p));
+      const destaque = suave(.62, .95, p);
+      voz(tempo, destaque);
+      visao(tempo, destaque);
       atualizarFibras(tempo);
       molde.atualizar(p, tempo, cao.pecas);
       gx = amortecer(gx, ponteiro.x * 0.22 + p * 0.23, 3, dt);
