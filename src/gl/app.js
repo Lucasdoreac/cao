@@ -285,7 +285,7 @@ function cenaProjetos(geos, foto, dados, bancada) {
   // A câmera mira entre a peça levantada (sobe 1,7 e recua 0,68) e o poço dela: a parte citada fica no centro.
   const alvos = conjuntos.map((c) => { const l = centroDe(c); return new Vector3(l.x, 0.75, -l.y - 0.25); });
   // O ponto de vista acompanha a leitura, a lente e por fim o sinal de voz.
-  alvos[0].set(0, .94, -3.36);
+  alvos[0].set(0, .91, -3.2);
   const angulos = [-.17, .64, -.28], alturas = [10.1, 6.2, 4.1], raios = [8.6, 3.6, 5.3];
   const olhar = new Vector3(), pos = new Vector3();
   let px = 0, py = 0;
@@ -302,7 +302,7 @@ function cenaProjetos(geos, foto, dados, bancada) {
       const longe = camera.userData.longe + (movel ? .96 * escudo : .32 * escudo);
       if (movel) olhar.y += .48 * escudo;
       const entre = valores => MathUtils.lerp(valores[a], valores[a + 1], f);
-      const angulo = entre(angulos);
+      const angulo = entre(angulos) + .10 * escudo * Math.sin(tempo * .62);
       const raio = entre(raios) * longe + (1 - entrada) * 4;
       leitura(tempo, 1 - suave(0, .55, k));
       visao(tempo, 1 - suave(0, .55, Math.abs(k - 1)));

@@ -149,3 +149,8 @@ h3 { font-size: clamp(3.4rem, 9vw, 8.6rem); line-height: .86; font-weight: 700; 
   .tela-pecas h2 { max-width: 42vw; }
   .com-gl .projeto { background: linear-gradient(90deg, rgba(11,13,12,.8), rgba(11,13,12,.6) 35%, transparent 58%); }
 }
+
+.alternativa:not([hidden]) { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.alternativa span { width: 100%; color: var(--tinta-2); }
+.alternativa button { cursor: pointer; }
+.alternativa button[hidden] { display: none; }

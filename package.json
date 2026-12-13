@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
-    "marx": "vite build --outDir .shots/integrada && vite preview --outDir .shots/integrada --port 4410 --strictPort --bypass-lock --open",
+    "marx": "vite build --outDir .shots/integrada && node scripts/previa-marx.mjs",
     "build": "vite build",
     "preview": "vite preview --port 4400 --strictPort",
     "arte": "sh scripts/preparar-arte.sh",

@@ -38,6 +38,10 @@
       var poupa = navigator.connection && navigator.connection.saveData;
       var gl = false;
       try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch (e) {}
+      if (!gl) d.dataset.semWebgl = '1';
+      if (!gl) d.dataset.pausa = 'Este navegador não disponibilizou o WebGL 2.';
+      else if (rm) d.dataset.pausa = 'A opção de reduzir movimento está ligada.';
+      else if (poupa) d.dataset.pausa = 'A economia de dados está ligada.';
       if (!rm && !poupa && gl) { d.classList.remove('sem-gl'); d.classList.add('com-gl'); }
     })();
   </script>
@@ -76,6 +80,11 @@
         <div class="heroi-texto">
           <h1 id="titulo">Sistemas que passam no crivo.</h1>
           <p class="lead">Sou Lucas Dórea Cardoso, o Hako, proletário da tecnologia em Brasília. Faço ferramentas para quem usa agentes de IA: elas conferem antes de publicar, testam cada resposta e esperam uma pessoa aprovar o passo arriscado.</p>
+          <div class="alternativa" hidden>
+            <span role="status"></span>
+            <button type="button" class="botao botao-cheio" hidden>Ativar 3D</button>
+            <a class="botao" href="./arte/marx-em-movimento.mp4">Ver animação em vídeo</a>
+          </div>
           <div class="acoes">
             <a class="botao botao-cheio" href="https://wa.me/5561993580909?text=Ol%C3%A1%2C%20Hako%21%20Vim%20pelo%20seu%20portf%C3%B3lio.">Conversar no WhatsApp</a>
             <a class="botao" href="#projetos">Ver os três projetos</a>

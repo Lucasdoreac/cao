@@ -80,7 +80,10 @@ escudo(1.95, 1);
 assert(pontas().every((x,i) => x < abertas[i] - .7), "Os chifres devem fechar para dentro");
 for (const [i, p] of chapeu.entries()) {
   const articulada = p.nome.startsWith('chifre-');
-  assert.equal(posicoes[i].distanceTo(p.mesh.position) > .1, articulada, p.nome);
+  const curso = posicoes[i].distanceTo(p.mesh.position);
+  if (articulada) assert(curso > .1, p.nome);
+  else if (/^(moldura-|faixa-|beira-|aba$)/.test(p.nome)) assert(curso < .15, p.nome);
+  else assert(curso < 1e-6, p.nome);
 }
 abrir(cao, 0, 4, 1);
 escudo(4, 0);

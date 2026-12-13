@@ -12,7 +12,9 @@ letra se afastam juntos e revelam o circuito. Cada seção tem uma cena e a tran
 entre elas simula a solda de chapas.
 
 Todo o texto e todos os links estão no HTML. Sem WebGL2, com "reduzir movimento" ligado ou com
-economia de dados, o 3D nem é baixado e a página continua inteira, com uma imagem fixa do CAO.
+economia de dados, a página abre com uma imagem fixa e explica o motivo. Quando há
+WebGL 2, **Ativar 3D** libera a animação só nesta visita. O vídeo é baixado apenas
+quando o visitante escolhe assisti-lo.
 
 Endereço previsto: <https://lucasdoreac.github.io/hako-3d/> (ainda não publicado).
 
@@ -22,6 +24,11 @@ Com as dependências instaladas, rode `npm run marx`. A prévia abre em
 <http://localhost:4410/> e preserva a versão da porta 4400. Role até os três
 projetos para acompanhar as mudanças de ângulo. Os sinais de imagem e voz são
 ilustrações animadas. A página não usa câmera nem microfone.
+
+Com a prévia ligada, `node provas/previa.mjs` testa a rolagem, a abertura do Escudo,
+o modo de movimento reduzido e o vídeo sem WebGL. Para atualizar o vídeo depois
+de alterar a animação, execute `node scripts/gravar-previa.mjs` e compile de novo.
+Esses comandos usam Chrome e Playwright no Mac. A gravação também requer FFmpeg.
 
 ## Rodar no computador
 
