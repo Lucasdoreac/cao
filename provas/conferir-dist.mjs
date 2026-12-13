@@ -29,7 +29,7 @@ for (const f of ['index.html', '404.html']) { const m = ler(f).match(proibidas);
 const tam = (f) => gzipSync(readFileSync(`dist/${f}`)).length;
 const assets = readdirSync('dist/assets');
 const entrada = assets.filter((a) => /^index-.*\.js$/.test(a)).map((a) => tam(`assets/${a}`)).reduce((a, b) => a + b, 0);
-const app = assets.filter((a) => /^app-.*\.js$/.test(a)).map((a) => tam(`assets/${a}`)).reduce((a, b) => a + b, 0);
+const app = assets.filter((a) => /^(app|molde-trabalhador)-.*\.js$/.test(a)).map((a) => tam(`assets/${a}`)).reduce((a, b) => a + b, 0);
 exigir(entrada < 10 * 1024, `entrada JS com ${entrada} B (teto 10 KB)`);
 exigir(!/three|WebGLRenderer/.test(index), 'three.js no HTML inicial');
 const bin = (f) => statSync(`dist/${f}`).size;

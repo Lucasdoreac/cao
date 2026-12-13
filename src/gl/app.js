@@ -14,7 +14,7 @@ import Lenis from 'lenis';
 import Snap from 'lenis/snap';
 import { geometrias, materiais, criarCao, abrir, suave, PECAS_DO_PROJETO, FIXAS, CAPAS } from './cao.js';
 import { criarTransicao } from './transicao.js';
-import { criarMolde } from './molde.js';
+import { criarMolde, prepararMolde } from './molde.js';
 
 const BASE = import.meta.env.BASE_URL;
 const html = document.documentElement;
@@ -32,7 +32,8 @@ export async function iniciar() {
   renderer.setPixelRatio(dprBase);
 
   const [dados, textura] = await Promise.all([
-    fetch(`${BASE}arte/cao.json`).then((r) => r.json()).then((d) => (carga(0.5), d)),
+    // O desenho do circuito começa assim que os contornos chegam, num Web Worker, em paralelo com a foto.
+    fetch(`${BASE}arte/cao.json`).then((r) => r.json()).then((d) => (prepararMolde(d, LADO_MOLDE), carga(0.5), d)),
     new TextureLoader().loadAsync(`${BASE}arte/${innerWidth < 760 ? 'cao-512' : 'cao-1024'}.webp`).then((t) => (carga(0.75), t)),
   ]);
   textura.colorSpace = SRGBColorSpace;
@@ -103,7 +104,7 @@ export async function iniciar() {
 
   // Resolução adaptativa (técnica 9): desce se a média ficar abaixo de 48 FPS, sobe acima de 58.
   const quadros = [];
-  window.__hako = { quadros, renderer, lenis, encaixe, get escala() { return escala; } };
+  window.__hako = { quadros, renderer, lenis, encaixe, get escala() { return escala; }, molde: prepararMolde(dados, LADO_MOLDE).estado };
   let janela = 0, nJanela = 0, trocas = 0;
 
   let anterior = performance.now(), primeiro = true, tempo = 0, usoB = 0, bVivo = false;
