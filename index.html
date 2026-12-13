@@ -32,21 +32,15 @@
   <link rel="preload" href="/fontes/ombros-100_900-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fontes/plex-sans-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script>
-    // Decide o modo antes da primeira pintura, para não piscar.
+    // Decide o modo antes da primeira pintura, para não piscar. Com WebGL 2, a cena sempre
+    // roda; quem pediu para reduzir movimento recebe a versão calma (rolagem nativa, sem
+    // suavização nem encaixe). Sem WebGL 2, fica a imagem fixa.
     (function () {
-      // ?animar no endereço, ou o botão Ativar animação usado antes neste navegador, liga a animação mesmo
-      // com Reduzir movimento ligado no sistema.
-      var escolha = false;
-      try { escolha = /(?:^|[?&])animar(?:=1)?(?:&|$)/.test(location.search.slice(1)) || localStorage.getItem('cao-animado') === '1'; } catch (e) {}
-      var d = document.documentElement, rm = !escolha && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var poupa = navigator.connection && navigator.connection.saveData;
-      var gl = false;
+      var d = document.documentElement, gl = false;
       try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch (e) {}
-      if (!gl) d.dataset.semWebgl = '1';
-      if (!gl) d.dataset.pausa = 'Este navegador não disponibilizou o WebGL 2.';
-      else if (rm) d.dataset.pausa = 'A opção de reduzir movimento está ligada.';
-      else if (poupa) d.dataset.pausa = 'A economia de dados está ligada.';
-      if (!rm && !poupa && gl) { d.classList.remove('sem-gl'); d.classList.add('com-gl'); }
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) d.dataset.calmo = '1';
+      if (!gl) { d.dataset.semWebgl = '1'; d.dataset.pausa = 'Este navegador não disponibilizou o WebGL 2. A imagem mostra o CAO parado.'; }
+      else { d.classList.remove('sem-gl'); d.classList.add('com-gl'); }
     })();
   </script>
   <script type="application/ld+json">
@@ -84,11 +78,7 @@
         <div class="heroi-texto">
           <h1 id="titulo">Sistemas que passam no crivo.</h1>
           <p class="lead">Sou Lucas Dórea Cardoso, o Hako, proletário da tecnologia em Brasília. Faço ferramentas para quem usa agentes de IA: elas conferem antes de publicar, testam cada resposta e esperam uma pessoa aprovar o passo arriscado.</p>
-          <div class="alternativa" hidden>
-            <span role="status"></span>
-            <button type="button" class="botao botao-cheio" hidden>Ativar animação</button>
-            <a class="botao" href="./arte/marx-em-movimento.mp4">Ver animação em vídeo</a>
-          </div>
+          <p class="alternativa" role="status" hidden></p>
           <div class="acoes">
             <a class="botao botao-cheio" href="https://wa.me/5561993580909?text=Ol%C3%A1%2C%20Hako%21%20Vim%20pelo%20seu%20portf%C3%B3lio.">Conversar no WhatsApp</a>
             <a class="botao" href="#projetos">Ver os três projetos</a>

@@ -87,11 +87,13 @@ export async function iniciar() {
   const bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: 0.72, luminanceSmoothing: 0.2, intensity: 1.15, radius: 0.72, levels: toque ? 4 : 6 });
   composer.addPass(new EffectPass(camOrto, bloom, new ToneMappingEffect({ mode: ToneMappingMode.AGX }), new VignetteEffect({ offset: 0.3, darkness: 0.55 })));
 
-  // Rolagem nativa suavizada pelo Lenis, com encaixe nas telas.
-  const lenis = new Lenis({ autoRaf: false, anchors: true, lerp: 0.09 });
-  const encaixe = new Snap(lenis, { type: 'proximity', distanceThreshold: '45%', debounce: 420, duration: 1.1, easing: (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)) });
-  encaixe.addElements(document.querySelectorAll('[data-encaixe]'), { align: 'start' });
-  encaixe.addElement(document.querySelector('.rodape'), { align: 'end' });
+  // Rolagem nativa suavizada pelo Lenis, com encaixe nas telas. No modo calmo (reduzir
+  // movimento), a rolagem é a do sistema, sem suavização nem encaixe.
+  const calmo = document.documentElement.dataset.calmo === '1';
+  const lenis = new Lenis({ autoRaf: false, anchors: true, lerp: 0.09, smoothWheel: !calmo });
+  const encaixe = calmo ? null : new Snap(lenis, { type: 'proximity', distanceThreshold: '45%', debounce: 420, duration: 1.1, easing: (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)) });
+  encaixe?.addElements(document.querySelectorAll('[data-encaixe]'), { align: 'start' });
+  encaixe?.addElement(document.querySelector('.rodape'), { align: 'end' });
 
   // Medidas das seções (recalculadas no redimensionamento)
   const secoes = [...document.querySelectorAll('[data-cena]')];

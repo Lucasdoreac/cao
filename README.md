@@ -34,12 +34,10 @@ entre elas simula a solda de chapas.
 
 ## Acessibilidade e movimento reduzido
 
-Todo o texto e todos os links estão no HTML. Sem WebGL 2, com "reduzir movimento" ligado ou
-com economia de dados, a página abre com uma imagem fixa e explica o motivo. O botão
-**Ativar animação** libera a animação e o navegador lembra a escolha nas próximas visitas
-(`localStorage`). Para abrir direto com a animação, use `?animar` no endereço:
-<https://lucasdoreac.github.io/cao/?animar>. O vídeo é baixado apenas quando o visitante
-escolhe assisti-lo.
+Todo o texto e todos os links estão no HTML. Com WebGL 2, a cena sempre roda, sem botão
+nem vídeo à parte. Quem liga "reduzir movimento" no sistema recebe o modo calmo: a mesma
+cena, guiada só pela própria rolagem, sem suavização nem encaixe automático entre as telas.
+Sem WebGL 2, a página mostra o CAO numa imagem fixa e explica o motivo.
 
 ## Prévia local
 
@@ -49,9 +47,7 @@ projetos para acompanhar as mudanças de ângulo. Os sinais de imagem e voz são
 ilustrações animadas. A página não usa câmera nem microfone.
 
 Com a prévia ligada, `node provas/previa.mjs` testa a rolagem, a abertura do Escudo,
-o modo de movimento reduzido e o vídeo sem WebGL. Para atualizar o vídeo depois
-de alterar a animação, execute `node scripts/gravar-previa.mjs` e compile de novo.
-Esses comandos usam Chrome e Playwright no Mac. A gravação também requer FFmpeg.
+o modo calmo (reduzir movimento) e a imagem fixa sem WebGL. Usa Chrome e Playwright no Mac.
 
 ## Rodar no computador
 

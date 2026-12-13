@@ -43,7 +43,8 @@ try {
     await pagina.close();
   }
   for (const semGL of [false,true]) {
-    const pagina = await chrome.newPage({reducedMotion:semGL?'no-preference':'reduce'});
+    // Reduzir movimento ligado: a cena roda mesmo assim, no modo calmo. Sem WebGL 2: imagem fixa.
+    const pagina = await chrome.newPage({reducedMotion:'reduce'});
     if (semGL) await pagina.addInitScript(() => {
       const obter = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function(tipo,...args) {
@@ -51,15 +52,14 @@ try {
       };
     });
     await pagina.goto(url);
-    await pagina.waitForSelector('.alternativa:not([hidden])');
-    console.log(await pagina.locator('.alternativa span').innerText());
-    assert.equal(await pagina.locator('.alternativa button').isVisible(),!semGL);
     if (!semGL) {
-      await pagina.getByRole('button',{name:/Ativar animação/}).click();
       await pagina.waitForSelector('html.gl-pronto');
+      assert.equal(await pagina.evaluate(() => document.documentElement.dataset.calmo), '1');
+      assert.equal(await pagina.locator('button, video, a[href$=".mp4"]').count(), 0);
+      console.log('reduzir movimento: cena no modo calmo');
     } else {
-      await pagina.locator('.alternativa a').click();
-      await pagina.waitForFunction(() => document.querySelector('video')?.currentTime > .25);
+      await pagina.waitForSelector('.alternativa:not([hidden])');
+      console.log(await pagina.locator('.alternativa').innerText());
     }
     await pagina.close();
   }
