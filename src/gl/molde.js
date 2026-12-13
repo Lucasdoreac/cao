@@ -111,7 +111,8 @@ export function criarMolde(dados, { lado = 2048, donos } = {}) {
        float aberto = (dono > 0 && dono < ${MAX_PECAS}) ? uAbre[dono] : 0.;
        float dist = length(vEmissiveMapUv - .5);
        float respira = .78 + .22 * sin(uTempo * .8 - dist * 6.);
-       float pulso = exp(-pow((fract(emissiveColor.g - uTempo * .4) - .5) * 10., 2.));
+       float fp = (fract(emissiveColor.g - uTempo * .4) - .5) * 10.;
+       float pulso = exp(-fp * fp); // sem pow de base negativa (NaN no Metal)
        totalEmissiveRadiance = emissive * (emissiveColor.r * respira + emissiveColor.b * (.1 + .9 * pulso));
        vec2 dentro = smoothstep(uFoco.xy - .02, uFoco.xy + .01, vEmissiveMapUv) * (1. - smoothstep(uFoco.zw - .01, uFoco.zw + .02, vEmissiveMapUv));
        float realce = dentro.x * dentro.y;
@@ -132,7 +133,8 @@ export function criarMolde(dados, { lado = 2048, donos } = {}) {
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
        float fundo = 1. - clamp((vAltura - uPoco.x) / (uPoco.y - uPoco.x), 0., 1.);
-       totalEmissiveRadiance *= uForca * .05 * pow(fundo, 4.);`);
+       float f2 = fundo * fundo;
+       totalEmissiveRadiance *= uForca * .05 * f2 * f2;`);
   };
   parede.customProgramCacheKey = () => 'molde-parede';
   const nenhum = new MeshBasicMaterial({ visible: false });

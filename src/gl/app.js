@@ -310,7 +310,7 @@ function cenaContato(geos, textura, dados, bancada) {
     transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
     uniforms: { uCor: { value: new Color('#ffa51f') }, uForca: { value: 0.5 } },
     vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }',
-    fragmentShader: 'uniform vec3 uCor; uniform float uForca; varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float borda=pow(abs(dot(vN,vV)),1.6); float ao_longo=pow(vUv.y,2.2); gl_FragColor=vec4(uCor*borda*ao_longo*uForca,1.); }',
+    fragmentShader: 'uniform vec3 uCor; uniform float uForca; varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float borda=pow(max(abs(dot(vN,vV)),1e-4),1.6); float ao_longo=pow(max(vUv.y,1e-4),2.2); gl_FragColor=vec4(uCor*borda*ao_longo*uForca,1.); }',
   }));
   feixe.geometry.translate(0, -8, 0);
   feixe.rotation.x = Math.PI / 2;
