@@ -109,6 +109,21 @@ Com 3D, o cartaz não é mais baixado (ele só serve à versão sem 3D), por iss
 
 Nenhum erro no console.
 
+## Rodada com o chapéu inteiro (moldura, faixa, aba e beira em barras)
+
+Uma rodada com 3D em cada largura (`medidas/brutas/2026-12-12-chapeu-inteiro.json`). O Mac estava
+na bateria (19 %) com o modo de pouca energia ligado: o Chrome travou tudo em 30 quadros por
+segundo, inclusive no celular com a escala mínima (0,6). Por isso o FPS desta rodada não se
+compara com as anteriores; peso, tempos e memória sim. Efeito colateral visto: com o limite de
+30, a resolução adaptativa desce para 0,6 sem necessidade.
+
+| Situação | Com gzip | FCP | 3D pronto | FPS (limitado a 30) | Pior quadro rolando | Aba | GPU do Chrome |
+|---|---|---|---|---|---|---|---|
+| 1280 px, com 3D | 406 KB | 192 ms | 870 ms | 30 | 66,7 ms | 118 MB | 301 MB |
+| 390 px, com 3D | 361 KB | 244 ms | 857 ms | 29,9 | 66,6 ms | 106 MB | 143 MB |
+
+Nenhum erro no console.
+
 ## O que não foi medido
 
 - Celular de verdade: a rodada de 390 px é o Chrome do Mac imitando um celular, com a GPU do M1.
