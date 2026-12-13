@@ -17,7 +17,7 @@ from shapely.geometry import Polygon, box
 from shapely.ops import unary_union
 
 ORIGEM, DESTINO = 'arte/cao-marx1/cao-original.json', 'public/arte/cao.json'
-# Mesma lista de src/gl/cao.js (FIXAS): as duas chapas, a do rosto e a do fundo do chapéu.
+# Mesma lista de src/gl/cao.js (FIXAS): só os fundos, a chapa do rosto e a do chapéu.
 FIXAS = ['placa', 'copa']
 dados = json.load(open(ORIGEM))
 
@@ -62,22 +62,8 @@ for k in list(formas):
     if antes - f.area > 50:
         print(f'{k}: {antes - f.area:.0f} px² de fundo de estúdio recortados')
 
-# 0. A placa passava da moldura de cobre do rosto: sobrava uma faixa do fundo cinza de estúdio
-#    da foto nas laterais e embaixo. A placa agora termina no contorno externo das peças do
-#    rosto (envoltória convexa), com borda reta.
-rosto = unary_union([f for k, f in formas.items() if re.match(r'^(C-|O-|D-|E-|dente|ponte|nariz)', k)])
-placa = formas['placa'].intersection(rosto.convex_hull.buffer(-2, join_style='mitre'))
-if hasattr(placa, 'geoms'):
-    placa = max(placa.geoms, key=lambda g: g.area)
-foto_rgb = np.asarray(Image.open('arte/cao-marx1/fonte-cao-marx1.png').convert('RGB')).astype(int)
-ref = foto_rgb[:40, :40].reshape(-1, 3).mean(0)
-cinza = (np.abs(foto_rgb.mean(2) - ref.mean()) < 16) & ((foto_rgb.max(2) - foto_rgb.min(2)) < 16)
-def pixels(forma):
-    m = Image.new('L', (1024, 1024), 0)
-    ImageDraw.Draw(m).polygon(list(forma.exterior.coords), fill=255)
-    return np.asarray(m) > 0
-print(f"placa: {formas['placa'].area - placa.area:.0f} px² aparados; cinza de estúdio dentro: antes {(pixels(formas['placa']) & cinza).sum()} px, depois {(pixels(placa) & cinza).sum()} px")
-formas['placa'] = placa
+# 0. (O recorte pela envoltória das peças do rosto saiu: ele tirava o topo da placa, que fica
+#    embaixo da aba, e abria uma fresta entre o chapéu e o rosto. O fundo de estúdio já sai no 0a.)
 def aneis_de(forma):
     partes = list(forma.geoms) if hasattr(forma, 'geoms') else [forma]
     aneis = []
