@@ -1,5 +1,7 @@
 // Capturas do modo 3D no Chrome real do Mac (GPU do M1), uma aba por vez.
 // Uso: node scripts/capturar.mjs [url] [pasta]  → PNGs em <pasta>/<largura>-<posição>.png
+// De perto: PERTO=1 recorta a região do CAO (metade direita no computador, metade de cima no celular)
+// e salva também <largura>-<posição>-perto.png. LARGURAS=1280 ou 390 limita as telas.
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 
@@ -16,7 +18,9 @@ const telas = [
 ];
 const posicoes = (process.env.POSICOES || '0,0.5,1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6').split(',').map(Number); // em alturas de tela
 
-for (const t of telas) {
+const larguras = process.env.LARGURAS ? process.env.LARGURAS.split(',').map(Number) : null;
+const perto = (t) => (t.movel ? { x: 0, y: 40, width: t.largura, height: t.altura * 0.5 } : { x: t.largura * 0.5, y: 60, width: t.largura * 0.45, height: t.altura - 120 });
+for (const t of telas.filter((t) => !larguras || larguras.includes(t.largura))) {
   const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: false, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
   const ctx = await browser.newContext({ viewport: { width: t.largura, height: t.altura }, deviceScaleFactor: t.dpr, isMobile: t.movel, hasTouch: t.movel });
   const page = await ctx.newPage();
@@ -30,6 +34,7 @@ for (const t of telas) {
     await page.evaluate((y) => { window.__hako?.encaixe?.stop(); const l = window.__hako?.lenis; const alvo = y * innerHeight; if (l) l.scrollTo(alvo, { immediate: true, force: true }); else scrollTo(0, alvo); }, p);
     await espera(1200);
     await page.screenshot({ path: `${PASTA}/${t.largura}-${String(p).replace('.', '_')}.png` });
+    if (process.env.PERTO) await page.screenshot({ path: `${PASTA}/${t.largura}-${String(p).replace('.', '_')}-perto.png`, clip: perto(t) });
   }
   console.log(t.largura, 'erros:', JSON.stringify(erros), 'altura:', await page.evaluate(() => document.documentElement.scrollHeight / innerHeight));
   await browser.close();
