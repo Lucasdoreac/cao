@@ -1,10 +1,9 @@
 import {
-  CatmullRomCurve3, Color, CylinderGeometry, MeshBasicMaterial as Basico, TubeGeometry, DynamicDrawUsage, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh,
+  CylinderGeometry, DynamicDrawUsage, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh,
   MeshBasicMaterial, MeshStandardMaterial, Quaternion, Shape, Vector2, Vector3,
 } from 'three';
 import { POCOS_DO_CHAPEU } from './molde.js';
 import { criarAmeacas } from './ameacas.js';
-import { criarCerebro } from './cerebro.js';
 
 // O chapéu abre por dentro. A copa fica no lugar como o corpo maciço do escudo; o emblema sobe
 // dos próprios poços; cada placa da moldura, da faixa, da aba e da beira sobe sobre pistões que
@@ -52,7 +51,7 @@ function rumoDe(peca) {
   return { dir: fora(0, 2.6), alcance: .3, z: .9, giro: .6, atraso: .4 + .03 * Math.abs(n - 3.5) };
 }
 
-export function criarEscudo(cao, { bancada = false, molde, cerebro: comCerebro = false }) {
+export function criarEscudo(cao, { bancada = false, molde }) {
   const { X, Y, fundoZ, topo, pocos } = molde;
   const raiz = new Group();
   raiz.name = 'mecanismo-do-chapeu';
@@ -73,6 +72,7 @@ export function criarEscudo(cao, { bancada = false, molde, cerebro: comCerebro =
        diffuseColor.rgb = mix(diffuseColor.rgb * usinado, vec3(.55, .29, .15), friso * .8);`).replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
+       // No Metal, pow de base negativa dá NaN e o bloom espalha um bloco preto.
        float aro = (h - .97) * 30.;
        totalEmissiveRadiance *= .05 + .25 * exp(-aro * aro);`);
   };
@@ -126,27 +126,6 @@ export function criarEscudo(cao, { bancada = false, molde, cerebro: comCerebro =
   });
 
   const ameacas = criarAmeacas(cao, { bancada });
-
-  // Abertura total: a copa se recolhe para trás como uma viseira e revela a mente do CAO.
-  // A moldura sobe inteira, como um anel só, com uma costura de luz na borda de dentro.
-  const mente = comCerebro ? criarCerebro(cao, { centro: new Vector3(0, 2.62, -1.32) }) : null;
-  const CENTRO_ANEL = new Vector2(0, 2.35);
-  const moldura = placas.filter(({ peca }) => peca.nome.startsWith('moldura-'))
-    .sort((x, y) => Number(x.peca.nome.split('-')[1]) - Number(y.peca.nome.split('-')[1]));
-  let costura = null;
-  if (comCerebro) {
-    const pontos = moldura.map(({ peca }) => {
-      const d = new Vector2(peca.casa.x, peca.casa.y).sub(CENTRO_ANEL);
-      const dentro = d.clone().setLength(Math.max(0, d.length() - .2)).add(CENTRO_ANEL);
-      return new Vector3(dentro.x, dentro.y, peca.casa.z - .02);
-    });
-    costura = new Mesh(new TubeGeometry(new CatmullRomCurve3(pontos), 220, .026, 8),
-      new Basico({ color: new Color(3.2, .12, .05), toneMapped: false }));
-    costura.name = 'costura-do-anel';
-    costura.visible = false;
-    cao.raiz.add(costura);
-  }
-  const dobradica = new Vector3(0, 4.12, copa.casa.z - .06), viseira = new Quaternion(), eixoX = new Vector3(1, 0, 0);
   const pivo = new Vector3(), normal = new Vector3(0, 0, 1), eixo = new Vector3(), deslocamento = new Vector3();
   const pecas = cao.pecas.filter((p) => parteDoChapeu.test(p.nome));
 
@@ -161,16 +140,7 @@ export function criarEscudo(cao, { bancada = false, molde, cerebro: comCerebro =
       m.position.copy(p.casa);
       m.quaternion.identity();
       m.scale.set(1, 1, 1);
-      m.visible = true;
-      if (p === copa && comCerebro) {
-        const recolhe = rampa((abertura - .22) / .36);
-        viseira.setFromAxisAngle(eixoX, 2.0 * recolhe);
-        m.position.sub(dobradica).applyQuaternion(viseira).add(dobradica);
-        // Recolhida, desce para dentro do corpo do escudo e sai de vista.
-        m.position.z -= 1.1 * recolhe * recolhe;
-        m.visible = recolhe < .97;
-        m.quaternion.copy(viseira);
-      } else if (relevo) {
+      if (relevo) {
         // O emblema sai do recorte da copa: o poço por baixo mostra o circuito.
         m.scale.z = 1 + (relevo[0] - 1) * emblema;
         m.position.z += relevo[1] * emblema + (bancada ? .95 : .62) * emblema + .03 * Math.sin(tempo * 1.1) * emblema;
@@ -183,17 +153,8 @@ export function criarEscudo(cao, { bancada = false, molde, cerebro: comCerebro =
         m.rotateZ(angulo);
       }
     }
-    const anel = rampa(abertura / .34);
     for (const { peca, rumo } of placas) {
       const m = peca.mesh;
-      if (comCerebro && peca.nome.startsWith('moldura-')) {
-        // As 13 barras sobem juntas, como uma peça só, e se abrem um pouco em volta do centro.
-        const k = .07 * anel;
-        m.position.x += (peca.casa.x - CENTRO_ANEL.x) * k;
-        m.position.y += (peca.casa.y - CENTRO_ANEL.y) * k;
-        m.position.z += .55 * anel + .02 * Math.sin(tempo * 1.2) * anel;
-        continue;
-      }
       const curso = rampa((abertura - rumo.atraso) / (.94 - rumo.atraso));
       const respira = .035 * Math.sin(tempo * 1.4 - peca.semente * 9) * curso;
       const z = rumo.z * (bancada ? 1.35 : 1);
@@ -203,16 +164,7 @@ export function criarEscudo(cao, { bancada = false, molde, cerebro: comCerebro =
       eixo.set(rumo.dir.y, -rumo.dir.x, 0);
       m.quaternion.setFromAxisAngle(eixo, rumo.giro * curso);
     }
-    const impacto = ameacas(tempo, abertura, fase);
-    if (mente) mente(tempo, rampa((abertura - .4) / .42), rampa((abertura - .52) / .4), impacto);
-    if (costura) {
-      costura.visible = anel > .02;
-      const k = 1 + .07 * anel;
-      costura.scale.set(k, k, 1);
-      costura.position.set(CENTRO_ANEL.x * (1 - k), CENTRO_ANEL.y * (1 - k), .55 * anel + .02 * Math.sin(tempo * 1.2) * anel);
-      const pulso = .7 + .3 * Math.sin(tempo * 2.4) + 1.2 * (impacto?.forca || 0);
-      costura.material.color.setRGB(3.2 * pulso * anel, .12 * pulso, .05);
-    }
+    ameacas(tempo, abertura, fase);
     if (!raiz.visible) return;
 
     pistoes.forEach((p, i) => {

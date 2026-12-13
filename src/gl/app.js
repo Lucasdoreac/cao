@@ -229,8 +229,7 @@ function cenaAbertura(geos, foto, dados, bancada) {
   cao.raiz.add(molde.raiz);
   cena.add(cao.raiz);
   const lente = cao.pecas.find((p) => p.nome === dados.lens);
-  const chapeu = criarEscudo(cao, { molde: prepararMolde(dados, LADO_MOLDE), cerebro: true });
-  const linha = bancada.uniforms.uLinha.value, linhaBase = linha.clone();
+  const chapeu = criarEscudo(cao, { molde: prepararMolde(dados, LADO_MOLDE) });
   const atualizarFibras = criarFibras(cao, prepararMolde(dados, LADO_MOLDE));
   const luzLente = new PointLight(new Color('#ffa51f'), 6, 9, 1.6);
   cena.add(luzLente);
@@ -240,9 +239,7 @@ function cenaAbertura(geos, foto, dados, bancada) {
     redimensionar(w, h) { enquadrar(camera, w, h); },
     atualizar({ p, dt, tempo, ponteiro }) {
       // Reserve espaço para as peças que sobem e descem ao abrir a máscara.
-      // O CAO mantém a presença ao abrir; a bancada escurece e o vermelho de dentro domina.
-      cao.raiz.scale.setScalar(innerWidth < 760 ? 0.48 - 0.02 * suave(0.1, 1, p) : 1 - 0.1 * suave(0.1, 1, p));
-      linha.copy(linhaBase).multiplyScalar(1 - .6 * suave(.15, .8, p));
+      cao.raiz.scale.setScalar(innerWidth < 760 ? 0.48 - 0.04 * suave(0.1, 1, p) : 1 - 0.23 * suave(0.1, 1, p));
       mats.lampada.emissiveIntensity = 1.5 + Math.sin(tempo * 1.7) * 0.35;
       cao.raiz.position.y = innerWidth < 760 ? -1.6 * suave(.1, 1, p) : 0;
       abrir(cao, p, tempo, 1);
