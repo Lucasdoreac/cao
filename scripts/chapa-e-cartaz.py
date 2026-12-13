@@ -11,7 +11,7 @@ import json
 import re
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from shapely.geometry import Polygon, box
 from shapely.ops import unary_union
 
@@ -156,6 +156,25 @@ _xs = np.arange(212, 817, 2)
 _faixa = Polygon([(212, 512), (816, 512)] + [(float(x), arco_da_beira(x)) for x in _xs[::-1]])
 for _nome, (_x0, _x1) in {'beira-2': (212, 356), 'beira-3': (356, 510), 'beira-4': (510, 697), 'beira-5': (697, 816)}.items():
     formas[_nome] = unary_union([formas[_nome], _faixa.intersection(box(_x0, 500, _x1, 600))]).buffer(0.4).buffer(-0.4)
+
+
+# 0c. Cotovelos das bochechas. O traçado cortou a barra de cima do L numa diagonal abaixo da
+#     borda real (a faixa que sobrava ficava pintada na placa), soltou uma lasca e furou os
+#     rebites. O contorno passa a ser a mancha de cobre da própria foto, sem furos, menos a
+#     haste de cima.
+_cobre = (((_rgb[..., 0] > 95) & (_rgb[..., 0] - _rgb[..., 2] > 45) & (_rgb[..., 0] >= _rgb[..., 1]))
+          | (_lum > 150))
+for _nome, (_x0, _y0, _x1, _y1) in {'E-cotovelo': (228, 748, 348, 850), 'D-cotovelo': (682, 748, 800, 850)}.items():
+    _m = np.zeros(_cobre.shape, np.uint8)
+    _m[_y0:_y1, _x0:_x1] = _cobre[_y0:_y1, _x0:_x1] * 255
+    _img = Image.fromarray(_m).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
+    _img = _img.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+    _ys, _xs = np.nonzero(np.asarray(_img) > 127)
+    _mancha = unary_union([box(x, y, x + 1, y + 1) for y, x in zip(_ys, _xs)])
+    _partes = _mancha.geoms if hasattr(_mancha, 'geoms') else [_mancha]
+    _maior = max(_partes, key=lambda g: g.area)
+    _haste = formas[_nome[0] + '-haste-media'].buffer(1.5, join_style='mitre')
+    formas[_nome] = Polygon(_maior.exterior).difference(_haste).buffer(0.6).buffer(-0.6).simplify(0.7)
 
 
 # Chapas: cada uma perde o recorte das peças móveis que ficam por cima dela.

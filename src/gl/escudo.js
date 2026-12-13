@@ -11,10 +11,8 @@ import { criarAmeacas } from './ameacas.js';
 // empurrados por um pistão, e mordem as cargas que chegam de fora.
 export const parteDoChapeu = /^(copa$|aba$|faixa-|beira-|moldura-|chifre-|martelo-|foice-)/;
 const PLACAS = /^(moldura-|faixa-|beira-|aba$)/;
-const RELEVO = new Map([
-  ['foice-cabo', [4, .21]], ['foice-lamina', [3.6, .23]],
-  ['martelo-cabo', [4, .27]], ['martelo-cabeca', [6, .34]],
-]);
+// Mesmo relevo e mesmo avanço nas quatro peças: o martelo sai unido ao cabo e a foice inteira.
+const RELEVO = new Map(['foice-cabo', 'foice-lamina', 'martelo-cabo', 'martelo-cabeca'].map((nome) => [nome, [4.5, .28]]));
 const PIVO_CHIFRE = [2.92, 1.23];
 
 const rampa = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };

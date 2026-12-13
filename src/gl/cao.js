@@ -75,8 +75,8 @@ export const BLOCOS_C = Object.fromEntries(CORTES_C.slice(1).map((fim, i) => [
   `C-inserto-${i + 1}`, [arcoC(CORTES_C[i] + (i ? 1.4 : 0), fim - (i < 3 ? 1.4 : 0), 0)],
 ]));
 
-// No fundo dos poços, os rebites traçados como furos viravam ilhas soltas no circuito.
-// Só ficam os vãos reais (o cruzamento do cabo do martelo com a lâmina mede 4094 px²).
+// O traçado leu os rebites do emblema como furos: viravam tubos ocos no relevo e ilhas soltas
+// no fundo dos poços. Só ficam os vãos reais (o cruzamento do cabo do martelo com a lâmina mede 4094 px²).
 export function semRebites(nome, aneis) {
   if (!/^(martelo|foice)-/.test(nome)) return aneis;
   return aneis.filter((anel, i) => {
@@ -103,7 +103,7 @@ function recortarPlaca(aneis) {
 /** Gera as geometrias uma vez; cada cena cria as próprias malhas por cima delas. */
 export function geometrias(dados) {
   const { size, origin, px, lens } = dados;
-  dados = { ...dados, pieces: { ...dados.pieces, ...BLOCOS_C, placa: recortarPlaca(dados.pieces.placa) } };
+  dados = { ...dados, pieces: { ...Object.fromEntries(Object.entries(dados.pieces).map(([n, a]) => [n, semRebites(n, a)])), ...BLOCOS_C, placa: recortarPlaca(dados.pieces.placa) } };
   const lista = [];
   const ids = new Map(Object.keys(dados.pieces).map((nome, i) => [nome, i + 1]));
   for (const [nome, subcaminhos] of Object.entries(dados.pieces)) {
@@ -272,11 +272,41 @@ function areaDe(shape) {
   return a / 2;
 }
 
+// As laterais são o grupo 1 da extrusão; o grupo 0 conserva o tampo fotografado.
+export const LATERAIS_CHAPEU = /^(?:aba$|faixa-|beira-|moldura-|chifre-|martelo-|foice-)/;
+
+function lateralChapeu() {
+  const material = new MeshStandardMaterial({
+    color: '#ad714a', metalness: .78, roughness: .34,
+    emissive: '#ff2520', emissiveIntensity: .11,
+  });
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'varying vec3 vMetalLocal;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\n vMetalLocal = position;');
+    shader.fragmentShader = 'varying vec3 vMetalLocal;\n' + shader.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        // Perfis usinados ao longo da espessura original de 0,06 unidade.
+        float camada = clamp(-vMetalLocal.z / .06, 0., 1.);
+        float canal = 1. - smoothstep(.025, .055, abs(camada - .50));
+        float junta = 1. - smoothstep(.025, .055, abs(camada - .20));
+        float escovado = .94 + .06 * sin(vMetalLocal.z * 2100.);
+        vec3 cobre = mix(vec3(.34, .16, .08), vec3(.72, .40, .20), smoothstep(.55, .9, camada));
+        cobre = mix(cobre, vec3(.065, .048, .04), max(canal * .85, junta * .6));
+        diffuseColor.rgb = cobre * escovado;`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float reflexo = exp(-pow((vMetalLocal.z + .031) * 95., 2.));
+        totalEmissiveRadiance *= .25 + .75 * reflexo;`);
+  };
+  material.customProgramCacheKey = () => 'cao-lateral-chapeu';
+  return material;
+}
+
 /** Materiais de uma cena: a prancha como cor, borda de cobre, aro escuro e lâmpada. */
 export function materiais(textura, donos, px) {
   return {
     face: soDono(new MeshStandardMaterial({ map: textura, roughness: 0.58, metalness: 0.2, emissiveMap: textura, emissive: new Color(0xffffff), emissiveIntensity: 0.16 }), donos),
     borda: new MeshStandardMaterial({ color: new Color('#ae5515'), metalness: 0.6, roughness: 0.38, emissive: new Color('#ff7a1a'), emissiveIntensity: 0 }),
+    bordaChapeu: lateralChapeu(),
     aro: new MeshStandardMaterial({ color: new Color('#352017'), metalness: 0.62, roughness: 0.5 }),
     // Variantes que acendem ao abrir (grupos com luz): o cobre da borda e a foto esquentam.
     faceLuz: soDono(new MeshStandardMaterial({ map: textura, roughness: 0.5, metalness: 0.2, emissiveMap: textura, emissive: new Color('#ffb36b'), emissiveIntensity: 0.16 }), donos),
@@ -302,7 +332,7 @@ export function criarCao(geos, mats, dados) {
     const ehLente = nome === dados.lens, ehAro = nome === dados.rim, ehCapa = CAPAS.test(nome);
     const grupo = FIXAS.includes(nome) ? null : GRUPOS.find((g) => g.de.test(nome)) || null;
     const luz = grupo?.luz && mats.faceLuz;
-    const mesh = new Mesh(geo, [ehLente ? mats.lampada : ehCapa ? mats.capa : luz ? mats.faceLuz : mats.face, ehAro ? mats.aro : ehCapa ? mats.capaBorda : luz ? mats.bordaLuz : mats.borda]);
+    const mesh = new Mesh(geo, [ehLente ? mats.lampada : ehCapa ? mats.capa : luz ? mats.faceLuz : mats.face, LATERAIS_CHAPEU.test(nome) ? mats.bordaChapeu : ehAro ? mats.aro : ehCapa ? mats.capaBorda : luz ? mats.bordaLuz : mats.borda]);
     mesh.name = nome;
     // O disco mantém o ID e o pivô original do grupo, sem cobrir o vão do C.
     if (nome === 'C-disco') mesh.visible = false;
