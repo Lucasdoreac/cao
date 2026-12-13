@@ -1,5 +1,5 @@
 {
-  "data": "2026-12-13T15:08:03.035Z",
+  "data": "2026-12-13T15:25:57.221Z",
   "resultado": {
     "E1": {
       "ok": true,
@@ -8,7 +8,7 @@
     },
     "E2": {
       "ok": true,
-      "medido": "0.030 % dos pixels diferem",
+      "medido": "0.027 % dos pixels diferem",
       "detalhe": "duas cargas da página com expr=feliz&t=2.5, diferença de canal > 2"
     },
     "E3": {
@@ -17,24 +17,34 @@
       "detalhe": "28 pares, região dos olhos, diferença de canal > 24"
     },
     "E4": {
-      "ok": false,
-      "medido": "luminância do O: 44.7 (0) / 130.2 (0,5) / 174.9 (1); fechada = 25.6 % da aberta",
+      "ok": true,
+      "medido": "luminância do O: 42.0 (0) / 136.4 (0,5) / 186.6 (1); fechada = 22.5 % da aberta",
       "detalhe": "média no disco da lente (elipse inscrita na região do O), sem o aro"
     },
     "E5": {
       "ok": true,
       "medido": "correlação envelope × fenda medida nas malhas = 1.000",
-      "detalhe": "envelope tirado do WAV; × brilho da boca na imagem = 0.422; × envelope que gerou o WAV = 0.942"
+      "detalhe": "envelope tirado do WAV; × brilho da boca na imagem = 0.459; × envelope que gerou o WAV = 0.942"
     },
     "E6": {
-      "ok": false,
-      "medido": "maior quadrado preto puro no rosto: 25 px",
-      "detalhe": "120 quadros neutro → feliz → irritado, pior no quadro 0"
+      "ok": true,
+      "medido": "maior quadrado preto puro no rosto: 2 px",
+      "detalhe": "120 quadros neutro → feliz → irritado, pior no quadro 86"
+    },
+    "E7": {
+      "ok": true,
+      "medido": "16x9: 1920x1080, 30/1 qps, 300/300 quadros, áudio aac, gravado em 164 s (518 ms/quadro, SwiftShader), maior bloco preto 0 px; 9x16: 1080x1920, 30/1 qps, 300/300 quadros, áudio aac, gravado em 145 s (462 ms/quadro, SwiftShader), maior bloco preto 0 px",
+      "detalhe": ""
     },
     "E8": {
       "ok": true,
       "medido": "provas do site: passaram; arquivos do estúdio no dist: 0",
       "detalhe": "4 linhas ok"
+    },
+    "E9": {
+      "ok": null,
+      "medido": "vídeo /Users/lucascardoso/.paseo/worktrees/3sq38sfp/cao-apresentador/estudio/provas/demo-16x9.mp4, prancha e 7 quadros em estudio/provas/quadros (revisão visual feita à mão)",
+      "detalhe": ""
     }
   }
 }

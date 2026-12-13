@@ -12,7 +12,7 @@ import { normalizar, envelopeDeTeste } from '../src/roteiro.js';
 const PASTA = resolve(RAIZ, 'estudio/provas');
 const rapido = process.argv.includes('--rapido');
 const resultado = {};
-const registrar = (id, ok, medido, detalhe = '') => { resultado[id] = { ok, medido, detalhe }; console.log(`${ok ? 'PASSOU' : 'FALHOU'} ${id}: ${medido}${detalhe ? ` (${detalhe})` : ''}`); };
+const registrar = (id, ok, medido, detalhe = '') => { resultado[id] = { ok, medido, detalhe }; console.log(`${ok === null ? 'À MÃO' : ok ? 'PASSOU' : 'FALHOU'} ${id}: ${medido}${detalhe ? ` (${detalhe})` : ''}`); };
 
 // ---------- ferramentas de imagem ----------
 const luminancia = (px) => { let s = 0; for (let i = 0; i < px.length; i += 4) s += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]; return s / (px.length / 4); };
