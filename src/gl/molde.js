@@ -8,7 +8,6 @@ import {
   Object3D, BackSide, ShapePath, PlaneGeometry, SRGBColorSpace, Vector4, Matrix4,
 } from 'three';
 import { suave, REMOVIDAS, FIXAS } from './cao.js';
-import { desenharFundos } from './molde-desenho.js';
 
 const AMBAR = new Color('#ffa51f');
 const MAX_PECAS = 72; // ids do mapa de donos vão de 1 a 64 (com 64, a última peça nunca acendia)
@@ -45,11 +44,13 @@ export function prepararMolde(dados, lado) {
     for (const f of estado.ouvintes) f(chips);
   };
   const t0 = performance.now();
-  const naLinhaPrincipal = () => {
+  // Reserva sem OffscreenCanvas: o mesmo desenho na linha principal, baixado só nesse caso.
+  const naLinhaPrincipal = () => import('./molde-desenho.js').then(({ desenharFundos }) => {
+    const t1 = performance.now();
     const r = desenharFundos(ordem, dados.size, lado, (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }));
-    performance.measure('hako:molde-desenho', { start: t0 });
+    performance.measure('hako:molde-desenho', { start: t1 });
     receber(r);
-  };
+  });
   try {
     if (typeof OffscreenCanvas === 'undefined') throw new Error('sem OffscreenCanvas');
     const trabalhador = new Worker(new URL('./molde-trabalhador.js', import.meta.url), { type: 'module' });
