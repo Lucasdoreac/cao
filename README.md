@@ -1,3 +1,5 @@
+<p align="center"><img src="public/marca/cao-avatar-512.png" width="200" alt="O CAO na aparência Marx 1: chapéu com foice e martelo, olhos C e O, nariz A e boca em grade, em chapas de cobre"></p>
+
 # CAO
 
 Site pessoal de Lucas Dórea Cardoso, o Hako, apresentado pelo CAO. Mostra os três projetos públicos dele
@@ -7,6 +9,12 @@ Site pessoal de Lucas Dórea Cardoso, o Hako, apresentado pelo CAO. Mostra os tr
 um, e leva ao contato por WhatsApp ou GitHub.
 
 **No ar:** <https://lucasdoreac.github.io/cao/>
+
+**Atendimento por chat:** o CAO também escreve rascunhos de mensagem para quem cria conteúdo, conferidos
+pelos três guardas e aprovados por uma pessoa. Página própria: <https://lucasdoreac.github.io/atendimento/>
+
+**Marca:** o favicon e o avatar são fotos das peças do próprio Marx 1 (o C, o A do nariz e o farol do O),
+feitas no estúdio do apresentador, sem redesenho. Arquivos em `public/marca/`.
 
 <p align="center">
   <img src="docs/imagens/rosto.jpg" width="32%" alt="Primeira cena: o CAO fechado, com o chapéu e o rosto em chapas de cobre">
