@@ -124,6 +124,44 @@ compara com as anteriores; peso, tempos e memória sim. Efeito colateral visto: 
 
 Nenhum erro no console.
 
+## Rodada de desempenho (capa luminosa no C, circuito biomecânico, desenho no Web Worker)
+
+Uma rodada com 3D em cada largura, antes e depois, no mesmo estado de energia: bateria entre 17 e
+14 %, descarregando, modo de pouca energia ligado (o Chrome trava em 30 FPS). Números brutos em
+`medidas/brutas/2026-12-12-desempenho-antes.json` e `...-depois.json`.
+
+| Situação | Com gzip | FCP | 3D pronto | FPS rolando | Pior quadro rolando | Escala | Programas de shader | Aba | GPU do Chrome |
+|---|---|---|---|---|---|---|---|---|---|
+| 1280 px, antes | 406 KB | 324 ms | 1126 ms | 29,8 | 100 ms | 0,6 | 43 | 115 MB | 273 MB |
+| 1280 px, depois | 406 KB | 156 ms | 774 ms | 30 | 37 ms | 1 | 27 | 111 MB | 400 MB |
+| 390 px, antes | 361 KB | 192 ms | 828 ms | 29,9 | 66,6 ms | 0,6 | 41 | 107 MB | 140 MB |
+| 390 px, depois | 361 KB | 192 ms | 825 ms | 29,8 | 100 ms | 1 | 27 | 108 MB | 166 MB |
+
+A GPU do Chrome sobe porque a escala agora fica em 1 (antes descia sem necessidade para 0,6).
+Nenhum erro no console.
+
+Causa do quadro isolado de 50 a 100 ms, vista no perfil do DevTools (`scripts/perfil.mjs`): na
+primeira transição, 8 programas de shader eram compilados de forma síncrona dentro do quadro
+(75 ms, 59 ms esperando a GPU). O `compileAsync` rodava com a tela como alvo (saída sRGB) e as
+cenas são desenhadas em alvos de renderização (saída linear); a chave do programa mudava. Depois
+da correção, nenhuma tarefa da linha principal passa de 40 ms durante a rolagem (1280 e 390), e o
+primeiro quadro caiu de 243 para 94 ms (390). Os quadros longos que sobram (um de 100 ms em 390)
+acontecem com a linha principal e a GPU quase paradas: o Chrome manda o sinal de quadro e não pede
+o quadro da página. A causa provável é o agendador no modo de pouca energia; isso ainda é hipótese.
+
+Outras medidas desta rodada:
+- Desenho do circuito: 23 a 34 ms dentro do Web Worker, 0 ms na linha principal (antes ~60 ms nela).
+  As texturas chegam antes do primeiro quadro (583 ms contra 774 ms do 3D pronto, em 1280).
+- Laço de leituras de textura do `soDono`: tempo de GPU por quadro medido com
+  `EXT_disjoint_timer_query_webgl2` (mediana de 40 quadros, três posições): 14,7 a 15,1 ms com o
+  laço, 14,6 a 16,5 ms sem ele. A diferença fica abaixo do ruído; o laço foi mantido.
+- Pacote `app-*.js`: 702,4 KB (179,2 KB com gzip), igual ao de antes mesmo com o código novo; o
+  desenho de reserva saiu do pacote e vem sob demanda. O resto é three.js (412 KB: núcleo e
+  WebGLRenderer com os trechos de GLSL; carregadores e animação já ficam de fora), postprocessing
+  (60 KB) e Lenis (28 KB).
+- Esta rodada foi medida antes da correção do NaN no feixe do farol (bloco preto na cena de
+  contato), que não mexe no custo.
+
 ## O que não foi medido
 
 - Celular de verdade: a rodada de 390 px é o Chrome do Mac imitando um celular, com a GPU do M1.
