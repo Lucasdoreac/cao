@@ -51,7 +51,7 @@ function rumoDe(peca) {
   return { dir: fora(0, 2.6), alcance: .3, z: .9, giro: .6, atraso: .4 + .03 * Math.abs(n - 3.5) };
 }
 
-export function criarEscudo(cao, { bancada = false, molde, anelInteiro = false }) {
+export function criarEscudo(cao, { bancada = false, molde, anelInteiro = false, comAmeacas = true }) {
   const { X, Y, fundoZ, topo, pocos } = molde;
   const raiz = new Group();
   raiz.name = 'mecanismo-do-chapeu';
@@ -125,7 +125,7 @@ export function criarEscudo(cao, { bancada = false, molde, anelInteiro = false }
     cilindro(camisa, i, b.set(p.chao.x, p.chao.y, fundoZ), s.set(p.chao.x, p.chao.y, alturaCamisa));
   });
 
-  const ameacas = criarAmeacas(cao, { bancada });
+  const ameacas = comAmeacas ? criarAmeacas(cao, { bancada }) : () => null;
 
   // Barreira íntegra: as 13 barras da moldura sobem juntas, como um anel só.
   const CENTRO_ANEL = new Vector2(0, 2.35);
