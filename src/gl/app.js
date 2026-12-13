@@ -229,7 +229,7 @@ function cenaAbertura(geos, foto, dados, bancada) {
   cao.raiz.add(molde.raiz);
   cena.add(cao.raiz);
   const lente = cao.pecas.find((p) => p.nome === dados.lens);
-  const chapeu = criarEscudo(cao, { molde: prepararMolde(dados, LADO_MOLDE), anelInteiro: true });
+  const chapeu = criarEscudo(cao, { molde: prepararMolde(dados, LADO_MOLDE) });
   const atualizarFibras = criarFibras(cao, prepararMolde(dados, LADO_MOLDE));
   const luzLente = new PointLight(new Color('#ffa51f'), 6, 9, 1.6);
   cena.add(luzLente);
@@ -364,7 +364,7 @@ function cenaContato(geos, foto, dados, bancada) {
   cena.add(cao.raiz);
   const lente = cao.pecas.find((p) => p.nome === dados.lens);
   // O chapéu fecha com o mesmo mecanismo da abertura: placas descem nos poços, sobre os pistões.
-  const chapeu = criarEscudo(cao, { molde: prepararMolde(dados, LADO_MOLDE), anelInteiro: true, comAmeacas: false });
+  const chapeu = criarEscudo(cao, { molde: prepararMolde(dados, LADO_MOLDE), comAmeacas: false });
   // Feixe do farol: um cone aberto, aditivo, que some com a distância.
   const feixe = new Mesh(new CylinderGeometry(0.7, 4.5, 16, 40, 1, true), new ShaderMaterial({
     transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,

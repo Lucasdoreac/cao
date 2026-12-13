@@ -2,18 +2,25 @@ import {
   CylinderGeometry, DynamicDrawUsage, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh,
   MeshBasicMaterial, MeshStandardMaterial, Quaternion, Shape, Vector2, Vector3,
 } from 'three';
-import { POCOS_DO_CHAPEU } from './molde.js';
 import { criarAmeacas } from './ameacas.js';
 
 // O chapéu abre por dentro. A copa fica no lugar como o corpo maciço do escudo; o emblema sobe
-// dos próprios poços; cada placa da moldura, da faixa, da aba e da beira sobe sobre pistões que
-// saem do poço dela, com o mesmo circuito da face no fundo. Os chifres giram num eixo exposto,
+// dos próprios poços; a moldura, a faixa, a aba e a beira sobem cada uma inteira, sobre pistões
+// que saem dos poços, com o mesmo circuito da face no fundo. Os chifres giram num eixo exposto,
 // empurrados por um pistão, e mordem as cargas que chegam de fora.
 export const parteDoChapeu = /^(copa$|aba$|faixa-|beira-|moldura-|chifre-|martelo-|foice-)/;
 const PLACAS = /^(moldura-|faixa-|beira-|aba$)/;
 // Mesmo relevo e mesmo avanço nas quatro peças: o martelo sai unido ao cabo e a foice inteira.
 const RELEVO = new Map(['foice-cabo', 'foice-lamina', 'martelo-cabo', 'martelo-cabeca'].map((nome) => [nome, [4.5, .28]]));
 const PIVO_CHIFRE = [2.92, 1.23];
+// Blocos do chapéu: de cima para baixo, cada um sobe inteiro um pouco depois do anterior.
+const GRUPO_DE = (nome) => nome.split('-')[0];
+const BLOCOS = {
+  moldura: { centro: [0, 2.35], abre: .07, y: 0, z: .55, atraso: 0 },
+  faixa: { centro: [0, 2.6], abre: .03, y: -.04, z: .7, atraso: .1 },
+  aba: { centro: [0, 2.6], abre: .02, y: 0, z: .38, atraso: .16 },
+  beira: { centro: [0, 2.6], abre: .05, y: -.06, z: .92, atraso: .22 },
+};
 
 const rampa = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 
@@ -36,23 +43,8 @@ function eixoDe(pontos, casa) {
   return { dx, dy, meio };
 }
 
-/** Para onde cada placa sobe: direção no plano, alcance, avanço em z, giro e atraso. */
-function rumoDe(peca) {
-  const { nome, casa } = peca;
-  const n = Number(nome.match(/\d+$/)?.[0] || 0);
-  const fora = (cx, cy) => new Vector2(casa.x - cx, casa.y - cy).normalize();
-  if (nome.startsWith('moldura-')) {
-    const dir = fora(0, 2.35);
-    // A onda começa no topo da copa e desce pelos dois lados.
-    return { dir, alcance: .34, z: .6, giro: .72, atraso: .06 + .22 * Math.acos(Math.max(-1, Math.min(1, dir.y))) / Math.PI };
-  }
-  if (nome.startsWith('faixa-')) return { dir: new Vector2(0, -1), alcance: .1, z: .62, giro: .36, atraso: .27 + .035 * Math.abs(n - 3) };
-  if (nome === 'aba') return { dir: new Vector2(0, 1), alcance: .03, z: .3, giro: .1, atraso: .34 };
-  return { dir: fora(0, 2.6), alcance: .3, z: .9, giro: .6, atraso: .4 + .03 * Math.abs(n - 3.5) };
-}
-
-export function criarEscudo(cao, { bancada = false, molde, anelInteiro = false, comAmeacas = true }) {
-  const { X, Y, fundoZ, topo, pocos } = molde;
+export function criarEscudo(cao, { bancada = false, molde, comAmeacas = true }) {
+  const { X, Y, fundoZ, topo } = molde;
   const raiz = new Group();
   raiz.name = 'mecanismo-do-chapeu';
   raiz.visible = false;
@@ -63,22 +55,20 @@ export function criarEscudo(cao, { bancada = false, molde, anelInteiro = false, 
   casco.onBeforeCompile = (sh) => {
     sh.uniforms.uPoco = { value: [fundoZ - .06, topo] };
     sh.vertexShader = 'varying float vAltura;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAltura = position.z;');
+    // Metal escuro liso: só escurece para o fundo. Frisos finos viravam traços pontilhados de lado.
     sh.fragmentShader = 'uniform vec2 uPoco; varying float vAltura;\n' + sh.fragmentShader.replace(
       '#include <color_fragment>',
       `#include <color_fragment>
        float h = clamp((vAltura - uPoco.x) / (uPoco.y - uPoco.x), 0., 1.);
-       float friso = 1. - smoothstep(.02, .06, abs(fract(h * 4.) - .5) - .38);
-       float usinado = .86 + .14 * smoothstep(.3, .7, sin(vAltura * 420.) * .5 + .5);
-       diffuseColor.rgb = mix(diffuseColor.rgb * usinado, vec3(.55, .29, .15), friso * .8);`).replace(
+       diffuseColor.rgb *= .55 + .45 * h;`).replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
-       // No Metal, pow de base negativa dá NaN e o bloom espalha um bloco preto.
-       float aro = (h - .97) * 30.;
-       totalEmissiveRadiance *= .05 + .25 * exp(-aro * aro);`);
+       totalEmissiveRadiance *= .04;`);
   };
   casco.customProgramCacheKey = () => 'escudo-casco';
   const nenhum = new MeshBasicMaterial({ visible: false });
-  for (const p of pocos) if (POCOS_DO_CHAPEU.test(p.nome)) raiz.add(new Mesh(p.parede, [nenhum, casco]));
+  // Só a copa ganha corpo externo. Nas placas, a parede externa de um poço coincidia com a
+  // interna do vizinho e a GPU alternava as duas, num tracejado.
   const copa = cao.pecas.find((p) => p.nome === 'copa');
   const fundoCopa = copa.casa.z - .062, base = fundoZ - .06;
   const corpo = new ExtrudeGeometry(new Shape(contornoDe(copa, X, Y)), { depth: fundoCopa - base, bevelEnabled: false, curveSegments: 4 });
@@ -90,7 +80,7 @@ export function criarEscudo(cao, { bancada = false, molde, anelInteiro = false, 
     const pontos = contornoDe(peca, X, Y);
     const { dx, dy, meio } = eixoDe(pontos, peca.casa);
     const lados = meio > .62 ? [-.5, .5] : [0];
-    return { peca, rumo: rumoDe(peca), apoios: lados.map((k) => new Vector3(dx * meio * k, dy * meio * k, -.058)) };
+    return { peca, apoios: lados.map((k) => new Vector3(dx * meio * k, dy * meio * k, -.058)) };
   });
   const chifres = cao.pecas.filter((p) => p.nome.startsWith('chifre-')).map((peca) => {
     const lado = Math.sign(peca.casa.x);
@@ -127,9 +117,7 @@ export function criarEscudo(cao, { bancada = false, molde, anelInteiro = false, 
 
   const ameacas = comAmeacas ? criarAmeacas(cao, { bancada }) : () => null;
 
-  // Barreira íntegra: as 13 barras da moldura sobem juntas, como um anel só.
-  const CENTRO_ANEL = new Vector2(0, 2.35);
-  const pivo = new Vector3(), normal = new Vector3(0, 0, 1), eixo = new Vector3(), deslocamento = new Vector3();
+  const pivo = new Vector3(), normal = new Vector3(0, 0, 1);
   const pecas = cao.pecas.filter((p) => parteDoChapeu.test(p.nome));
 
   return (tempo, abertura) => {
@@ -156,25 +144,16 @@ export function criarEscudo(cao, { bancada = false, molde, anelInteiro = false, 
         m.rotateZ(angulo);
       }
     }
-    const anel = rampa(abertura / .34);
-    for (const { peca, rumo } of placas) {
+    for (const { peca } of placas) {
       const m = peca.mesh;
-      if (anelInteiro && peca.nome.startsWith('moldura-')) {
-        // O anel sobe inteiro e se abre um pouco em volta do centro da copa.
-        const k = .07 * anel;
-        m.position.x += (peca.casa.x - CENTRO_ANEL.x) * k;
-        m.position.y += (peca.casa.y - CENTRO_ANEL.y) * k;
-        m.position.z += .55 * anel + .02 * Math.sin(tempo * 1.2) * anel;
-        continue;
-      }
-      const curso = rampa((abertura - rumo.atraso) / (.94 - rumo.atraso));
-      const respira = .035 * Math.sin(tempo * 1.4 - peca.semente * 9) * curso;
-      const z = rumo.z * (bancada ? 1.35 : 1);
-      deslocamento.set(rumo.dir.x * rumo.alcance, rumo.dir.y * rumo.alcance, z + respira).multiplyScalar(curso);
-      m.position.add(deslocamento);
-      // A borda externa levanta primeiro, como uma escotilha.
-      eixo.set(rumo.dir.y, -rumo.dir.x, 0);
-      m.quaternion.setFromAxisAngle(eixo, rumo.giro * curso);
+      // Cada faixa do chapéu sobe inteira, como uma peça só: a moldura, a faixa, a aba e a beira.
+      // Todas as barras do grupo no mesmo tempo e na mesma altura, sem giro próprio.
+      const grupo = GRUPO_DE(peca.nome), g = BLOCOS[grupo];
+      const sobe = rampa((abertura - g.atraso) / (.9 - g.atraso));
+      const k = g.abre * sobe;
+      m.position.x += (peca.casa.x - g.centro[0]) * k;
+      m.position.y += (peca.casa.y - g.centro[1]) * k + g.y * sobe;
+      m.position.z += g.z * (bancada ? 1.35 : 1) * sobe + .02 * Math.sin(tempo * 1.2 + g.atraso * 9) * sobe;
     }
     ameacas(tempo, abertura, fase);
     if (!raiz.visible) return;

@@ -164,8 +164,11 @@ export function criarMolde(dados, { lado = 2048, donos } = {}) {
   for (const p of pocos) {
     const m = new Mesh(p.parede, [nenhum, parede]);
     const linha = new LineSegments(p.boca, boca);
+    // No chapéu as placas sobem por cima da boca do poço e a linha aparecia picotada.
+    const semBoca = POCOS_DO_CHAPEU.test(p.nome);
+    linha.visible = !semBoca;
     raiz.add(m, linha);
-    objetos.set(p.nome, { parede: m, linha, uv: p.uv });
+    objetos.set(p.nome, { parede: m, linha, uv: p.uv, semBoca });
   }
 
   // Chips em relevo no ponto mais interno de cada recorte: corpo acetinado e núcleo quadrado aceso,
@@ -229,7 +232,7 @@ export function criarMolde(dados, { lado = 2048, donos } = {}) {
     for (const [nome, p] of objetos) {
       const dentro = !nomes || nomes.includes(nome);
       p.linha.material = nomes ? bocaFoco : boca;
-      p.linha.visible = dentro;
+      p.linha.visible = dentro && !p.semBoca;
       if (nomes && dentro) { v[0] = Math.min(v[0], p.uv[0]); v[1] = Math.min(v[1], p.uv[1]); v[2] = Math.max(v[2], p.uv[2]); v[3] = Math.max(v[3], p.uv[3]); }
     }
     if (nomes) foco.value.set(...v); else foco.value.set(-1, -1, 2, 2);
