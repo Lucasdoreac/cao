@@ -76,7 +76,7 @@ export const EXPRESSOES = {
   irritado: { nome: 'irritado', texto: '>.<', esq: '>', dir: '<', abertura: 0, luz: 1.2, cabeca: [0.06, 0, 0] },
   cetico: { nome: 'cético', texto: '¬¬', esq: '¬', dir: null, abertura: 0.4, inclinacao: -0.24, centro: 0.55, foco: 0.3, cabeca: [0.02, 0.05, -0.05] },
   pensando: { nome: 'pensando', texto: 'o.O', esq: 'o', dir: null, abertura: 1, foco: 0.9, cabeca: [-0.05, 0.08, 0.07] },
-  // Fora das oito da prancha: poses das personas da página de atendimento.
+  // Fora das oito da prancha: poses das variações do bot.
   examinando: { nome: 'examinando', texto: 'C -', esq: 'C', dir: null, abertura: 0.5, inclinacao: -0.08, centro: 0.15, foco: 0.18, luz: 1.1, cabeca: [0.03, -0.06, -0.03] },
   firme: { nome: 'firme', texto: 'C O', esq: 'C', dir: null, abertura: 0.72, centro: -0.45, foco: 0.12, luz: 1.2, cabeca: [0.04, 0, 0] },
   atento: { nome: 'atento', texto: 'C O', esq: 'C', dir: null, abertura: 1, foco: 0.35, luz: 1.05, cabeca: [-0.02, 0.05, 0.035] },

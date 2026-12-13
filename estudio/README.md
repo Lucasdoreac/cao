@@ -22,14 +22,14 @@ npx vite            # e abra http://localhost:5173/estudio/apresentador.html
 | `fundo=transparente` | Sem fundo, para usar como fonte de navegador no OBS |
 | `piscar=0` | Sem piscadas automáticas |
 | `gravar=1` | Não anima sozinho: quem desenha é o gravador, por `window.__cao.desenhar(t)` |
-| `lente=ambar\|ciano\|vermelha\|<hex>` | Cor do farol (personas da página de atendimento) |
+| `lente=ambar` | Cor do farol: a única, a da própria foto (a marca fotografa com a luz tingida pela luminância) |
 | `enquadrar=icone` | Só o C, o A e o O, de perto (ícone da marca) |
 | `nariz=<escala>` | Aumenta o A no ícone, para ler a 16 px |
 | `giro=<rx>,<ry>[,<rz>]` | Pose fixa da cabeça, em radianos |
 | `margem=<0..1>` | Quanto do quadro a cabeça (ou o C·A·O) ocupa |
 
-As poses `atento`, `examinando` e `firme` existem para as personas e ficam fora das oito da prova E3.
-A marca (favicon, avatar e personas) sai das fotos deste estúdio: `node marca/fotografar.mjs && sh marca/montar.sh`.
+As poses `atento`, `examinando` e `firme` são as variações do bot e ficam fora das oito da prova E3.
+A marca (favicon, avatar e variações de expressão) sai das fotos deste estúdio: `node marca/fotografar.mjs && sh marca/montar.sh`.
 
 ## As expressões
 

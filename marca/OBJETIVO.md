@@ -1,4 +1,4 @@
-# Marca do CAO: favicon, avatar e personas
+# Marca do CAO: favicon, avatar e variações do bot
 
 ## Objetivo
 Quem vê a aba, a tela inicial do celular, o README ou a página de atendimento reconhece o CAO pelas

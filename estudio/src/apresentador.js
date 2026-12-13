@@ -1,6 +1,6 @@
 // CAO apresentador: o Marx 1 de frente, falando e mudando de expressão.
 // Parâmetros: ?expr=<id>&abertura=<0..1>&t=<s>&roteiro=<url>&fundo=transparente&piscar=0&gravar=1
-// lente=ambar|ciano|vermelha|<hex> (cor do farol) · enquadrar=icone (só C, A e O, de perto)
+// lente=ambar (a cor única do farol) · enquadrar=icone (só C, A e O, de perto)
 // giro=<rx>,<ry> (rad, pose fixa) · nariz=<escala do A no ícone>
 // t congela o relógio (captura determinística). gravar=1 não anima sozinho: o gravador chama
 // window.__cao.desenhar(t) quadro a quadro.
@@ -29,11 +29,11 @@ const opcoes = {
   lente: params.get('lente'), icone: params.get('enquadrar') === 'icone',
   giro: params.get('giro')?.split(',').map(Number) ?? null, nariz: num('nariz') ?? 1, margem: num('margem'),
 };
-// Cores do farol das personas. Todas tingem a luz da foto (anéis e estrias) pela luminância.
-// [cor, força, vidro da foto]: cada cor aguenta uma luz diferente antes de o AgX desbotar para branco.
-// O âmbar é a cor da própria foto: o vidro fica com ela e só a luz é tingida.
-const LENTES = { ambar: ['#ff9a1f', 0.47, true], ciano: ['#00d0ff', 0.9, false], vermelha: ['#ff2a2a', 1.0, false] };
-const [corLente, forcaLente, vidroDaFoto] = opcoes.lente ? (LENTES[opcoes.lente] ?? ['#' + opcoes.lente.replace(/^#/, ''), 1, false]) : [null, 1, true];
+// Cor do farol: só o âmbar, a cor da própria foto. O parâmetro existe para a marca fotografar
+// com a luz tingida pela luminância (anéis e estrias); o vidro fica com a cor da foto.
+const LENTE = { cor: '#ff9a1f', forca: 0.47, vidroDaFoto: true };
+if (opcoes.lente && opcoes.lente !== 'ambar') console.warn(`lente "${opcoes.lente}" não existe; o farol é sempre âmbar`);
+const [corLente, forcaLente, vidroDaFoto] = opcoes.lente ? [LENTE.cor, LENTE.forca, LENTE.vidroDaFoto] : [null, 1, true];
 if (opcoes.expr && !EXPRESSOES[opcoes.expr]) console.warn(`expressão desconhecida "${opcoes.expr}"; use ${ORDEM.join(', ')}`);
 const html = document.documentElement;
 if (opcoes.transparente) html.classList.add('transparente');
