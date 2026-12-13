@@ -103,9 +103,13 @@ export async function iniciar() {
   carga(1);
 
   // Resolução adaptativa (técnica 9): desce se a média ficar abaixo de 48 FPS, sobe acima de 58.
-  const quadros = [];
-  window.__hako = { quadros, renderer, lenis, encaixe, get escala() { return escala; }, molde: prepararMolde(dados, LADO_MOLDE).estado };
-  let janela = 0, nJanela = 0, trocas = 0;
+  // Só desce quando a GPU é o gargalo. Limite de quadros (modo de pouca energia trava o Chrome em
+  // 30, tela de 30 Hz) dá intervalos regulares num múltiplo do vsync: aí não adianta baixar. E se
+  // uma descida não melhorar o FPS em 10 %, a escala volta e não desce mais.
+  const quadros = [], janelaMs = [];
+  const adaptativa = { limitado: false, semEfeito: false, mediana: 0 };
+  window.__hako = { quadros, renderer, lenis, encaixe, get escala() { return escala; }, adaptativa, molde: prepararMolde(dados, LADO_MOLDE).estado };
+  let janela = 0, trocas = 0, teste = null;
 
   let anterior = performance.now(), primeiro = true, tempo = 0, usoB = 0, bVivo = false;
   function quadro(agora) {
@@ -151,12 +155,20 @@ export async function iniciar() {
       (window.requestIdleCallback || setTimeout)(restantes);
     }
 
-    janela += dt; nJanela++;
-    if (janela > 2 && trocas < 4) {
-      const fps = nJanela / janela;
-      if (fps < 48 && escala > 0.6) { escala = Math.max(0.6, escala - 0.15); trocas++; redimensionar(); }
-      else if (fps > 58 && escala < 1) { escala = Math.min(1, escala + 0.1); trocas++; redimensionar(); }
-      janela = 0; nJanela = 0;
+    janela += dt; janelaMs.push(dt * 1000);
+    if (janela > 2) {
+      const fps = janelaMs.length / janela;
+      const ord = [...janelaMs].sort((a, b) => a - b), mediana = ord[ord.length >> 1];
+      const regulares = janelaMs.filter((q) => Math.abs(q - mediana) < 2.5).length / janelaMs.length;
+      adaptativa.mediana = +mediana.toFixed(1);
+      adaptativa.limitado = mediana > 20 && regulares > 0.85;
+      if (teste) {
+        if (fps < teste.fps * 1.1) { escala = teste.escala; adaptativa.semEfeito = true; redimensionar(); }
+        teste = null;
+      } else if (trocas < 6 && fps < 48 && escala > 0.6 && !adaptativa.limitado && !adaptativa.semEfeito) {
+        teste = { fps, escala }; escala = Math.max(0.6, escala - 0.15); trocas++; redimensionar();
+      } else if (trocas < 6 && fps > 58 && escala < 1) { escala = Math.min(1, escala + 0.1); trocas++; redimensionar(); }
+      janela = 0; janelaMs.length = 0;
     }
     requestAnimationFrame(quadro);
   }

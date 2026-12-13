@@ -81,7 +81,7 @@ async function rodada({ nome, largura, altura, dpr, movel, reduzir = false, semW
     for (let y = total; y > 0; y -= 240) { await page.mouse.wheel(0, -240); await espera(60); }
     await espera(1500);
     const rolando = await page.evaluate(() => window.__hako.quadros.slice());
-    const info = await page.evaluate(() => ({ escala: window.__hako.escala, programas: window.__hako.renderer.info.programs.length, geometrias: window.__hako.renderer.info.memory.geometries, texturas: window.__hako.renderer.info.memory.textures }));
+    const info = await page.evaluate(() => ({ escala: window.__hako.escala, adaptativa: window.__hako.adaptativa, molde_trabalhador_ms: Math.round(performance.getEntriesByName('hako:molde-trabalhador')[0]?.duration || 0) || null, molde_desenho_ms: Math.round(window.__hako.molde?.ms || 0) || null, molde_linha_principal_ms: Math.round(performance.getEntriesByName('hako:molde-desenho')[0]?.duration || 0), programas: window.__hako.renderer.info.programs.length, geometrias: window.__hako.renderer.info.memory.geometries, texturas: window.__hako.renderer.info.memory.textures }));
     quadros = { parado: estat(parado), rolando: estat(rolando), ...info };
   } else {
     await page.mouse.wheel(0, 3000); await espera(1500);
