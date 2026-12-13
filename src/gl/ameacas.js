@@ -136,7 +136,8 @@ const fragCampo = /* glsl */ `
       vec4 im = uImpacto[i];
       if (im.z <= 0.) continue;
       float d = length(vP - im.xy);
-      float onda = exp(-pow((d - im.z * 3.2) * 5., 2.)) * exp(-im.z * 2.4);
+      float frente = (d - im.z * 3.2) * 5.;
+      float onda = exp(-frente * frente) * exp(-im.z * 2.4);
       float nucleo = exp(-d * 2.8) * exp(-im.z * 5.);
       luz += onda + nucleo * 1.6;
     }
@@ -199,10 +200,13 @@ export function criarAmeacas(cao, { bancada = false } = {}) {
 
   const m = new Matrix4(), q = new Quaternion(), pos = new Vector3(), tam = new Vector3(), Z = new Vector3(0, 0, 1);
   const altura = bancada ? .3 : .24;
+  const ultimo = { x: 0, y: 0, forca: 0 };
   return (tempo, abertura) => {
     const ativo = abertura > .7;
     campo.visible = pacotes.visible = bytes.visible = ativo;
-    if (!ativo) return;
+    ultimo.forca = 0;
+    if (!ativo) return ultimo;
+    let menor = Infinity;
     const forca = (abertura - .7) / .3;
     relogio.value = tempo;
     escala.value = 30 * Math.min(globalThis.devicePixelRatio || 1, 2) * (bancada ? 1.4 : 1);
@@ -229,8 +233,11 @@ export function criarAmeacas(cao, { bancada = false } = {}) {
       dados.setXYZW(i, linha, larguras[linha], Math.min(1, desfaz), cabecaDireita ? 1 : 0);
       const idade = fase >= CHEGADA ? (fase - CHEGADA) * rota.periodo : 0;
       impactos[i].set(ax, ay, idade * forca, z);
+      // A carga barrada mais recente ecoa na mente do CAO.
+      if (idade > 0 && idade < menor) { menor = idade; ultimo.x = ax; ultimo.y = ay; ultimo.forca = Math.exp(-idade * 1.6) * forca; }
     });
     pacotes.instanceMatrix.needsUpdate = true;
     dados.needsUpdate = true;
+    return ultimo;
   };
 }
