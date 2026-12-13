@@ -160,8 +160,8 @@ function mapaDeDonos(dados, ids) {
   return mapa;
 }
 
-// Peças de capa luminosa: o C do olho esquerdo acende por dentro, como a lâmpada do olho direito.
-export const CAPAS = /^C-inserto-/;
+// O C e o A compartilham a luz interna e a pulsação da borda.
+export const CAPAS = /^(?:C-inserto-\d+|nariz)$/;
 
 /**
  * Cada bloco tem a origem no próprio centro. A luz acompanha o bloco e alcança também as
@@ -179,13 +179,14 @@ function iluminarBloco(material, px) {
         float estrias = 1. + .14 * sin(vBloco.y * .78);
         vec3 ambar = mix(vec3(1., .20, .012), vec3(1., .54, .14), centro);
         totalEmissiveRadiance = emissive * ambar * (.65 + .95 * centro) * (.65 + .55 * liso) * estrias;
-        // As sete cabeças metálicas permanecem opacas sobre o âmbar.
+        // Os rebites do C e os dois menores do A permanecem opacos.
         vec2 p = vec2(vMapUv.x, 1. - vMapUv.y) * 1024.;
         float d = min(distance(p, vec2(444., 620.)), distance(p, vec2(402., 608.)));
         d = min(d, min(distance(p, vec2(357., 623.)), distance(p, vec2(339., 671.))));
         d = min(d, min(distance(p, vec2(356., 719.)), distance(p, vec2(402., 734.))));
         d = min(d, distance(p, vec2(444., 720.)));
-        float vidro = smoothstep(5., 8., d);
+        float nariz = min(distance(p, vec2(496., 768.)), distance(p, vec2(531., 768.)));
+        float vidro = min(smoothstep(5., 8., d), smoothstep(3., 5., nariz));
         totalEmissiveRadiance *= mix(.09, 1., vidro);
         diffuseColor.rgb *= mix(1., .32, vidro);`);
   };
