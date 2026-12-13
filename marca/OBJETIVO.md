@@ -3,8 +3,9 @@
 ## Objetivo
 Quem vê a aba, a tela inicial do celular, o README ou a página de atendimento reconhece o CAO pelas
 peças reais do Marx 1 (C de quatro blocos, A do nariz, farol do O), fotografadas com a luz do estúdio,
-e lê C·A·O mesmo a 16 px. As três personas da página de atendimento têm o mesmo rosto e se distinguem
-pela cor do farol e pela pálpebra.
+e lê C·A·O mesmo a 16 px. As variações do bot — para o estúdio, o MIV e a página de atendimento — têm
+o mesmo rosto e o farol âmbar; mudam só a expressão (atento, examinando, firme). Roupa e corpo ficam
+para customização futura.
 
 ## Páginas
 - prancha.html

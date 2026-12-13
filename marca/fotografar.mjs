@@ -9,9 +9,10 @@ export const FOTOS = {
   // Para 48, 32 e 16 px: A maior e câmera mais perto, para as três letras se lerem.
   'icone-pequeno': ['expr=neutro&t=0&piscar=0&fundo=transparente&enquadrar=icone&lente=ambar&giro=0.08,0.2,0&nariz=1.8&margem=0.99', 1024],
   avatar: ['expr=neutro&t=0&piscar=0&giro=0.02,0.05,0&margem=0.93', 1024],
-  'persona-escreve': ['expr=atento&t=0&piscar=0&lente=ambar&giro=-0.02,0.06,0.035&margem=0.93', 1024],
-  'persona-confere': ['expr=examinando&t=0&piscar=0&lente=ciano&giro=0.03,-0.06,-0.03&margem=0.93', 1024],
-  'persona-registra': ['expr=firme&t=0&piscar=0&lente=vermelha&giro=0.04,0,0&margem=0.93', 1024],
+  // Variações do bot: o mesmo rosto e o farol âmbar; muda só a expressão.
+  'expressao-atento': ['expr=atento&t=0&piscar=0&lente=ambar&giro=-0.02,0.06,0.035&margem=0.93', 1024],
+  'expressao-examinando': ['expr=examinando&t=0&piscar=0&lente=ambar&giro=0.03,-0.06,-0.03&margem=0.93', 1024],
+  'expressao-firme': ['expr=firme&t=0&piscar=0&lente=ambar&giro=0.04,0,0&margem=0.93', 1024],
 };
 const pasta = resolve(import.meta.dirname, '../.shots/marca');
 mkdirSync(pasta, { recursive: true });

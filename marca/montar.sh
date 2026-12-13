@@ -29,8 +29,8 @@ magick "$M/favicon-16.png" "$M/favicon-32.png" "$M/favicon-48.png" "$M/favicon.i
 # Apple: 180 opaco (o iOS arredonda sozinho; canto transparente vira preto), margem de ~20 px.
 ladrilho "$F/icone-pequeno.png" 0.8 0 1 "$T/apple.png"
 reduzir "$T/apple.png" 180 "$M/apple-touch-icon.png"
-# Avatar e personas: o rosto inteiro no fundo do estúdio.
+# Avatar e variações de expressão: o rosto inteiro no fundo do estúdio, farol âmbar.
 reduzir "$F/avatar.png" 512 "$M/cao-avatar-512.png"
-for p in escreve confere registra; do reduzir "$F/persona-$p.png" 512 "$M/persona-$p.png"; done
+for e in atento examinando firme; do reduzir "$F/expressao-$e.png" 512 "$M/expressao-$e.png"; done
 rm -rf "$T"
 ls -la "$M"

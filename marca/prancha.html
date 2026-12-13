@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Marca do CAO: ícone, avatar e personas</title>
+<title>Marca do CAO: ícone, avatar e variações de expressão</title>
 <style>
   @font-face { font-family: Plex; src: url(../public/fontes/plex-sans-400-normal.woff2) format('woff2'); }
   @font-face { font-family: PlexMono; src: url(../public/fontes/plex-mono-400-normal.woff2) format('woff2'); }
@@ -36,10 +36,10 @@
   .peca img { display: block; border-radius: 10px; border: 1px solid var(--linha); }
   .peca figcaption { margin-top: 10px; }
   .peca b { display: block; font-weight: 600; color: var(--texto); }
-  .personas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-  .personas img { width: 100%; height: auto; }
+  .expressoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .expressoes img { width: 100%; height: auto; }
   .ponto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
-  @media (max-width: 760px) { .abas, .personas { grid-template-columns: 1fr; } main { padding: 32px 16px; } }
+  @media (max-width: 760px) { .abas, .expressoes { grid-template-columns: 1fr; } main { padding: 32px 16px; } }
 </style>
 </head>
 <body>
@@ -86,11 +86,11 @@
   </section>
 
   <section>
-    <h2>Personas da página de atendimento</h2>
-    <div class="personas">
-      <figure class="peca"><img src="../public/marca/persona-escreve.png" width="512" height="512" alt="CAO com o farol âmbar, olhar atento"><figcaption class="rotulo"><b><span class="ponto" style="background:#ffa51f"></span>Escreve o rascunho</b>farol âmbar, olhar atento</figcaption></figure>
-      <figure class="peca"><img src="../public/marca/persona-confere.png" width="512" height="512" alt="CAO com o farol ciano e a pálpebra semicerrada"><figcaption class="rotulo"><b><span class="ponto" style="background:#00d0ff"></span>Confere</b>farol ciano, pálpebra semicerrada</figcaption></figure>
-      <figure class="peca"><img src="../public/marca/persona-registra.png" width="512" height="512" alt="CAO com o farol vermelho e o olhar firme"><figcaption class="rotulo"><b><span class="ponto" style="background:#ff2a2a"></span>Registra</b>farol vermelho, olhar firme</figcaption></figure>
+    <h2>Variações do bot: estúdio, MIV e página de atendimento</h2>
+    <div class="expressoes">
+      <figure class="peca"><img src="../public/marca/expressao-atento.png" width="512" height="512" alt="O CAO com o farol âmbar e o olhar atento"><figcaption class="rotulo"><b>Atento</b>farol âmbar, olhos em C abertos</figcaption></figure>
+      <figure class="peca"><img src="../public/marca/expressao-examinando.png" width="512" height="512" alt="O CAO com o farol âmbar e a pálpebra semicerrada"><figcaption class="rotulo"><b>Examinando</b>farol âmbar, pálpebra semicerrada</figcaption></figure>
+      <figure class="peca"><img src="../public/marca/expressao-firme.png" width="512" height="512" alt="O CAO com o farol âmbar e o olhar firme"><figcaption class="rotulo"><b>Firme</b>farol âmbar, pálpebra de cima baixa</figcaption></figure>
     </div>
   </section>
 </main>
