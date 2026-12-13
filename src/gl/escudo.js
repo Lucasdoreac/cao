@@ -1,5 +1,5 @@
 import {
-  CylinderGeometry, DynamicDrawUsage, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh,
+  CatmullRomCurve3, Color, TubeGeometry, CylinderGeometry, DynamicDrawUsage, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh,
   MeshBasicMaterial, MeshStandardMaterial, Quaternion, Shape, Vector2, Vector3,
 } from 'three';
 import { POCOS_DO_CHAPEU } from './molde.js';
@@ -51,7 +51,7 @@ function rumoDe(peca) {
   return { dir: fora(0, 2.6), alcance: .3, z: .9, giro: .6, atraso: .4 + .03 * Math.abs(n - 3.5) };
 }
 
-export function criarEscudo(cao, { bancada = false, molde }) {
+export function criarEscudo(cao, { bancada = false, molde, anelInteiro = false }) {
   const { X, Y, fundoZ, topo, pocos } = molde;
   const raiz = new Group();
   raiz.name = 'mecanismo-do-chapeu';
@@ -126,6 +126,25 @@ export function criarEscudo(cao, { bancada = false, molde }) {
   });
 
   const ameacas = criarAmeacas(cao, { bancada });
+
+  // Barreira íntegra: as 13 barras da moldura sobem juntas, como um anel só, presas por uma
+  // costura de luz na borda de dentro.
+  const CENTRO_ANEL = new Vector2(0, 2.35);
+  let costura = null;
+  if (anelInteiro) {
+    const pontos = placas.filter(({ peca }) => peca.nome.startsWith('moldura-'))
+      .sort((x, y) => Number(x.peca.nome.split('-')[1]) - Number(y.peca.nome.split('-')[1]))
+      .map(({ peca }) => {
+        const d = new Vector2(peca.casa.x, peca.casa.y).sub(CENTRO_ANEL);
+        const dentro = d.setLength(Math.max(0, d.length() - .2)).add(CENTRO_ANEL);
+        return new Vector3(dentro.x, dentro.y, peca.casa.z - .02);
+      });
+    costura = new Mesh(new TubeGeometry(new CatmullRomCurve3(pontos), 220, .026, 8),
+      new MeshBasicMaterial({ color: new Color(3.2, .12, .05), toneMapped: false }));
+    costura.name = 'costura-do-anel';
+    costura.visible = false;
+    cao.raiz.add(costura);
+  }
   const pivo = new Vector3(), normal = new Vector3(0, 0, 1), eixo = new Vector3(), deslocamento = new Vector3();
   const pecas = cao.pecas.filter((p) => parteDoChapeu.test(p.nome));
 
@@ -153,8 +172,17 @@ export function criarEscudo(cao, { bancada = false, molde }) {
         m.rotateZ(angulo);
       }
     }
+    const anel = rampa(abertura / .34);
     for (const { peca, rumo } of placas) {
       const m = peca.mesh;
+      if (anelInteiro && peca.nome.startsWith('moldura-')) {
+        // O anel sobe inteiro e se abre um pouco em volta do centro da copa.
+        const k = .07 * anel;
+        m.position.x += (peca.casa.x - CENTRO_ANEL.x) * k;
+        m.position.y += (peca.casa.y - CENTRO_ANEL.y) * k;
+        m.position.z += .55 * anel + .02 * Math.sin(tempo * 1.2) * anel;
+        continue;
+      }
       const curso = rampa((abertura - rumo.atraso) / (.94 - rumo.atraso));
       const respira = .035 * Math.sin(tempo * 1.4 - peca.semente * 9) * curso;
       const z = rumo.z * (bancada ? 1.35 : 1);
@@ -164,7 +192,16 @@ export function criarEscudo(cao, { bancada = false, molde }) {
       eixo.set(rumo.dir.y, -rumo.dir.x, 0);
       m.quaternion.setFromAxisAngle(eixo, rumo.giro * curso);
     }
-    ameacas(tempo, abertura, fase);
+    const impacto = ameacas(tempo, abertura, fase);
+    if (costura) {
+      costura.visible = anel > .02;
+      const k = 1 + .07 * anel;
+      costura.scale.set(k, k, 1);
+      costura.position.set(CENTRO_ANEL.x * (1 - k), CENTRO_ANEL.y * (1 - k), .55 * anel + .02 * Math.sin(tempo * 1.2) * anel);
+      // A costura pisca quando uma carga é barrada no campo.
+      const pulso = .7 + .3 * Math.sin(tempo * 2.4) + 1.2 * (impacto?.forca || 0);
+      costura.material.color.setRGB(3.2 * pulso * anel, .12 * pulso, .05);
+    }
     if (!raiz.visible) return;
 
     pistoes.forEach((p, i) => {

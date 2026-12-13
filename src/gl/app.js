@@ -229,7 +229,7 @@ function cenaAbertura(geos, foto, dados, bancada) {
   cao.raiz.add(molde.raiz);
   cena.add(cao.raiz);
   const lente = cao.pecas.find((p) => p.nome === dados.lens);
-  const chapeu = criarEscudo(cao, { molde: prepararMolde(dados, LADO_MOLDE) });
+  const chapeu = criarEscudo(cao, { molde: prepararMolde(dados, LADO_MOLDE), anelInteiro: true });
   const atualizarFibras = criarFibras(cao, prepararMolde(dados, LADO_MOLDE));
   const luzLente = new PointLight(new Color('#ffa51f'), 6, 9, 1.6);
   cena.add(luzLente);
