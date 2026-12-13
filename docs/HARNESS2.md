@@ -1,4 +1,4 @@
-# Onde o hako-3d encaixa no Harness²
+# Onde o cao encaixa no Harness²
 
 Ainda não encaixa. É uma página estática, sem IA e sem passo arriscado: não responde com IA
 (regra 5 não se aplica) e não apaga, paga nem manda mensagem (regra 6 não se aplica).

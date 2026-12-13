@@ -2,10 +2,10 @@ import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 
 // Base relativa: o mesmo dist/ funciona em lucasdoreac.github.io/<repo>/ e na raiz.
-// Exceção: o GitHub Pages serve o 404.html em qualquer profundidade (/hako-3d/a/b/c), onde
+// Exceção: o GitHub Pages serve o 404.html em qualquer profundidade (/cao/a/b/c), onde
 // caminho relativo quebra. Por isso o 404 recebe um <base> com o caminho do site.
-// O workflow passa PAGES_BASE (saída base_path do configure-pages); sem ele, vale /hako-3d/.
-const baseDoSite = `${(process.env.PAGES_BASE ?? '/hako-3d').replace(/\/$/, '')}/`;
+// O workflow passa PAGES_BASE (saída base_path do configure-pages); sem ele, vale /cao/.
+const baseDoSite = `${(process.env.PAGES_BASE ?? '/cao').replace(/\/$/, '')}/`;
 
 export default defineConfig({
   base: './',

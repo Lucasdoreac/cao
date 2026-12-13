@@ -9,7 +9,7 @@ publicado fora desta cópia. Cada item diz o que está lá hoje, o que mudar e p
 | Situação hoje | Proposta |
 |---|---|
 | Nenhum dos quatro tem tópicos no GitHub. | Pôr tópicos (lista em cada seção). É o que a busca do GitHub usa para agrupar repositórios. |
-| As páginas dos três projetos não têm JSON-LD. | Um bloco `SoftwareSourceCode` por página, igual ao que o `hako-3d` já traz no `index.html` (nome, descrição, repositório, Python 3.11, licença MIT, autor). |
+| As páginas dos três projetos não têm JSON-LD. | Um bloco `SoftwareSourceCode` por página, igual ao que o `cao` já traz no `index.html` (nome, descrição, repositório, Python 3.11, licença MIT, autor). |
 | As três páginas usam a mesma imagem de compartilhamento (`og/home.png`, do site principal). | Uma imagem 1200 × 630 por projeto, com o nome e o número medido dele. Quem recebe o link vê de que projeto se trata. |
 | As três páginas não têm `og:url`, `og:type`, `og:locale`, `og:image:alt`, `twitter:image` nem `twitter:image:alt`. | Acrescentar. Sem `og:url`, um link com parâmetro vira outro endereço no compartilhamento; sem `alt`, quem usa leitor de tela não sabe o que a imagem mostra. |
 | Cada projeto tem duas páginas: `/trabalho/<nome>/` (no site principal, com canonical próprio) e `/<nome>/` (página do repositório). Só a primeira está no `sitemap.xml`. | Decidir o papel de cada uma e ligar uma à outra no topo. Sugestão: `/<nome>/` como ficha técnica (rodar, regras, limites) e `/trabalho/<nome>/` como estudo de caso; as duas no sitemap. |
@@ -26,7 +26,7 @@ regras, números e limites.
 - **README:**
   - Logo depois da primeira frase, dizer para quem é: "Para quem publica código, configurações de
     agentes ou servidores MCP e quer conferir a pasta antes de enviar."
-  - O CI do `hako-3d` já usa
+  - O CI do `cao` já usa
     `uvx --from git+https://github.com/Lucasdoreac/escudo-mcp escudo-mcp auditar .`.
     Pôr esse jeito de rodar em "Rodar", antes do `PYTHONPATH=src`: é o caminho de quem não clona
     o repositório.
@@ -106,18 +106,18 @@ Propostas:
   avisa no topo que o site publicado está na `gh-pages`. Precisa da decisão do Hako, porque muda
   o que o GitHub mostra como página inicial do repositório.
 - **Busca:** acrescentar ao `robots.txt` da raiz a linha
-  `Sitemap: https://lucasdoreac.github.io/hako-3d/sitemap.xml` quando o `hako-3d` for publicado
+  `Sitemap: https://lucasdoreac.github.io/cao/sitemap.xml` quando o `cao` for publicado
   (os buscadores ignoram o `robots.txt` de subpasta) e pôr no `sitemap.xml` as três páginas
   `/<nome>/` dos projetos, que hoje não estão em nenhum sitemap.
 - **JSON-LD:** acrescentar `jobTitle` só se o Hako escolher um título que ele assine; e ligar a
-  pessoa aos três projetos com `SoftwareSourceCode`, como no `hako-3d`.
+  pessoa aos três projetos com `SoftwareSourceCode`, como no `cao`.
 
-## Fica para o hako-3d
+## Fica para o cao
 
 - A imagem `public/og.jpg` mostra o parágrafo antigo da primeira tela ("Construo sistemas de IA
   que param, conferem e pedem licença antes de agir."). O título continua o mesmo. Refazer a
   captura quando o texto for aprovado (precisa do Chrome; não foi feito agora para não disputar
   memória com a medição).
-- O canonical do `hako-3d` aponta para ele mesmo, e o conteúdo repete boa parte da página
+- O canonical do `cao` aponta para ele mesmo, e o conteúdo repete boa parte da página
   inicial de `lucasdoreac.github.io`. Se ele virar o site principal, o canonical e o sitemap
   mudam junto.

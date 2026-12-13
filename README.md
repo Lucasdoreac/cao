@@ -1,12 +1,12 @@
-# hako-3d
+# CAO
 
-Site pessoal de Lucas Dórea Cardoso, o Hako, em 3D. Mostra os três projetos públicos dele
+Site pessoal de Lucas Dórea Cardoso, o Hako, apresentado pelo CAO. Mostra os três projetos públicos dele
 ([escudo-mcp](https://github.com/Lucasdoreac/escudo-mcp),
 [crivo-ia](https://github.com/Lucasdoreac/crivo-ia) e
 [trilha-controle](https://github.com/Lucasdoreac/trilha-controle)), com o número medido de cada
 um, e leva ao contato por WhatsApp ou GitHub.
 
-**No ar:** <https://lucasdoreac.github.io/hako-3d/>
+**No ar:** <https://lucasdoreac.github.io/cao/>
 
 <p align="center">
   <img src="docs/imagens/rosto.jpg" width="32%" alt="Primeira cena: o CAO fechado, com o chapéu e o rosto em chapas de cobre">
@@ -36,9 +36,9 @@ entre elas simula a solda de chapas.
 
 Todo o texto e todos os links estão no HTML. Sem WebGL 2, com "reduzir movimento" ligado ou
 com economia de dados, a página abre com uma imagem fixa e explica o motivo. O botão
-**Ativar 3D** libera a animação e o navegador lembra a escolha nas próximas visitas
-(`localStorage`). Para abrir direto em 3D, use `?3d` no endereço:
-<https://lucasdoreac.github.io/hako-3d/?3d>. O vídeo é baixado apenas quando o visitante
+**Ativar animação** libera a animação e o navegador lembra a escolha nas próximas visitas
+(`localStorage`). Para abrir direto com a animação, use `?animar` no endereço:
+<https://lucasdoreac.github.io/cao/?animar>. O vídeo é baixado apenas quando o visitante
 escolhe assisti-lo.
 
 ## Prévia local
@@ -94,15 +94,15 @@ A política lista o WhatsApp de contato como publicado de propósito.
 O site é publicado pelo GitHub Actions (*Settings → Pages → GitHub Actions*). Cada envio
 para `main` que muda o site (`index.html`, `404.html`, `src/`, `public/`, `vite.config.js` ou
 `package*.json`) roda `.github/workflows/pages.yml`: gera o `dist/`, roda a prova e publica.
-O site principal, <https://lucasdoreac.github.io/>, leva até aqui pelo item **Versão 3D** do menu.
+O site principal, <https://lucasdoreac.github.io/>, leva até aqui pelo item **CAO** do menu.
 
 Por que a base é relativa: o `vite.config.js` usa `base: './'`, então o mesmo `dist/` funciona em
-`/hako-3d/` ou na raiz de um domínio. O 404 é a exceção: o GitHub Pages o serve em qualquer
-profundidade (`/hako-3d/a/b`), onde caminho relativo quebra. Por isso ele recebe um
+`/cao/` ou na raiz de um domínio. O 404 é a exceção: o GitHub Pages o serve em qualquer
+profundidade (`/cao/a/b`), onde caminho relativo quebra. Por isso ele recebe um
 `<base href>` com o caminho do site, que o workflow passa em `PAGES_BASE`. Sem a variável, vale
-`/hako-3d/`.
+`/cao/`.
 
-Busca: o `public/robots.txt` vai para `/hako-3d/robots.txt`, e os buscadores só leem o
+Busca: o `public/robots.txt` vai para `/cao/robots.txt`, e os buscadores só leem o
 `robots.txt` da raiz do domínio. Para o `sitemap.xml` desta página ser achado, o `robots.txt` de
 `lucasdoreac.github.io` precisa citá-lo (proposta em `docs/PROPOSTAS-TEXTO.md`).
 
