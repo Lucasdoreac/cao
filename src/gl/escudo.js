@@ -94,15 +94,17 @@ export function criarEscudo(cao, { bancada = false, molde, comAmeacas = true }) 
   const aco = new MeshStandardMaterial({ color: '#34373a', metalness: .82, roughness: .34 });
   // Haste de grafite com um filete aceso, a mesma linguagem das fibras da face.
   const cromo = new MeshStandardMaterial({ color: '#5d5f61', metalness: .85, roughness: .24, emissive: '#ff1810', emissiveIntensity: .35 });
-  const cobre = new MeshStandardMaterial({ color: '#bc794b', metalness: .65, roughness: .36, emissive: '#ff2a14', emissiveIntensity: .0 });
+  // Colar e pino em bronze escuro: em cobre claro, vistos de frente entre as placas, viravam
+  // quadradinhos soltos sobre a aba.
+  const cobre = new MeshStandardMaterial({ color: '#3b2d26', metalness: .8, roughness: .4, emissive: '#ff2a14', emissiveIntensity: .0 });
   const camisa = new InstancedMesh(new CylinderGeometry(.052, .058, 1, 14), aco, n);
   const haste = new InstancedMesh(new CylinderGeometry(.03, .03, 1, 10), cromo, n);
-  const colar = new InstancedMesh(new CylinderGeometry(.07, .07, .045, 16), cobre, n + chifres.length);
-  const pino = new InstancedMesh(new CylinderGeometry(.04, .04, .13, 12), cobre, n + chifres.length);
+  const colar = new InstancedMesh(new CylinderGeometry(.05, .05, .04, 16), cobre, n + chifres.length);
+  const pino = new InstancedMesh(new CylinderGeometry(.03, .03, .1, 12), cobre, n + chifres.length);
   for (const m of [haste, colar, pino]) m.instanceMatrix.setUsage(DynamicDrawUsage);
   for (const m of [camisa, haste, colar, pino]) { m.frustumCulled = false; raiz.add(m); }
   const Y_ = new Vector3(0, 1, 0), Z_ = new Vector3(0, 0, 1), X_ = new Vector3(1, 0, 0);
-  const deitado = new Quaternion().setFromUnitVectors(Y_, X_), giroPino = new Quaternion();
+  // (o pino das placas fica escondido; só os chifres mostram o eixo)
   const mat = new Matrix4(), q = new Quaternion(), v = new Vector3(), s = new Vector3(), a = new Vector3(), b = new Vector3();
   const cilindro = (malha, i, de, ate, largura = 1) => {
     v.subVectors(ate, de);
@@ -164,9 +166,9 @@ export function criarEscudo(cao, { bancada = false, molde, comAmeacas = true }) 
       b.set(p.chao.x, p.chao.y, alturaCamisa);
       cilindro(haste, i, b, a);
       colar.setMatrixAt(i, mat.compose(b, q.setFromUnitVectors(Y_, Z_), s.set(1, 1, 1)));
-      // O pino atravessa a placa ao longo dela e acompanha o giro da escotilha.
-      giroPino.setFromAxisAngle(Z_, Math.atan2(p.apoio.y, p.apoio.x) || 0).premultiply(m.quaternion).multiply(deitado);
-      pino.setMatrixAt(i, mat.compose(a, giroPino, s.set(1, 1, 1)));
+      // Sem pino à mostra nas placas: visto de frente, ele aparecia como quadradinho solto
+      // entre a faixa e a aba. A haste encosta direto no verso da placa.
+      pino.setMatrixAt(i, mat.compose(a, q.identity(), s.set(0, 0, 0)));
     });
     // Eixo das dobradiças dos chifres, do fundo do poço até a peça.
     chifres.forEach(({ peca, lado }, k) => {

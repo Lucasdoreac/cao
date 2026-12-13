@@ -289,12 +289,15 @@ function lateralChapeu() {
         float camada = clamp(-vMetalLocal.z / .06, 0., 1.);
         float canal = 1. - smoothstep(.025, .055, abs(camada - .50));
         float junta = 1. - smoothstep(.025, .055, abs(camada - .20));
-        float escovado = .94 + .06 * sin(vMetalLocal.z * 2100.);
+        // Escovado suave: frequência alta serrilhava a borda vista de lado.
+        float escovado = .97 + .03 * sin(vMetalLocal.z * 260.);
         vec3 cobre = mix(vec3(.34, .16, .08), vec3(.72, .40, .20), smoothstep(.55, .9, camada));
         cobre = mix(cobre, vec3(.065, .048, .04), max(canal * .85, junta * .6));
         diffuseColor.rgb = cobre * escovado;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        float reflexo = exp(-pow((vMetalLocal.z + .031) * 95., 2.));
+        // x*x, não pow: pow de base negativa dá NaN no Metal (pontos pretos e bloom sujo).
+        float dz = (vMetalLocal.z + .031) * 95.;
+        float reflexo = exp(-dz * dz);
         totalEmissiveRadiance *= .25 + .75 * reflexo;`);
   };
   material.customProgramCacheKey = () => 'cao-lateral-chapeu';
