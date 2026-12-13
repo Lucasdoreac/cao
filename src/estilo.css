@@ -144,3 +144,8 @@ h3 { font-size: clamp(3.4rem, 9vw, 8.6rem); line-height: .86; font-weight: 700; 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation: none !important; }
 }
+
+@media (min-width: 760px) {
+  .tela-pecas h2 { max-width: 42vw; }
+  .com-gl .projeto { background: linear-gradient(90deg, rgba(11,13,12,.8), rgba(11,13,12,.6) 35%, transparent 58%); }
+}

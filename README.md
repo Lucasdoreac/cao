@@ -16,6 +16,13 @@ economia de dados, o 3D nem é baixado e a página continua inteira, com uma ima
 
 Endereço previsto: <https://lucasdoreac.github.io/hako-3d/> (ainda não publicado).
 
+## Prévia local
+
+Com as dependências instaladas, rode `npm run marx`. A prévia abre em
+<http://localhost:4410/> e preserva a versão da porta 4400. Role até os três
+projetos para acompanhar as mudanças de ângulo. Os sinais de imagem e voz são
+ilustrações animadas. A página não usa câmera nem microfone.
+
 ## Rodar no computador
 
 Precisa do Node.js 24 (o mesmo do CI).

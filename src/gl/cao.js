@@ -32,12 +32,12 @@ const GRUPOS = [
   { nome: 'foice', de: /^foice-/, t: [0.14, 1.4, 1.85], g: [-0.15, 0, 0], p: -0.07, a: 0, luz: true },
   { nome: 'chifres', de: /^chifre-/, t: [0, 1.9, 0.9], g: [0, 0, 0], a: 0.02 },
   { nome: 'chapeu', de: /^(aba|faixa-|moldura-|beira-)/, t: [0, 1.05, 1.3], g: [-0.22, 0, 0], a: 0.05, espalha: 0.12 },
-  { nome: 'olho-C', de: /^C-/, t: [-2.7, 0.5, 1.7], g: [0.1, -0.55, 0.15], a: 0.12, luz: true },
-  { nome: 'olho-O', de: /^O-/, t: [2.7, 0.4, 1.9], g: [0.1, 0.55, -0.15], a: 0.14 },
-  { nome: 'nariz', de: /^nariz$/, t: [-0.5, 1.1, 1.2], g: [0.3, 0, 0], a: 0.2, luz: true },
+  { nome: 'olho-C', de: /^C-/, t: [-3.15, 0.5, 1.7], g: [0.1, -0.55, 0.15], a: 0.12, luz: true },
+  { nome: 'olho-O', de: /^O-/, t: [3.12, 0.4, 1.9], g: [0.1, 0.55, -0.15], a: 0.14 },
+  { nome: 'nariz', de: /^nariz$/, t: [-0.32, 1.87, 1.26], g: [0.3, 0, 0], a: 0.2, luz: true },
   { nome: 'boca', de: /^(dente|ponte)-/, t: [0, -2.8, 1.9], g: [0.55, 0, 0], a: 0.24, luz: true },
-  { nome: 'lado-E', de: /^E-/, t: [-2.4, -0.9, 1.3], g: [0, -0.6, 0.1], a: 0.28 },
-  { nome: 'lado-D', de: /^D-/, t: [2.4, -0.9, 1.3], g: [0, 0.6, -0.1], a: 0.3 },
+  { nome: 'lado-E', de: /^E-/, t: [-2.66, -1.12, 1.3], g: [0, -0.6, 0.1], a: 0.28 },
+  { nome: 'lado-D', de: /^D-/, t: [2.66, -1.12, 1.3], g: [0, 0.6, -0.1], a: 0.3 },
 ];
 
 
@@ -163,6 +163,19 @@ function mapaDeDonos(dados, ids) {
 // O C e o A compartilham a luz interna e a pulsação da borda.
 export const CAPAS = /^(?:C-inserto-\d+|nariz)$/;
 
+// Avesso das chapas. Faixas de cobre sobre isolante escovado, em escala da prancha.
+const avesso = `
+  vec2 mm = vMapUv * 1024.;
+  float largura = fwidth(mm.x);
+  if (vVerso < -.85) {
+    float linha = abs(mod(mm.x, 24.) - 12.);
+    float trilha = (1. - smoothstep(.42, .7 + largura, abs(linha - 2.))) *
+                   (1. - smoothstep(1., 4., largura));
+    float graoMetal = .93 + .07 * sin(mm.y * 2.3);
+    diffuseColor.rgb = mix(vec3(.05, .042, .036), vec3(.077, .048, .031), trilha) * graoMetal;
+    totalEmissiveRadiance = vec3(.034, .004, .002) * (.4 + trilha);
+  }`;
+
 /**
  * Cada bloco tem a origem no próprio centro. A luz acompanha o bloco e alcança também as
  * pontas, onde o mapa de donos pode indicar a peça vizinha. As estrias têm o passo da lente.
@@ -170,9 +183,9 @@ export const CAPAS = /^(?:C-inserto-\d+|nariz)$/;
 function iluminarBloco(material, px) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uPx = { value: px };
-    shader.vertexShader = 'uniform float uPx; varying vec2 vBloco;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBloco = position.xy / uPx;');
-    shader.fragmentShader = 'varying vec2 vBloco;\n' + shader.fragmentShader
+    shader.vertexShader = 'uniform float uPx; varying vec2 vBloco; varying float vVerso;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vVerso = normal.z; vBloco = position.xy / uPx;');
+    shader.fragmentShader = 'varying vec2 vBloco; varying float vVerso;\n' + shader.fragmentShader
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float centro = 1. - smoothstep(0., 48., length(vBloco));
         float liso = smoothstep(.025, .24, dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)));
@@ -188,7 +201,7 @@ function iluminarBloco(material, px) {
         float nariz = min(distance(p, vec2(496., 768.)), distance(p, vec2(531., 768.)));
         float vidro = min(smoothstep(5., 8., d), smoothstep(3., 5., nariz));
         totalEmissiveRadiance *= mix(.09, 1., vidro);
-        diffuseColor.rgb *= mix(1., .32, vidro);`);
+        diffuseColor.rgb *= mix(1., .32, vidro); ${avesso}`);
   };
   material.customProgramCacheKey = () => 'cao-bloco';
   return material;
@@ -231,7 +244,7 @@ function soDono(material, donos) {
           }
           diffuseColor.rgb = cor * diffuse;
         }`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= foto ? 1. - pesoChapa : 0.;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= foto ? 1. - pesoChapa : 0.; float vVerso = vDonoUv.z;' + avesso);
   };
   material.customProgramCacheKey = () => 'cao-so-dono';
   return material;

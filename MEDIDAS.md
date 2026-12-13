@@ -192,6 +192,22 @@ e [depois](medidas/brutas/2026-12-12-marx1-bitmap.json). Para reproduzir a segun
 com a prévia em execução, use
 `DIST=.shots/integrada RODADAS=0,1 node scripts/medir.mjs http://localhost:4410/`.
 
+## Chapéu e sinais dos projetos em 13/12
+
+Uma ida e volta no Chrome do Mac pela porta 4410, com as seis telas. O teste de
+390 px usa emulação. A entrada inclui o tráfego com cabeçalhos registrado pelo navegador.
+
+| Largura | Entrada | 3D pronto | Média rolando | Percentil 95 | Pior quadro |
+|---|---:|---:|---:|---:|---:|
+| 1280 px | 416.413 B | 1.141 ms | 58,9 FPS | 17,6 ms | 116,5 ms |
+| 390 px | 371.277 B | 968 ms | 59,8 FPS | 17,5 ms | 50,1 ms |
+
+A rolagem contínua chegou a 2048 px nas duas larguras. Houve um pico acima
+de 100 ms no computador. Não há evidência suficiente para atribuir uma causa
+única. As capturas e a [medição](medidas/brutas/2026-12-13-escudo.json) não
+registraram erros. O teste das malhas verifica o movimento dos chifres para
+dentro, o retorno das peças à posição inicial e os três sinais animados.
+
 ## O que não foi medido
 
 - Celular de verdade: a rodada de 390 px é o Chrome do Mac imitando um celular, com a GPU do M1.

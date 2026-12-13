@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Raycaster, Texture, Vector3 } from 'three';
 import { abrir, criarCao, geometrias, materiais, CAPAS } from '../src/gl/cao.js';
+import { criarEscudo, parteDoChapeu } from '../src/gl/escudo.js';
+import { criarVoz } from '../src/gl/voz.js';
+import { criarLeitura, criarVisao } from '../src/gl/visao.js';
+import { criarFibras } from '../src/gl/fibras.js';
 
 const dados = JSON.parse(readFileSync('public/arte/cao.json'));
 const vazio = () => {};
@@ -36,9 +40,25 @@ for (const [x,y] of [[402,607],[444,620],[357,623],[339,671],[356,719],[401,734]
   assert(atinge(blocos, x, y), 'Furo no rebite em ' + [x, y]);
   assert(!atinge([placa], x, y), 'A placa cobre o circuito em ' + [x, y]);
 }
+const atualizarFibras = criarFibras(cao, {
+  X: x => (x - dados.origin[0]) * dados.px, Y: y => (dados.origin[1] - y) * dados.px,
+  fundoZ: -.45, topo: -.17,
+});
+const escudo = criarEscudo(cao);
+const fibras = cao.raiz.getObjectByName('fibras-opticas');
 for (let i = 0; i <= 100; i++) {
   abrir(cao, i / 100, i / 30, 1);
+  escudo(i / 30, i / 100);
   cao.raiz.updateMatrixWorld(true);
+  atualizarFibras(i / 30);
+  if (!i) assert(!fibras.visible);
+  if (i === 100) assert(fibras.visible);
+  for (const m of fibras.children) {
+    if (m.isInstancedMesh) {
+      if (i === 100) assert.equal(m.count, 16);
+      assert(m.instanceMatrix.array.every(Number.isFinite));
+    } else assert(m.geometry.attributes.position.array.every(Number.isFinite));
+  }
   assert.equal(disco.visible, false);
   for (const bloco of blocos) {
     assert(bloco.visible && bloco.matrixWorld.elements.every(Number.isFinite));
@@ -46,4 +66,46 @@ for (let i = 0; i <= 100; i++) {
     assert.equal(bloco.material[1], mats.capaBorda);
   }
 }
-console.log('ok: 64 peças, C e A luminosos, sete rebites do C e chapa sem disco em 101 posições');
+const chapeu = cao.pecas.filter(p => parteDoChapeu.test(p.nome));
+const pontas = () => chapeu.filter(p => p.nome.startsWith('chifre-')).map(p => {
+  const v = p.mesh.geometry.attributes.position;
+  let topo = 0;
+  for (let i = 1; i < v.count; i++) if (v.getY(i) > v.getY(topo)) topo = i;
+  p.mesh.updateMatrix();
+  return Math.abs(new Vector3().fromBufferAttribute(v, topo).applyMatrix4(p.mesh.matrix).x);
+});
+const abertas = pontas();
+const posicoes = chapeu.map(p => p.mesh.position.clone());
+escudo(1.95, 1);
+assert(pontas().every((x,i) => x < abertas[i] - .7), "Os chifres devem fechar para dentro");
+for (const [i, p] of chapeu.entries()) {
+  const articulada = p.nome.startsWith('chifre-');
+  assert.equal(posicoes[i].distanceTo(p.mesh.position) > .1, articulada, p.nome);
+}
+abrir(cao, 0, 4, 1);
+escudo(4, 0);
+assert(!cao.raiz.getObjectByName('blindagem').visible);
+assert(chapeu.every(p => p.mesh.position.distanceTo(p.casa) < 1e-6));
+atualizarFibras(4);
+assert(!fibras.visible);
+console.log('ok: 8 cabos, 64 peças, C e A luminosos, sete rebites do C e chapa sem disco em 101 posições');
+
+for (const [criar, nome] of [
+  [criarLeitura, 'leitura-documento'], [criarVisao, 'varredura-optica'], [criarVoz, 'voz-da-trilha'],
+]) {
+  const animar = criar(cao);
+  const sinal = cao.raiz.getObjectByName(nome);
+  animar(0, 0);
+  assert(!sinal.visible);
+  animar(1, 1);
+  assert(sinal.visible);
+  const estado = () => sinal.isInstancedMesh ? Array.from(sinal.instanceMatrix.array)
+    : Object.values(sinal.material.uniforms).map(u => u.value);
+  const antes = estado();
+  animar(1.25, 1);
+  assert(estado().every(Number.isFinite));
+  assert.notDeepEqual(estado(), antes);
+  animar(2, 0);
+  assert(!sinal.visible);
+}
+console.log('ok: leitura, varredura e voz aparecem, variam no tempo e se apagam');

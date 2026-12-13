@@ -13,6 +13,10 @@ import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect,
 import Lenis from 'lenis';
 import Snap from 'lenis/snap';
 import { criarFoto } from './foto.js';
+import { criarEscudo, parteDoChapeu } from './escudo.js';
+import { criarVoz } from './voz.js';
+import { criarVisao, criarLeitura } from './visao.js';
+import { criarFibras } from './fibras.js';
 import { geometrias, criarCao, abrir, suave, PECAS_DO_PROJETO, FIXAS, CAPAS } from './cao.js';
 import { criarTransicao } from './transicao.js';
 import { criarMolde, prepararMolde } from './molde.js';
@@ -54,8 +58,23 @@ export async function iniciar() {
   // A primeira cena abre antes; as outras duas são montadas logo depois, sem travar a primeira tela.
   let montadas = false;
   const restantes = () => { if (montadas) return; montadas = true; cenas.push(cenaProjetos(geos, foto, dados, criarMaterialBancada(true, 0.45)), cenaContato(geos, foto, dados, criarMaterialBancada())); redimensionar();
-    // Compila os shaders das cenas novas em paralelo, para a primeira transição não engasgar.
-    for (const c of cenas.slice(1)) compilar(c).catch(() => {});
+    // A bancada troca os materiais e posiciona a câmera na primeira atualização.
+    // Prepare essa combinação antes da compilação e da primeira rolagem.
+    cenas[1].atualizar({ p: 0, entrada: 0, dt: 0, tempo: 0, ponteiro });
+    compilar(cenas[2]).catch(() => {});
+    // No Metal o primeiro desenho ainda pode preparar a sequência de operações
+    // da GPU. Faça um único desenho pequeno enquanto a bancada estiver fora da tela.
+    compilar(cenas[1]).then(() => {
+      if (scrollY || bVivo) return;
+      const teste = new WebGLRenderTarget(8, 8, opcoesAlvo);
+      try {
+        renderer.setRenderTarget(teste);
+        renderer.render(cenas[1].cena, cenas[1].camera);
+      } finally {
+        renderer.setRenderTarget(null);
+        teste.dispose();
+      }
+    }).catch(() => {});
   };
 
   // Composição final
@@ -210,6 +229,8 @@ function cenaAbertura(geos, foto, dados, bancada) {
   cao.raiz.add(molde.raiz);
   cena.add(cao.raiz);
   const lente = cao.pecas.find((p) => p.nome === dados.lens);
+  const chapeu = criarEscudo(cao);
+  const atualizarFibras = criarFibras(cao, prepararMolde(dados, LADO_MOLDE));
   const luzLente = new PointLight(new Color('#ffa51f'), 6, 9, 1.6);
   cena.add(luzLente);
   let gx = 0, gy = 0;
@@ -218,11 +239,14 @@ function cenaAbertura(geos, foto, dados, bancada) {
     redimensionar(w, h) { enquadrar(camera, w, h); },
     atualizar({ p, dt, tempo, ponteiro }) {
       // Reserve espaço para as peças que sobem e descem ao abrir a máscara.
-      cao.raiz.scale.setScalar(innerWidth < 760 ? 0.48 - 0.11 * suave(0.1, 1, p) : 1 - 0.23 * suave(0.1, 1, p));
+      cao.raiz.scale.setScalar(innerWidth < 760 ? 0.48 - 0.04 * suave(0.1, 1, p) : 1 - 0.23 * suave(0.1, 1, p));
       mats.lampada.emissiveIntensity = 1.5 + Math.sin(tempo * 1.7) * 0.35;
+      cao.raiz.position.y = innerWidth < 760 ? -1.6 * suave(.1, 1, p) : 0;
       abrir(cao, p, tempo, 1);
+      chapeu(tempo, suave(.08, .88, p));
+      atualizarFibras(tempo);
       molde.atualizar(p, tempo, cao.pecas);
-      gx = amortecer(gx, ponteiro.x * 0.22 + p * 0.5, 3, dt);
+      gx = amortecer(gx, ponteiro.x * 0.22 + p * 0.23, 3, dt);
       gy = amortecer(gy, ponteiro.y * 0.14 + p * 0.12, 3, dt);
       cao.raiz.rotation.set(gy, gx, 0);
       lente.mesh.getWorldPosition(luzLente.position); luzLente.position.z += 1.2;
@@ -233,7 +257,7 @@ function cenaAbertura(geos, foto, dados, bancada) {
 function cenaProjetos(geos, foto, dados, bancada) {
   const cena = new Scene();
   cena.background = new Color('#0B0D0C');
-  cena.fog = new Fog(new Color('#0B0D0C'), 14, 34);
+  cena.fog = new Fog(new Color('#0B0D0C'), 26, 52);
   const camera = new PerspectiveCamera(34, 1, 1, 60);
   luzesDeOficina(cena);
   const chao = new Mesh(new PlaneGeometry(80, 80), bancada); chao.rotation.x = -Math.PI / 2; chao.position.y = -0.4; chao.renderOrder = -1; cena.add(chao);
@@ -251,28 +275,45 @@ function cenaProjetos(geos, foto, dados, bancada) {
   cena.add(cao.raiz);
   // Peças no próprio encaixe; as do projeto em foco sobem e recuam, destampando o poço.
   for (const p of cao.pecas) p.mesa = new Vector3(p.casa.x, p.casa.y, 0);
+  const blindagem = criarEscudo(cao, true);
+  const voz = criarVoz(cao);
+  const visao = criarVisao(cao);
+  const leitura = criarLeitura(cao);
   let focado = -1;
   const conjuntos = PECAS_DO_PROJETO.map((nomes) => cao.pecas.filter((p) => nomes.includes(p.nome)));
   const centroDe = (lista) => lista.reduce((a, p) => a.add(p.mesa), new Vector3()).divideScalar(lista.length);
-  // A câmera mira entre a peça levantada (sobe 1,25 e recua 0,45) e o poço dela: a parte citada fica no centro.
+  // A câmera mira entre a peça levantada (sobe 1,7 e recua 0,68) e o poço dela: a parte citada fica no centro.
   const alvos = conjuntos.map((c) => { const l = centroDe(c); return new Vector3(l.x, 0.75, -l.y - 0.25); });
+  // O ponto de vista acompanha a leitura, a lente e por fim o sinal de voz.
+  alvos[0].set(0, .94, -3.36);
+  const angulos = [-.17, .64, -.28], alturas = [10.1, 6.2, 4.1], raios = [8.6, 3.6, 5.3];
   const olhar = new Vector3(), pos = new Vector3();
   let px = 0, py = 0;
   return {
     cena, camera,
-    redimensionar(w, h) { enquadrar(camera, w, h); camera.userData.longe = w < 760 ? 1.45 : 1; },
+    redimensionar(w, h) { enquadrar(camera, w, h); camera.userData.longe = w < 760 ? 1.68 : 1; },
     atualizar({ p, entrada, dt, tempo, ponteiro }) {
       const k = p * 2;
       const a = Math.floor(Math.min(k, 1.999)), f = suave(0.15, 0.85, k - a);
       olhar.lerpVectors(alvos[a], alvos[Math.min(a + 1, 2)], f);
       px = amortecer(px, ponteiro.x, 2, dt); py = amortecer(py, ponteiro.y, 2, dt);
-      const longe = camera.userData.longe || 1;
-      pos.set(olhar.x + px * 0.6, 5.2 * longe - py * 0.4 + (1 - entrada) * 3, olhar.z + 6.2 * longe + (1 - entrada) * 4);
+      const escudo = 1 - suave(0, .85, k);
+      const movel = camera.userData.longe > 1;
+      const longe = camera.userData.longe + (movel ? .96 * escudo : .32 * escudo);
+      if (movel) olhar.y += .48 * escudo;
+      const entre = valores => MathUtils.lerp(valores[a], valores[a + 1], f);
+      const angulo = entre(angulos);
+      const raio = entre(raios) * longe + (1 - entrada) * 4;
+      leitura(tempo, 1 - suave(0, .55, k));
+      visao(tempo, 1 - suave(0, .55, Math.abs(k - 1)));
+      voz(tempo, suave(1.45, 2, k));
+      pos.set(olhar.x + Math.sin(angulo) * raio + px * .55,
+        entre(alturas) * longe - py * .4 + (1 - entrada) * 3,
+        olhar.z + Math.cos(angulo) * raio);
       camera.position.copy(pos);
       camera.lookAt(olhar);
       const ativo = Math.round(k);
       if (ativo !== focado) { focado = ativo; molde.focar(PECAS_DO_PROJETO[ativo]); }
-      molde.atualizar(entrada, tempo, cao.pecas);
       conjuntos.forEach((lista, j) => {
         const foco = 1 - suave(0, 0.55, Math.abs(k - j));
         for (const peca of lista) {
@@ -281,16 +322,23 @@ function cenaProjetos(geos, foto, dados, bancada) {
         }
       });
       for (const peca of cao.pecas) {
-        const noAtivo = conjuntos[ativo].includes(peca);
+        const noAtivo = conjuntos[ativo].includes(peca) || (ativo === 0 && parteDoChapeu.test(peca.nome));
+        if (parteDoChapeu.test(peca.nome)) {
+          const material = noAtivo ? acesos : apagados;
+          peca.mesh.material = [material.face, material.borda];
+          continue;
+        }
         if (!noAtivo) peca.mesh.material = [faceDe(apagados, peca), bordaDe(apagados, peca)];
         const foco = noAtivo ? peca.foco : 0;
-        // A peça do projeto sobe no próprio lugar (e recua um pouco), acesa; o poço com o circuito
+        // A peça do projeto sobe e recua, acesa; o poço com o circuito
         // aparece embaixo dela. A chapa do chapéu é fixa: só acende.
         const sobe = FIXAS.includes(peca.nome) ? 0 : foco;
         peca.aberto = sobe;
-        peca.mesh.position.set(peca.mesa.x, peca.mesa.y + sobe * 0.45, peca.casa.z + sobe * 1.25 + Math.sin(tempo * 1.3 + peca.semente * 30) * 0.04 * sobe);
+        peca.mesh.position.set(peca.mesa.x, peca.mesa.y + sobe * 0.68, peca.casa.z + sobe * 1.7 + Math.sin(tempo * 1.3 + peca.semente * 30) * 0.04 * sobe);
         peca.mesh.rotation.set(Math.sin(tempo * 0.7) * 0.08 * sobe, Math.cos(tempo * 0.6) * 0.08 * sobe, 0);
       }
+      blindagem(tempo, 1 - suave(0, .65, k));
+      molde.atualizar(entrada, tempo, cao.pecas);
       acesos.borda.emissiveIntensity = 0.35 + Math.sin(tempo * 2) * 0.1;
       acesos.lampada.emissiveIntensity = 2;
       // Largura da prancha projetada no plano do foco, em alturas da tela.

@@ -9,9 +9,8 @@ import {
 } from 'three';
 import { suave, REMOVIDAS, FIXAS, BLOCOS_C } from './cao.js';
 
-const AMBAR = new Color('#ffa51f');
+const VERMELHO = new Color('#ff2030');
 const MAX_PECAS = 72; // ids do mapa de donos vão de 1 a 64 (com 64, a última peça nunca acendia)
-const GRAFITE = '#14171a';
 
 function formasDe(aneis) {
   const caminho = new ShapePath();
@@ -61,10 +60,9 @@ export function prepararMolde(dados, lado) {
   } catch { naLinhaPrincipal(); }
   const px = dados.px, [ox, oy] = dados.origin;
   const X = (x) => (x - ox) * px, Y = (y) => (oy - y) * px;
-  // Poço fundo: a boca fica logo atrás das peças e o circuito bem lá atrás, como uma travessia
-  // da frente (a máscara) até o fundo (o circuito).
+  // Um poço mais raso mantém o circuito legível quando a máscara gira.
   const topo = Math.min(...ordem.map((p) => p.z)) - 0.14;
-  const fundoZ = topo - 0.7;
+  const fundoZ = topo - 0.28;
   const pocos = [];
   for (const { nome, aneis } of ordem) {
     const formas = formasDe(aneis);
@@ -101,7 +99,7 @@ export function criarMolde(dados, { lado = 2048, donos } = {}) {
   // Fundo único: transparente fora das peças (alphaTest), então assume o recorte da máscara.
   // Grafite acetinado; a luz vem da textura de dados: R parado (respira devagar), B com o pulso
   // que corre pela fase G, do chip para fora (feixes, cabos e dendritos).
-  const fundoMat = new MeshStandardMaterial({ map: mapa, emissiveMap: mapaLuz, emissive: AMBAR, emissiveIntensity: 1.6, metalness: 0.5, roughness: 0.45, alphaTest: 0.5 });
+  const fundoMat = new MeshStandardMaterial({ map: mapa, emissiveMap: mapaLuz, emissive: '#ff1018', emissiveIntensity: 1.6, metalness: 0.36, roughness: 0.49, alphaTest: 0.5 });
   fundoMat.onBeforeCompile = (sh) => {
     sh.uniforms.uTempo = tempo; sh.uniforms.uFoco = foco; sh.uniforms.uDonos = { value: donos }; sh.uniforms.uAbre = abre;
     sh.fragmentShader = `uniform float uTempo; uniform vec4 uFoco; uniform sampler2D uDonos; uniform float uAbre[${MAX_PECAS}];\n` + sh.fragmentShader.replace(
@@ -112,35 +110,50 @@ export function criarMolde(dados, { lado = 2048, donos } = {}) {
        float aberto = (dono > 0 && dono < ${MAX_PECAS}) ? uAbre[dono] : 0.;
        float dist = length(vEmissiveMapUv - .5);
        float respira = .78 + .22 * sin(uTempo * .8 - dist * 6.);
-       float fp = (fract(emissiveColor.g - uTempo * .4) - .5) * 10.;
-       float pulso = exp(-fp * fp); // sem pow de base negativa (NaN no Metal)
-       totalEmissiveRadiance = emissive * (emissiveColor.r * respira + emissiveColor.b * (.1 + .9 * pulso));
+       // Um pulso curto e sua cauda percorrem a distância gravada em cada fibra.
+       float fase = fract(emissiveColor.g / max(emissiveColor.b, .015) - uTempo * .68) - .5;
+       float pulso = exp(-fase * fase * 132.);
+       float cauda = exp(-abs(fase + .095) * 15.);
+       totalEmissiveRadiance = emissive * (emissiveColor.r * respira * 1.5
+         + emissiveColor.b * (.48 + 7. * pulso + 1.9 * cauda));
+       totalEmissiveRadiance += vec3(.6, .25, .17) * emissiveColor.b * pulso * pulso;
        vec2 dentro = smoothstep(uFoco.xy - .02, uFoco.xy + .01, vEmissiveMapUv) * (1. - smoothstep(uFoco.zw - .01, uFoco.zw + .02, vEmissiveMapUv));
        float realce = dentro.x * dentro.y;
        totalEmissiveRadiance *= aberto * mix(.05, 1., realce);
+       totalEmissiveRadiance += diffuseColor.rgb * aberto * realce * .52;
        diffuseColor.rgb *= mix(.2, 1., realce);`);
   };
   fundoMat.customProgramCacheKey = () => 'molde-fundo';
   const fundo = new Mesh(new PlaneGeometry(W * px, H * px), fundoMat);
   fundo.position.set(X(W / 2), Y(H / 2), fundoZ);
-  raiz.add(fundo);
+  // A inspeção passa de 90°. Feche cada poço por trás com o mesmo recorte alfa.
+  const verso = new Mesh(fundo.geometry, new MeshStandardMaterial({
+    map: mapa, side: BackSide, color: '#806454', alphaTest: .5, roughness: .55,
+    metalness: .42, emissive: '#271610',
+  }));
+  verso.position.copy(fundo.position);
+  raiz.add(fundo, verso);
 
   // Paredes: lateral da extrusão vista por dentro; esquenta perto do fundo.
-  const parede = new MeshStandardMaterial({ color: '#0f1214', metalness: 0.6, roughness: 0.5, side: BackSide, emissive: AMBAR });
+  const parede = new MeshStandardMaterial({ color: '#41464a', metalness: 0.82, roughness: 0.35, side: BackSide, emissive: VERMELHO });
   parede.onBeforeCompile = (sh) => {
     sh.uniforms.uForca = forca; sh.uniforms.uPoco = { value: [fundoZ, topo] };
     sh.vertexShader = 'varying float vAltura;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAltura = position.z;');
     sh.fragmentShader = 'uniform float uForca; uniform vec2 uPoco; varying float vAltura;\n' + sh.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+       float camada = .72 + .28 * smoothstep(.35, .65, sin(vAltura * 150.) * .5 + .5);
+       diffuseColor.rgb *= camada;`).replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
        float fundo = 1. - clamp((vAltura - uPoco.x) / (uPoco.y - uPoco.x), 0., 1.);
        float f2 = fundo * fundo;
-       totalEmissiveRadiance *= uForca * .05 * f2 * f2;`);
+       totalEmissiveRadiance *= uForca * .13 * f2;`);
   };
   parede.customProgramCacheKey = () => 'molde-parede';
   const nenhum = new MeshBasicMaterial({ visible: false });
-  // Boca do poço: fio âmbar baixo, sem contorno dourado forte.
-  const boca = new LineBasicMaterial({ color: AMBAR.clone().multiplyScalar(0.9), transparent: true, opacity: 0, toneMapped: false });
+  // Boca do poço: reflexo vermelho discreto no metal.
+  const boca = new LineBasicMaterial({ color: VERMELHO.clone().multiplyScalar(0.55), transparent: true, opacity: 0, toneMapped: false });
   const bocaFoco = boca.clone();
   const objetos = new Map();
   for (const p of pocos) {
@@ -156,35 +169,58 @@ export function criarMolde(dados, { lado = 2048, donos } = {}) {
   const corpoChip = new InstancedMesh(cubo, new MeshStandardMaterial({ color: '#181b1f', metalness: 0.7, roughness: 0.32 }), total);
   const fio = new MeshBasicMaterial({ color: new Color(1, 1, 1), toneMapped: false });
   const tampaChip = new InstancedMesh(cubo, fio, total);
+  // Uma malha por material, com instâncias para cada peça física do circuito.
+  const silicio = new InstancedMesh(cubo, new MeshStandardMaterial({ color: '#50636d', metalness: 0.8, roughness: 0.22 }), total);
+  const pinos = new InstancedMesh(cubo, new MeshStandardMaterial({ color: '#a9afb0', metalness: 0.85, roughness: 0.3 }), total * 8);
+  const soldas = new InstancedMesh(cubo, new MeshStandardMaterial({ color: '#7d8586', metalness: 0.8, roughness: 0.3 }), total * 8);
+  const conectores = new InstancedMesh(cubo, new MeshStandardMaterial({ color: '#31373b', metalness: 0.65, roughness: 0.38 }), total * 2);
+  const dissipadores = new InstancedMesh(cubo, new MeshStandardMaterial({ color: '#697276', metalness: 0.83, roughness: 0.3 }), total * 3);
+  const detalhes = [[silicio, 1], [pinos, 8], [soldas, 8], [conectores, 2], [dissipadores, 3]];
   const sumir = new Matrix4().makeScale(0, 0, 0);
   const corChip = new Color();
   for (let i = 0; i < total; i++) { corpoChip.setMatrixAt(i, sumir); tampaChip.setMatrixAt(i, sumir); tampaChip.setColorAt(i, corChip.setRGB(0, 0, 0)); }
+  for (const [malha, n] of detalhes) for (let i = 0; i < total * n; i++) malha.setMatrixAt(i, sumir);
   let idDoChip = [];
   const matrizes = [];
   let focoAtual = null;
   const montarChips = (chips) => {
     idDoChip = chips.map((c) => Object.keys(dados.pieces).indexOf(c.nome) + 1);
+    matrizes.length = 0;
     chips.forEach((c) => {
       const l = Math.min(Math.max(c.lado * px * 0.62, 0.06), 0.2);
       o.position.set(X(c.x), Y(c.y), fundoZ + l * 0.14); o.scale.set(l, l, l * 0.28); o.updateMatrix();
       const a = o.matrix.clone();
       o.position.z = fundoZ + l * 0.285; o.scale.set(l * 0.38, l * 0.38, l * 0.01); o.updateMatrix();
-      matrizes.push([c.nome, a, o.matrix.clone()]);
+      const b = o.matrix.clone();
+      const matriz = (x, y, z, sx, sy, sz) => {
+        o.position.set(X(c.x) + x * l, Y(c.y) + y * l, fundoZ + z * l);
+        o.scale.set(sx * l, sy * l, sz * l); o.updateMatrix(); return o.matrix.clone();
+      };
+      const partes = [[matriz(0, 0, .282, .62, .62, .012)], [], [], [], []];
+      for (const lado of [-1, 1]) for (const y of [-.3, -.1, .1, .3]) {
+        partes[1].push(matriz(lado * .54, y, .055, .18, .055, .07));
+        partes[2].push(matriz(lado * .63, y, .022, .075, .075, .04));
+      }
+      for (const lado of [-1, 1]) partes[3].push(matriz(0, lado * .56, .07, .35, .14, .14));
+      for (const x of [-.18, 0, .18]) partes[4].push(matriz(x, 0, .295, .045, .58, .025));
+      matrizes.push([c.nome, a, b, partes]);
     });
     focar(focoAtual);
   };
-  raiz.add(corpoChip, tampaChip);
+  raiz.add(corpoChip, tampaChip, ...detalhes.map(([malha]) => malha));
   if (estado.chips) queueMicrotask(() => montarChips(estado.chips)); else estado.ouvintes.push(montarChips);
 
   /** nomes = peças do projeto em destaque, ou null para o molde inteiro. */
   function focar(nomes) {
     focoAtual = nomes;
     const v = [Infinity, Infinity, -Infinity, -Infinity];
-    matrizes.forEach(([nome, a, b], i) => {
+    matrizes.forEach(([nome, a, b, partes], i) => {
       const ver = !nomes || nomes.includes(nome);
       corpoChip.setMatrixAt(i, ver ? a : sumir); tampaChip.setMatrixAt(i, ver ? b : sumir);
+      detalhes.forEach(([malha, n], j) => partes[j].forEach((mat, k) => malha.setMatrixAt(i * n + k, ver ? mat : sumir)));
     });
     corpoChip.instanceMatrix.needsUpdate = tampaChip.instanceMatrix.needsUpdate = true;
+    for (const [malha] of detalhes) malha.instanceMatrix.needsUpdate = true;
     for (const [nome, p] of objetos) {
       const dentro = !nomes || nomes.includes(nome);
       p.linha.material = nomes ? bocaFoco : boca;
@@ -199,7 +235,7 @@ export function criarMolde(dados, { lado = 2048, donos } = {}) {
     tempo.value = t; forca.value = suave(0, 1, f);
     for (const p of pecas) if (p.id < MAX_PECAS) abre.value[p.id] = p.aberto;
     const pulso = 0.8 + 0.2 * Math.sin(t * 0.9);
-    idDoChip.forEach((id, i) => tampaChip.setColorAt(i, corChip.copy(AMBAR).multiplyScalar(1.1 * (abre.value[id] || 0) * pulso)));
+    idDoChip.forEach((id, i) => tampaChip.setColorAt(i, corChip.copy(VERMELHO).multiplyScalar(1.35 * (abre.value[id] || 0) * pulso)));
     tampaChip.instanceColor.needsUpdate = true;
     boca.opacity = (foco.value.x > -0.5 ? 0.03 : 0.07) * forca.value;
     bocaFoco.opacity = 0.28 * forca.value;
