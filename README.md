@@ -6,17 +6,40 @@ Site pessoal de Lucas Dórea Cardoso, o Hako, em 3D. Mostra os três projetos p�
 [trilha-controle](https://github.com/Lucasdoreac/trilha-controle)), com o número medido de cada
 um, e leva ao contato por WhatsApp ou GitHub.
 
-O guia é o CAO na aparência Marx 1. O molde preserva os 64 identificadores originais.
-Na tela, 63 peças ficam visíveis. O disco atrás do C fica oculto. Os quatro blocos da
-letra se afastam juntos e revelam o circuito. Cada seção tem uma cena e a transição
+**No ar:** <https://lucasdoreac.github.io/hako-3d/>
+
+<p align="center">
+  <img src="docs/imagens/rosto.jpg" width="32%" alt="Primeira cena: o CAO fechado, com o chapéu e o rosto em chapas de cobre">
+  <img src="docs/imagens/abertura.jpg" width="32%" alt="Abertura: as chapas sobem e mostram os poços com circuito, os pistões e as cargas barradas">
+  <img src="docs/imagens/escudo.jpg" width="32%" alt="Bancada do escudo-mcp: o chapéu deitado, aberto em blocos, com o campo de proteção">
+</p>
+
+O guia é o CAO na aparência Marx 1, montado em chapas de cobre usinado. O molde preserva os
+64 identificadores originais; 63 peças ficam visíveis. Cada seção tem uma cena, e a transição
 entre elas simula a solda de chapas.
 
-Todo o texto e todos os links estão no HTML. Sem WebGL2, com "reduzir movimento" ligado ou com
-economia de dados, a página abre com uma imagem fixa e explica o motivo. Quando há
-WebGL 2, **Ativar 3D** libera a animação só nesta visita. O vídeo é baixado apenas
-quando o visitante escolhe assisti-lo.
+## O que cada cena mostra
 
-Endereço previsto: <https://lucasdoreac.github.io/hako-3d/> (ainda não publicado).
+- **Abertura.** Com a rolagem, o rosto e o chapéu se abrem. Embaixo de cada peça há um poço
+  com o contorno exato dela e um circuito desenhado num Web Worker. As chapas do chapéu sobem
+  em blocos inteiros (moldura, faixa, aba e beira), empurradas por pistões, e os chifres
+  giram no eixo. Em volta, cargas maliciosas de verdade (injeção de instrução, `curl | sh`,
+  `eval(atob(...))`) viajam como pacotes de texto e se desfazem ao bater no campo do escudo.
+- **Texto, imagem e voz.** Na boca aberta, as barras de um equalizador representam a
+  trilha-controle (voz); no olho, uma varredura representa o crivo-ia (imagem). São ilustrações:
+  a página não usa câmera nem microfone.
+- **Projetos.** O chapéu deita na bancada e abre o mecanismo do escudo-mcp; cada projeto
+  traz o número medido.
+- **Contato.** O chapéu fecha com o mesmo mecanismo da abertura e leva ao WhatsApp e ao GitHub.
+
+## Acessibilidade e movimento reduzido
+
+Todo o texto e todos os links estão no HTML. Sem WebGL 2, com "reduzir movimento" ligado ou
+com economia de dados, a página abre com uma imagem fixa e explica o motivo. O botão
+**Ativar 3D** libera a animação e o navegador lembra a escolha nas próximas visitas
+(`localStorage`). Para abrir direto em 3D, use `?3d` no endereço:
+<https://lucasdoreac.github.io/hako-3d/?3d>. O vídeo é baixado apenas quando o visitante
+escolhe assisti-lo.
 
 ## Prévia local
 
@@ -68,13 +91,10 @@ A política lista o WhatsApp de contato como publicado de propósito.
 
 ## Publicar no GitHub Pages
 
-O repositório ainda não existe no GitHub. Para publicar:
-
-1. Crie o repositório `hako-3d` na conta `Lucasdoreac` e envie a branch `main`.
-2. Em *Settings → Pages*, escolha *GitHub Actions* como origem.
-3. Cada envio para `main` que muda o site (`index.html`, `404.html`, `src/`, `public/`,
-   `vite.config.js` ou `package*.json`) roda `.github/workflows/pages.yml`: gera o `dist/`, roda a
-   prova e publica.
+O site é publicado pelo GitHub Actions (*Settings → Pages → GitHub Actions*). Cada envio
+para `main` que muda o site (`index.html`, `404.html`, `src/`, `public/`, `vite.config.js` ou
+`package*.json`) roda `.github/workflows/pages.yml`: gera o `dist/`, roda a prova e publica.
+O site principal, <https://lucasdoreac.github.io/>, leva até aqui pelo item **Versão 3D** do menu.
 
 Por que a base é relativa: o `vite.config.js` usa `base: './'`, então o mesmo `dist/` funciona em
 `/hako-3d/` ou na raiz de um domínio. O 404 é a exceção: o GitHub Pages o serve em qualquer
@@ -101,7 +121,8 @@ Os dois roteiros abrem o Google Chrome de `/Applications` pelo `playwright-core`
 `~/.agents/node_modules` (ou em `AGENTS_NODE_MODULES`). A memória é lida pelo footprint do `top`,
 não pelo RSS. Feche o Chrome de medição ao terminar: o Mac tem 8 GB.
 
-Não medido até agora: celular de verdade, o site publicado e leitor de tela de verdade.
+Não medido até agora: celular de verdade e leitor de tela de verdade. O site publicado foi
+conferido só pela abertura e pelo modo de movimento reduzido.
 
 ## Decisões técnicas
 
