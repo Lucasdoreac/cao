@@ -143,6 +143,7 @@ por vértice (COLOR_0 do GLB `cao-corpo-vestido.glb`, que também tem o corpo nu
 blender -b --factory-startup --python scripts/fbx-uniforme.py -- arte/cao-corpo/cao-corpo-vestido.glb
 ```
 
-Os uniformes ficam no dict `UNIFORMES` do script: `criadora` (roupão vinho, faixa
-azul da plataforma) e `bombeiro` (casaco vermelho, faixas refletivas). As cores
-são pensadas em sRGB; o script converte para linear antes de pintar.
+Os uniformes ficam no dict `UNIFORMES` do script: `criadora`, `bombeiro`,
+`medico`, `chef`, `astronauta`, `policial` e `mecanico`. As cores são pensadas
+em sRGB; o script converte para linear antes de pintar. O fotógrafo aceita
+`--poses=descanso,aceno` para fotografar só algumas.

@@ -12,11 +12,14 @@ mkdirSync(SAIDA, { recursive: true });
 
 const calibrar = process.argv.includes('--calibrar');
 const uniforme = process.argv.find((a) => a.startsWith('--uniforme='))?.slice('--uniforme='.length);
+const poses = process.argv.find((a) => a.startsWith('--poses='))?.slice('--poses='.length)?.split(',');
+const TODAS = ['descanso', 'aceno', 'abertos', 'apontando'];
+const posesPedidas = poses?.length ? TODAS.filter((p) => poses.includes(p)) : TODAS;
 const sufixo = uniforme ? `-${uniforme}` : '';
 const consultaUniforme = uniforme ? `&uniforme=${uniforme}` : '';
 const CASOS = calibrar
   ? ['upper_armR', 'forearmR'].flatMap((osso) => ['x', 'y', 'z'].map((eixo) => ({ consulta: `calibrar=${osso}&eixo=${eixo}`, arquivo: `cal-${osso}-${eixo}.png` })))
-  : ['descanso', 'aceno', 'abertos', 'apontando'].map((pose) => ({ consulta: `pose=${pose}`, arquivo: `corpo-${pose}${sufixo}.png` }));
+  : posesPedidas.map((pose) => ({ consulta: `pose=${pose}`, arquivo: `corpo-${pose}${sufixo}.png` }));
 
 const servidor = await subirServidor();
 const navegador = await abrirNavegador();
