@@ -1,13 +1,16 @@
-# Diff numerico entre rest-novo.png e aceno-confere.png, por faixas horizontais.
-import bpy
+# Diff numerico por faixas horizontais entre dois PNGs.
+# Uso: blender -b --python scripts/fbx-diff.py -- <a.png> <b.png> [faixas]
+import bpy, sys
 
-a = bpy.data.images.load("/Users/lucascardoso/.paseo/worktrees/3sq38sfp/icone-cao/arte/cao-corpo/rest-novo.png")
-b = bpy.data.images.load("/Users/lucascardoso/.paseo/worktrees/3sq38sfp/icone-cao/arte/cao-corpo/aceno-confere.png")
+argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+a_path, b_path = argv[0], argv[1]
+faixas = int(argv[2]) if len(argv) > 2 else 10
+
+a = bpy.data.images.load(a_path)
+b = bpy.data.images.load(b_path)
 pa, pb = list(a.pixels), list(b.pixels)
 w, h = a.size
-n = len(pa)
-print("tam:", w, h, n, len(pb))
-faixas = 10
+print("tam:", w, h, len(pa), len(pb))
 for f in range(faixas):
     y0, y1 = f * h // faixas, (f + 1) * h // faixas
     soma = 0.0
@@ -16,8 +19,8 @@ for f in range(faixas):
         base = (y * w) * 4
         for x in range(0, w, 4):
             i = base + x * 4
-            d = abs(pa[i] - pb[i]) + abs(pa[i+1] - pb[i+1]) + abs(pa[i+2] - pb[i+2])
+            d = abs(pa[i] - pb[i]) + abs(pa[i + 1] - pb[i + 1]) + abs(pa[i + 2] - pb[i + 2])
             soma += d
             conta += 1
-    print(f"faixa {f} (y {y0}-{y1}): diff media {soma/max(conta,1)*1000:.1f}")
+    print(f"faixa {f} (y {y0}-{y1}): diff media {soma / max(conta, 1) * 1000:.1f}")
 print("DIFF FIM")
