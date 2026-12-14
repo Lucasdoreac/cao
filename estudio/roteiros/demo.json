@@ -1,0 +1,16 @@
+{
+  "titulo": "Demonstração: cumprimenta, desconfia, pisca, fica feliz e volta ao neutro",
+  "duracao": 10,
+  "transicao": 0.35,
+  "audio": "../audio/demo.wav",
+  "fala": [[0.35, 2.55], [3.45, 4.55], [6.55, 8.45]],
+  "eventos": [
+    { "t": 0, "expr": "neutro", "dur": 0 },
+    { "t": 0.25, "gesto": "acenar" },
+    { "t": 3.0, "expr": "desconfiado", "dur": 0.45 },
+    { "t": 5.05, "expr": "neutro", "dur": 0.4 },
+    { "t": 5.75, "piscar": true },
+    { "t": 6.3, "expr": "feliz", "dur": 0.35 },
+    { "t": 8.8, "expr": "neutro", "dur": 0.5 }
+  ]
+}
