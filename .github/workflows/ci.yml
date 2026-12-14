@@ -25,6 +25,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: sh provas/rodar.sh
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2  # não existe a tag curta v10
       - name: Escudo audita o próprio repositório
         run: uvx --from git+https://github.com/Lucasdoreac/escudo-mcp escudo-mcp auditar . --politica escudo-politica.json
