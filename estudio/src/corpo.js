@@ -128,10 +128,30 @@ for (const nome of Object.keys(POSES)) {
   nav.appendChild(botao);
 }
 
+// Uniforme: ?uniforme=<nome> veste o corpo com a casca uniforme-<nome> do
+// GLB vestido (geometria recortada por scripts/fbx-uniforme.py, cor por vertice).
+const uniforme = params.get('uniforme');
+function vestir() {
+  cena.traverse((o) => {
+    if (o.name.startsWith('uniforme-')) {
+      o.visible = o.name === `uniforme-${uniforme}`;
+      // O exportador glTF põe a cor real no COLOR_1 e uma branca no COLOR_0.
+      if (o.visible && o.geometry.attributes.color_1 && !o.geometry.attributes.color_1.userData?.promovida) {
+        o.geometry.setAttribute('color', o.geometry.attributes.color_1);
+        o.geometry.attributes.color_1.userData = { promovida: true };
+      }
+    }
+  });
+}
+
+// O Chromium segura o GLB no cache entre execuções; ?v= força a busca de novo.
+const glb = uniforme ? 'cao-corpo-vestido.glb' : 'cao-corpo-rig.glb';
+const versao = params.get('v') ?? '1';
 new GLTFLoader().load(
-  new URL('../../arte/cao-corpo/cao-corpo-rig.glb', import.meta.url).href,
+  `${new URL(`../../arte/cao-corpo/${glb}`, import.meta.url).href}?v=${versao}`,
   (gltf) => {
     registrarDoGlTF(gltf);
+    if (uniforme) vestir();
     redimensionar();
     enquadrar();
     // Enquadra o corpo inteiro a partir da caixa dele.

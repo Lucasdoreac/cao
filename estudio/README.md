@@ -129,4 +129,20 @@ Para fotografar as poses:
 ```sh
 node estudio/fotografar-corpo.mjs              # as 4 poses em estudio/provas/corpo-*.png
 node estudio/fotografar-corpo.mjs --calibrar   # as 6 calibrações de eixo do braço
+node estudio/fotografar-corpo.mjs --uniforme=criadora   # as 4 poses vestido
 ```
+
+### Uniformes
+
+`?uniforme=<nome>` veste o corpo com uma casca de tecido que segue o rig:
+`scripts/fbx-uniforme.py` recorta do rig os triângulos dentro de cada faixa de
+altura (roupão, faixa, barra), infla a casca 1 cm sobre a armadura e pinta a cor
+por vértice (COLOR_0 do GLB `cao-corpo-vestido.glb`, que também tem o corpo nu).
+
+```sh
+blender -b --factory-startup --python scripts/fbx-uniforme.py -- arte/cao-corpo/cao-corpo-vestido.glb
+```
+
+Os uniformes ficam no dict `UNIFORMES` do script: `criadora` (roupão vinho, faixa
+azul da plataforma) e `bombeiro` (casaco vermelho, faixas refletivas). As cores
+são pensadas em sRGB; o script converte para linear antes de pintar.
