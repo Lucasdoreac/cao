@@ -108,3 +108,25 @@ node estudio/provas/rodar.mjs --rapido   # sem a gravação, uns 3 minutos
 O resultado fica em `estudio/provas/resultado.json`; a prancha das expressões em
 `estudio/provas/prancha-expressoes.png`; os quadros principais do vídeo em
 `estudio/provas/quadros/`. Os MP4 são refeitos pela prova e não vão para o Git.
+
+## O corpo inteiro
+
+`estudio/corpo.html` abre o rig do Marx 1 de corpo inteiro (o GLB em
+`arte/cao-corpo/cao-corpo-rig.glb`, com skin e pesos do `scripts/fbx-rig.py`).
+Arrasta para girar; roda com scroll. Os botões trocam a pose com transição suave:
+
+- `descanso` — de pé, braços soltos;
+- `aceno` — braço direito erguido, mão aberta;
+- `abertos` — os dois braços para fora;
+- `apontando` — braço para fora com a cabeça virada.
+
+Parâmetros: `?pose=<nome>` já abre na pose; `?calibrar=<osso>&eixo=x|y|z&graus=90`
+gira um osso sozinho, para achar eixos novos (o eixo X rasga o ombro neste rig:
+use só Y e Z). `window.__caoCorpo.pose(nome)` troca a pose por script, para as provas.
+
+Para fotografar as poses:
+
+```sh
+node estudio/fotografar-corpo.mjs              # as 4 poses em estudio/provas/corpo-*.png
+node estudio/fotografar-corpo.mjs --calibrar   # as 6 calibrações de eixo do braço
+```

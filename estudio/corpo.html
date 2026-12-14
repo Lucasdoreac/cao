@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>CAO corpo inteiro</title>
+  <link rel="icon" href="data:,">
+  <style>
+    html, body { margin: 0; height: 100%; background: #0B0D0C; overflow: hidden; }
+    canvas { display: block; }
+    #poses {
+      position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+      display: flex; gap: 8px;
+    }
+    #poses button {
+      font: 13px ui-monospace, monospace; color: #d8d2c8;
+      background: #161a18cc; border: 1px solid #3a332b; border-radius: 6px;
+      padding: 7px 14px; cursor: pointer;
+    }
+    #poses button[aria-pressed="true"] { border-color: #ff9a1f; color: #ff9a1f; }
+  </style>
+</head>
+<body>
+  <canvas id="cena" aria-label="O CAO, corpo inteiro de robô com chapéu, em poses"></canvas>
+  <nav id="poses" aria-label="Poses"></nav>
+  <script type="module" src="./src/corpo.js"></script>
+</body>
+</html>
