@@ -268,7 +268,14 @@ cena.render.filepath = os.path.join(os.path.dirname(glb), 'rig-teste-pose.png')
 bpy.ops.render.render(write_still=True)
 print('render de teste em', cena.render.filepath)
 
-# 8. Exporta GLB com texturas embutidas.
+# 8. Exporta GLB com texturas embutidas, na pose de descanso (a pose de teste
+#    vale só para o render acima).
+bpy.ops.object.mode_set(mode='POSE')
+for pb in arm_obj.pose.bones:
+    pb.rotation_mode = 'XYZ'
+    pb.rotation_euler = (0, 0, 0)
+bpy.ops.object.mode_set(mode='OBJECT')
+bpy.context.view_layer.update()
 bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', export_image_format='AUTO', export_animations=False, export_skins=True)
 print('glb exportado em', glb)
 
