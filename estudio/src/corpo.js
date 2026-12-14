@@ -40,13 +40,14 @@ cena.add(contraluz);
 
 // Presets de pose: osso -> [x, y, z] em graus, no espaço do nó glTF
 // (o exportador tirou os pontos dos nomes: upper_arm.R virou upper_armR).
+// Calibrados contra os ossos com o rig corrigido (estudio/calibra-poses.mjs).
 const GRAU = Math.PI / 180;
 const POSES = {
   descanso: {},
-  aceno: { upper_armR: [0, 0, 55], forearmR: [0, 0, 90] },
+  aceno: { upper_armR: [0, 0, 115], forearmR: [0, 0, 45] },
   abertos: { upper_armL: [0, 0, -80], upper_armR: [0, 0, 80] },
-  // O eixo X rasga o ombro neste rig; apontar é o braço esticado para fora (Z).
-  apontando: { upper_armR: [0, 0, 45], forearmR: [0, 0, 55], head: [0, 0, -20] },
+  // Braço esticado para fora, na altura do ombro, com a cabeça virada.
+  apontando: { upper_armR: [0, 0, 90], head: [0, 0, -20] },
 };
 
 const ossos = new Map();       // nome -> osso
@@ -101,7 +102,8 @@ function aplicarGiro(nomeOsso, eixo, graus) {
 }
 
 // Transição suave: aproxima o quaternion atual do alvo a cada quadro.
-const K = 10;
+// ?rapido=1 tira a transição, para as provas fotografarem a pose final.
+const K = params.get('rapido') ? 1000 : 10;
 const q = new Quaternion();
 function animar(t) {
   const fator = 1 - Math.exp(-K / 60);
@@ -109,6 +111,51 @@ function animar(t) {
   controles.update();
   renderer.render(cena, camera);
   requestAnimationFrame(animar);
+}
+
+// Caixa mundial com skinning aplicado, amostrando a malha (para provas).
+const vetor = new Vector3();
+function caixaSkinnada(obj) {
+  obj.updateMatrixWorld(true);
+  const total = obj.geometry.attributes.position.count;
+  const passo = Math.max(1, Math.floor(total / 800));
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < total; i += passo) {
+    obj.getVertexPosition(i, vetor);
+    vetor.applyMatrix4(obj.matrixWorld);
+    for (let e = 0; e < 3; e += 1) {
+      min[e] = Math.min(min[e], vetor.getComponent(e));
+      max[e] = Math.max(max[e], vetor.getComponent(e));
+    }
+  }
+  return { min: min.map((v) => +v.toFixed(3)), max: max.map((v) => +v.toFixed(3)) };
+}
+
+// Amostra de vertices com posicao de bind, posicao posada e pesos dominantes.
+function amostra(obj, passo = 7) {
+  obj.updateMatrixWorld(true);
+  const nomesDosOssos = [...ossos.keys()];
+  const peso = obj.geometry.attributes.skinWeight;
+  const junta = obj.geometry.attributes.skinIndex;
+  const bruto = obj.geometry.attributes.position;
+  const saida = [];
+  for (let i = 0; i < bruto.count; i += passo) {
+    obj.getVertexPosition(i, vetor);
+    vetor.applyMatrix4(obj.matrixWorld);
+    const dominantes = [];
+    for (let k = 0; k < 4; k += 1) {
+      const w = peso.getComponent(i, k);
+      if (w > 0.05) dominantes.push({ osso: nomesDosOssos[junta.getComponent(i, k)], w: +w.toFixed(2) });
+    }
+    dominantes.sort((a, b) => b.w - a.w);
+    saida.push({
+      bind: [bruto.getX(i), bruto.getY(i), bruto.getZ(i)].map((v) => +v.toFixed(3)),
+      mundo: [vetor.x, vetor.y, vetor.z].map((v) => +v.toFixed(3)),
+      pesos: dominantes,
+    });
+  }
+  return saida;
 }
 
 function redimensionar() {
@@ -177,7 +224,7 @@ function enquadrar() {
       aplicarPose(inicial);
     }
     requestAnimationFrame(animar);
-    window.__caoCorpo = { pose: aplicarPose, giro: aplicarGiro, poses: Object.keys(POSES), ossos, cena, camera, renderer };
+    window.__caoCorpo = { pose: aplicarPose, giro: aplicarGiro, poses: Object.keys(POSES), ossos, cena, camera, renderer, caixaSkinnada, amostra };
     console.log('cao-corpo pronto');
   },
   undefined,
