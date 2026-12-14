@@ -31,7 +31,7 @@ for (const { consulta, arquivo } of CASOS) {
   const pronta = pagina.waitForEvent('console', { predicate: (m) => m.text() === 'cao-corpo pronto', timeout: 180000 }).catch(() => null);
   pagina.on('pageerror', (e) => erros.push(`${arquivo}: ${e.message}`));
   pagina.on('console', (m) => { if (m.type() === 'error') erros.push(`${arquivo} console: ${m.text()}`); });
-  await pagina.goto(`${servidor.url}/estudio/corpo.html?v=${Date.now()}&${consulta}${consultaUniforme}`, { waitUntil: 'networkidle', timeout: 120000 });
+  await pagina.goto(`${servidor.url}/estudio/corpo.html?v=${Date.now()}&rapido=1&${consulta}${consultaUniforme}`, { waitUntil: 'networkidle', timeout: 120000 });
   if (!(await pronta)) erros.push(`${arquivo}: a página não ficou pronta`);
   await pagina.waitForTimeout(2000);
   await pagina.screenshot({ path: resolve(SAIDA, arquivo) });

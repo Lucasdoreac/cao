@@ -25,10 +25,10 @@ radial = np.sqrt(np.sum((cos - cos.mean(axis=0))[:, [i for i in range(3) if i !=
 # Cada uniforme: pecas (altura_min, altura_max, cor RGB). A ultima peca que
 # alcancar o vertice vence, entao a faixa pinta por cima do tecido base.
 UNIFORMES = {
+    # Roupao de veludo vinho (direcao/roupao-criadora.md): o tecido base vem
+    # daqui; gola em V, debrum, faixa e punhos vem de ROUPAO, mais abaixo.
     'criadora': [
-        (0.26, 0.62, (0.45, 0.08, 0.16)),    # roupao de seda vinho
-        (0.26, 0.29, (0.05, 0.05, 0.06)),    # barra de renda preta
-        (0.50, 0.545, (0.0, 0.686, 0.941)),  # faixa azul da plataforma
+        (0.26, 0.62, (0.42, 0.06, 0.12)),    # veludo vinho
     ],
     'bombeiro': [
         (0.26, 0.62, (0.55, 0.10, 0.08)),    # casaco vermelho
@@ -61,6 +61,34 @@ UNIFORMES = {
 }
 INFLACAO = 0.010
 
+# Detalhes do roupao em coordenadas do corpo (Blender: z para cima, frente em
+# y negativo). Medidas do rig: anel da cintura em z 0,42-0,47 (y -0,09 na
+# frente), cintura mais fina em 0,48-0,50, peito de 0,52 a 0,64.
+VINHO_ESCURO = (0.13, 0.015, 0.035)
+DOURADO = (0.62, 0.44, 0.17)  # latao velho, nao amarelo
+def roupao(cos, cor_vert, vestido):
+    x, y, z = cos[:, 0], cos[:, 1], cos[:, 2]
+    frente = y < -0.02
+    # Gola xale em V: fecha na faixa (z 0,47) e abre ate |x| 0,075 no pescoco.
+    meia = np.clip((z - 0.47) / 0.17, 0, 1) * 0.075
+    alto = (z > 0.47) & (z < 0.65)
+    decote = frente & alto & (np.abs(x) < meia - 0.016)
+    vestido &= ~decote                                  # peito de metal aparece
+    # Debrum so na borda externa do V e acima do no, para nao borrar a faixa.
+    debrum = frente & alto & (z > 0.49) & (np.abs(x) >= meia - 0.016) & (np.abs(x) <= meia + 0.004)
+    cor_vert[debrum & vestido, :3] = linear(DOURADO)
+    # Faixa amarrada: cinta escura, no um pouco a esquerda e duas pontas caidas.
+    cinta = (z >= 0.425) & (z <= 0.475) & (np.abs(x) < 0.15)
+    no = frente & (x > -0.060) & (x < -0.010) & (z >= 0.41) & (z <= 0.49)
+    pontas = frente & (z >= 0.33) & (z < 0.425) & (((x > -0.058) & (x < -0.040)) | ((x > -0.030) & (x < -0.012)))
+    for m in (cinta, no, pontas):
+        cor_vert[m & vestido, :3] = linear(VINHO_ESCURO)
+    cor_vert[no & vestido, :3] = linear((0.20, 0.025, 0.05))  # no com luz propria
+    # Punhos dourados na boca da manga.
+    punho = (np.abs(x) > 0.15) & (z >= 0.309) & (z <= 0.33)
+    cor_vert[punho & vestido, :3] = linear(DOURADO)
+    return vestido
+
 def linear(c):
     # As cores sao pensadas em sRGB; o atributo de cor do glTF espera linear.
     return tuple(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in c)
@@ -72,6 +100,8 @@ for nome, pecas in UNIFORMES.items():
         dentro = (norm_h >= h0) & (norm_h <= h1) & (radial <= 0.30)
         cor_vert[dentro, :3] = linear(cor)
     vestido = cor_vert[:, :3].sum(axis=1) > 0
+    if nome == 'criadora':
+        vestido = roupao(cos, cor_vert, vestido)
     print(nome, 'vertices vestidos:', int(vestido.sum()), 'de', len(cos))
     if vestido.sum() < 100:
         sys.exit(f'uniforme {nome}: mascara quase vazia, eixo de altura errado?')
@@ -96,11 +126,16 @@ for nome, pecas in UNIFORMES.items():
     nus = [v for v in bm.verts if not vestido[v.index]]
     bmesh.ops.delete(bm, geom=nus, context='VERTS')
 
-    # Infla ao longo da normal para a casca assentar sobre a armadura.
+    # Veludo: alisa a casca para os rebites da armadura nao virarem bolhas.
     bm.verts.ensure_lookup_table()
+    if nome == 'criadora':
+        for _ in range(40):
+            bmesh.ops.smooth_vert(bm, verts=bm.verts, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    # Infla ao longo da normal para a casca assentar sobre a armadura.
     bm.normal_update()
+    inflacao = INFLACAO * 1.8 if nome == 'criadora' else INFLACAO  # o alisado encolhe
     for v in bm.verts:
-        v.co += v.normal * INFLACAO
+        v.co += v.normal * inflacao
 
     bm.to_mesh(casca.data)
     bm.free()
@@ -122,6 +157,12 @@ for nome, pecas in UNIFORMES.items():
     bsdf.inputs['Base Color'].default_value = (1, 1, 1, 1)
     bsdf.inputs['Roughness'].default_value = 0.45
     bsdf.inputs['Metallic'].default_value = 0.0
+    if nome == 'criadora':
+        # Veludo: fosco, com brilho de fibra nas bordas (vai como KHR_materials_sheen).
+        bsdf.inputs['Roughness'].default_value = 0.85
+        bsdf.inputs['Sheen Weight'].default_value = 0.6
+        bsdf.inputs['Sheen Roughness'].default_value = 0.35
+        bsdf.inputs['Sheen Tint'].default_value = (0.95, 0.55, 0.60, 1)
     casca.data.materials.clear()
     casca.data.materials.append(mat)
 
