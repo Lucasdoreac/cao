@@ -23,7 +23,7 @@ norm_h = (cos[:, eixo] - cos[:, eixo].min()) / ext[eixo]
 radial = np.sqrt(np.sum((cos - cos.mean(axis=0))[:, [i for i in range(3) if i != eixo]] ** 2, axis=1))
 
 # Cada uniforme: pecas (altura_min, altura_max, cor RGB). A ultima peca que
-# alcancar o vertice vence, entao a faixa pinta por cima do roupao.
+# alcancar o vertice vence, entao a faixa pinta por cima do tecido base.
 UNIFORMES = {
     'criadora': [
         (0.26, 0.62, (0.45, 0.08, 0.16)),    # roupao de seda vinho
@@ -34,6 +34,29 @@ UNIFORMES = {
         (0.26, 0.62, (0.55, 0.10, 0.08)),    # casaco vermelho
         (0.42, 0.50, (0.90, 0.75, 0.15)),    # faixa refletiva
         (0.26, 0.29, (0.90, 0.75, 0.15)),    # barra refletiva
+    ],
+    'medico': [
+        (0.26, 0.62, (0.92, 0.93, 0.94)),    # jaleco branco
+        (0.44, 0.545, (0.06, 0.55, 0.45)),   # camisa verde-cirurgica
+    ],
+    'chef': [
+        (0.26, 0.62, (0.90, 0.89, 0.86)),    # túnica branca
+        (0.26, 0.29, (0.70, 0.08, 0.08)),    # barra do avental vermelha
+        (0.50, 0.545, (0.70, 0.08, 0.08)),   # cinto do avental
+    ],
+    'astronauta': [
+        (0.26, 0.62, (0.88, 0.90, 0.92)),    # traje pressurizado
+        (0.42, 0.50, (0.95, 0.45, 0.05)),    # faixa laranja de missão
+        (0.26, 0.29, (0.95, 0.45, 0.05)),
+    ],
+    'policial': [
+        (0.26, 0.62, (0.10, 0.14, 0.28)),    # farda azul-marinho
+        (0.42, 0.50, (0.75, 0.76, 0.78)),    # faixa prateada
+        (0.50, 0.545, (0.75, 0.60, 0.20)),   # cinto dourado
+    ],
+    'mecanico': [
+        (0.26, 0.62, (0.20, 0.32, 0.48)),    # macacão azul-jeans
+        (0.42, 0.50, (0.95, 0.45, 0.05)),    # faixa laranja do oficina
     ],
 }
 INFLACAO = 0.010
