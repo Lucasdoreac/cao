@@ -81,3 +81,12 @@ Nenhum teste de importação foi executado depois que o smoke falhou. A renderiz
 1. Reportar ao mantenedor do Goo com `direcao/goo-smoke-tmpdir-crash.txt` + hash `8457395892be` + evidência de que vanilla 4.1.1 funciona no mesmo host.
 2. Ambiente intermediário: usar vanilla 4.1.1 para importar `cao-corpo-rig.glb` e gerar render estático do corpo, com rótulo explícito "prova vanilla 4.1.1, não validação Goo". Limitação: vanilla 4.1.1 não tem o add-on `hako_npr` nem os light groups do Goo; a fidelidade NPR continua sem validação.
 3. Um novo smoke do Goo só com nova autorização explícita.
+
+## Origem do build e desmontagem — 15/12
+
+- O Goo instalado foi compilado neste Mac (`CFBundleVersion = 4.1.0 2026-12-14`) a partir de `~/dev/goo/goo-engine`, remoto `github.com/dillongoostudios/goo-engine`, branch `goo-engine-main` @ `8457395892b` (2024-10-15). Build em `~/dev/goo/build_darwin_release`: SDK 27.2, alvo 11.0, Release, `WITH_METAL_BACKEND=ON`. Mudança local: `mat->mat` → `mat.mat` em `BLI_math_matrix_types.hh`.
+- O oficial 4.1.1 usa SDK 14.0 e alvo 11.2 (`otool -l`).
+- Desmontagem (`lldb disassemble`, sem executar): `metal_is_supported+312` é o retorno de `strstr(vendor, "Intel")`. Então `MTLCreateSystemDefaultDevice()` devolve `nil` no processo do Goo.
+- Não reproduziu: o programa mínimo com SDK 27.2 e alvo 11.0, sozinho e dentro de um `.app` com o `Info.plist` do Goo e assinatura ad-hoc, recebe `Apple M1`. A causa do `nil` segue em aberto.
+- Upstream: o repositório tem branches até `blender-v4.5-release` (4.5.10, 2026-05) e `goo-engine-v4.4-release` (2026-11). A issue #114 trata de suporte Metal experimental (crash no Material Preview, 4.3). Lá um colaborador relata que o 4.1 compilado por ele funciona no Mac. `goo-engine-v4.3-release` reverteu "Experimental Metal Support" em 2026-09.
+- Próximo teste discriminante (precisa de ok, porque roda o Goo): `lldb` com breakpoint em `MTLCreateSystemDefaultDevice` para ver o retorno e o que roda antes. Alternativa: aplicar localmente a checagem `device == nil` e recompilar.
