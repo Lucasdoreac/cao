@@ -2,7 +2,7 @@
 # Gera a arte do CAO (aparência Marx 1) usada pelo site, a partir da prancha frontal.
 # 1. skill relevo-glb: peças, contornos e GLB de referência em arte/cao-marx1/saida/
 # 2. contornos -> arte/cao-marx1/cao-original.json
-# 3. textura -> WebP 1024 e 512
+# 3. textura -> WebP 1024 e 512, com o farol em anéis (scripts/farol-aneis.py)
 # 4. encaixes e contornos finais das 64 peças em public/arte/cao.json
 # 5. atlas em 2048 e 4096 e cartaz com transparência (ImageMagick 7 com WebP)
 set -eu
@@ -19,6 +19,9 @@ atlas = Image.open(f"{arte}/saida/atlas-lente.png").convert("RGB")
 atlas.save("public/arte/cao-1024.webp", "WEBP", quality=82, method=6)
 atlas.resize((512, 512), Image.LANCZOS).save("public/arte/cao-512.webp", "WEBP", quality=80, method=6)
 PY
+# Farol em anéis concêntricos no lugar das listras (o perfil está em arte/cao-marx1/farol-perfil.json;
+# só refaça o perfil, com o argumento perfil, se a referência mudar).
+uv run --with pillow --with numpy python scripts/farol-aneis.py entrada
 # Chapa do chapéu furada no emblema e recortes na placa do rosto.
 uv run --with shapely --with pillow --with numpy python scripts/chapa-e-cartaz.py
 # Detalhes registrados nos contornos finais. Não modifica as texturas de entrada.
