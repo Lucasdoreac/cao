@@ -41,6 +41,22 @@ Commitar a evidência de host já editada em `direcao/auditoria-corpo-inteiro.md
 2. Rig do robe: armature modifier + pesos na geometria estática existente.
 3. Conceito de paintover de corpo inteiro (atualmente só cabeça) — só com direção visual autorizada.
 
+## Próximo passo (15/12, após T2) — proposta aguardando ok
+
+Fato novo: `scripts/goo-corpo-pintado.py` não depende de `hako_npr` nem de light groups (só glTF importer + EEVEE), então roda no vanilla 4.1.1 sem adaptação de nós.
+
+**A — Render estático no vanilla 4.1.1 (rótulo "não é validação Goo")**
+1. Parametrizar as saídas do script por variável de ambiente (`CAO_SAIDA_SUFIXO`), padrão inalterado; com `-vanilla41` gera `arte/cao-corpo/cao-corpo-goo-estatico-vanilla41.blend`, `estudio/provas/cao-corpo-goo-estatico-vanilla41.png` e `direcao/cao-corpo-goo-estatico-vanilla41.json`. Nomes do Goo ficam reservados para a validação real.
+2. Uma execução: `~/Applications/Blender-4.1-LTS.app` em background com `TMPDIR` no workspace.
+3. Conferir: exit 0, JSON com `blender: 4.1.1`, contagem de malhas/ossos igual ao GLB, PNG aberto e revisado visualmente.
+4. Registrar na auditoria e commitar (lucasdoreac, `cao-corpo-inteiro`, sem merge).
+
+**B — T4 em paralelo (só rascunho)**
+1. Montar `direcao/relato-mantenedor-goo.md`: versão/hash, macOS 27.3/M1, pilha do dump em `metal_is_supported`, assinatura adhoc vs vanilla, prova de que vanilla 4.1.1 roda no mesmo host, pergunta sobre build novo.
+2. Hako envia (mensagem a terceiro não sai daqui sem ok).
+
+**C — Portão:** render vanilla aprovado → Fase 3 (uniformes, rig do robe) segue no 5.3.1; validação NPR continua aberta até o Goo subir.
+
 ## Regras mantidas
 
 - Não apagar artefatos; não alterar apps instalados; uma reprodução por autorização.
