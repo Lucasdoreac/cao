@@ -12,16 +12,24 @@ from mathutils import Vector
 # __file__ não é definido quando o script é executado pelo console do Blender.
 ROOT = '/Users/lucascardoso/.paseo/worktrees/3sq38sfp/cao-corpo-inteiro'
 ENTRADA = os.path.join(ROOT, 'arte/cao-corpo/cao-corpo-rig.glb')
-SAIDA_BLEND = os.path.join(ROOT, 'arte/cao-corpo/cao-corpo-goo-estatico.blend')
-SAIDA_PNG = os.path.join(ROOT, 'estudio/provas/cao-corpo-goo-estatico.png')
-RELATORIO = os.path.join(ROOT, 'direcao/cao-corpo-goo-estatico.json')
+# CAO_SAIDA_SUFIXO separa execuções fora do Goo (ex.: '-vanilla41'); vazio = nomes do Goo.
+SUFIXO = os.environ.get('CAO_SAIDA_SUFIXO', '')
+SAIDA_BLEND = os.path.join(ROOT, f'arte/cao-corpo/cao-corpo-goo-estatico{SUFIXO}.blend')
+SAIDA_PNG = os.path.join(ROOT, f'estudio/provas/cao-corpo-goo-estatico{SUFIXO}.png')
+RELATORIO = os.path.join(ROOT, f'direcao/cao-corpo-goo-estatico{SUFIXO}.json')
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 if not hasattr(bpy.ops.import_scene, 'gltf'):
     bpy.ops.preferences.addon_enable(module='io_scene_gltf2')
 bpy.ops.import_scene.gltf(filepath=ENTRADA, import_pack_images=True, guess_original_bind_pose=False)
 
-malhas = [o for o in bpy.context.scene.objects if o.type == 'MESH']
+# O importador glTF cria formas de osso (Icosphere) na coleção 'glTF_not_exported';
+# não são do personagem: ficam fora do render e da caixa usada para enquadrar.
+auxiliares = [o for o in bpy.context.scene.objects
+              if any(c.name.startswith('glTF_not_exported') for c in o.users_collection)]
+for o in auxiliares:
+    o.hide_render = True
+malhas = [o for o in bpy.context.scene.objects if o.type == 'MESH' and o not in auxiliares]
 armatures = [o for o in bpy.context.scene.objects if o.type == 'ARMATURE']
 if not malhas or not armatures:
     raise RuntimeError(f'GLB importado sem malhas/armature: {len(malhas)} malhas, {len(armatures)} armatures')
