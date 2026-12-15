@@ -22,11 +22,11 @@ Commitar a evidência de host já editada em `direcao/auditoria-corpo-inteiro.md
 ## Fase 1 — Discriminar o 139 (um teste por autorização, do mais barato)
 
 1. **T1 — Hako executa no Terminal.app (zero instalação).** Mesmo comando de smoke com `TMPDIR` no workspace, numa sessão GUI do usuário. Discrimina H3. Se passar: o contexto do agente é o gatilho e a importação GLB pode prosseguir nesse contexto. Se falhar: H3 eliminada.
-2. **T2 — Instalar vanilla Blender 4.1.x (requer autorização; não mexe no Goo).** Mesmo smoke no vanilla 4.1. Crash → H1 (incompatibilidade 4.1-era/macOS novo; o Goo não subirá neste host). Passa → H2 (Goo específico).
-3. **T3 — Outro Mac (se houver), macOS antigo (14/15).** Roda o mesmo binário Goo. Confirma/refina H1.
-4. **T4 — Mantenedor.** Com dump + hash em mãos: perguntar se há build Goo mais novo e reportar o crash.
+2. ~~**T2 — Instalar vanilla Blender 4.1.x**~~ **EXECUTADO (15/12, autorizado): PASSOU.** Vanilla 4.1.1 oficial (`~/Applications/Blender-4.1-LTS.app`) saiu com `exit=0` no mesmo smoke/host; provas em `direcao/goo-smoke.json` e `arte/cao-corpo/goo-smoke.blend`. H1 falsificada; o problema é específico do build/packaging do Goo (H2). Fato novo: Goo é `adhoc, linker-signed` com `Info.plist=not bound`; vanilla tem assinatura com hardened runtime. Causalidade assinatura→crash segue hipótese.
+3. ~~**T3 — Outro Mac**~~ **DESCARTADA:** Hako confirmou que não há outro Mac.
+4. **T4 — Mantenedor.** Com dump + hash `8457395892be` + evidência de que vanilla 4.1.1 funciona no mesmo host: reportar e perguntar se há build Goo mais novo.
 
-**Portão de decisão:** resultado de T1/T2 define o caminho. Se nenhum caminho viável neste host, a meta "validar no Goo" permanece aberta; o avanço artístico migra para vanilla 5.3.1 com rótulo explícito de prova 5.3 (como já é o caso do robe), sem alegar validação Goo.
+**Portão de decisão:** T2 já definiu o caminho — não é incompatibilidade do host. Pendente decisão de Hako: (a) T4 (reportar ao mantenedor); (b) ambiente intermediário vanilla 4.1.1 para importar o GLB e gerar render estático com rótulo "não é validação Goo" (limitação: sem add-on `hako_npr` nem light groups do Goo, a fidelidade NPR continua sem validação); (c) novo smoke do Goo só com autorização explícita. T1 ficou opcional.
 
 ## Fase 2 — Quando o Goo subir (smoke por autorização, saídas novas, originais intactos)
 
