@@ -99,3 +99,11 @@ Nenhum teste de importação foi executado depois que o smoke falhou. A renderiz
 - Saídas desta rodada: `arte/cao-corpo/goo-smoke-lldb.blend` e `direcao/goo-smoke-lldb.json`. Os arquivos `goo-smoke.blend` e `goo-smoke.json` foram restaurados do git (são as provas do vanilla 4.1.1 do T2).
 - Leitura: o crash não é determinístico no `nil` do dispositivo. Ou depende do contexto de execução, ou é uma corrida que o depurador altera (breakpoint muda o tempo). Ainda não separado. Hipótese: corrida na inicialização do Metal fora do depurador.
 - Ruído à parte, não é o crash: vários add-ons (`io_scene_fbx`, `io_scene_gltf2`) falham com `poll_file_object_drop`, que o próprio relato já citava como incompatibilidade do add-on empacotado.
+
+## Teste no Terminal do dono — 15/12
+
+- Mesmo smoke (`scripts/goo-smoke-minimo.py`, `TMPDIR` no workspace), rodado por Hako no Terminal.app, sem depurador: **exit=0** e `GOO_SMOKE_OK` (4.1.0 Goo Engine).
+- Histórico do mesmo Mac e build: duas falhas (exit 139) no contexto do agente; uma execução com lldb no agente, sem falha; uma execução no Terminal do dono, sem falha.
+- Leitura: o crash não se reproduziu fora do contexto do agente. Hipótese (não verificada): o contexto de execução do agente (shell sem sessão GUI) ou a corrida de inicialização. Não dá para afirmar causa sem mais rodadas.
+- Log local: `direcao/goo-smoke-hako.log` (ignorado pelo git).
+- As provas do vanilla 4.1.1 foram restauradas do git após o teste.
