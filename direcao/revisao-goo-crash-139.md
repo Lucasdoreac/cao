@@ -90,3 +90,12 @@ Nenhum teste de importação foi executado depois que o smoke falhou. A renderiz
 - Não reproduziu: o programa mínimo com SDK 27.2 e alvo 11.0, sozinho e dentro de um `.app` com o `Info.plist` do Goo e assinatura ad-hoc, recebe `Apple M1`. A causa do `nil` segue em aberto.
 - Upstream: o repositório tem branches até `blender-v4.5-release` (4.5.10, 2026-05) e `goo-engine-v4.4-release` (2026-11). A issue #114 trata de suporte Metal experimental (crash no Material Preview, 4.3). Lá um colaborador relata que o 4.1 compilado por ele funciona no Mac. `goo-engine-v4.3-release` reverteu "Experimental Metal Support" em 2026-09.
 - Próximo teste discriminante (precisa de ok, porque roda o Goo): `lldb` com breakpoint em `MTLCreateSystemDefaultDevice` para ver o retorno e o que roda antes. Alternativa: aplicar localmente a checagem `device == nil` e recompilar.
+
+## Rodada no lldb — 15/12 (uma execução, autorizada)
+
+- Comando: `lldb` com breakpoint em `MTLCreateSystemDefaultDevice`, depois `scripts/goo-smoke-minimo.py` no Goo, `TMPDIR` no workspace. Log em `direcao/goo-lldb-device.log`.
+- Resultado: **não travou**. O processo saiu com status 0 e o smoke imprimiu `GOO_SMOKE_OK` (versão 4.1.0 Goo Engine, `model_imported: false`).
+- Ponto verificado: no `finish` de `MTLCreateSystemDefaultDevice`, `x0 = 0x7712b78000` (ponteiro válido, não `nil`), voltando para `metal_is_supported+100`.
+- Saídas desta rodada: `arte/cao-corpo/goo-smoke-lldb.blend` e `direcao/goo-smoke-lldb.json`. Os arquivos `goo-smoke.blend` e `goo-smoke.json` foram restaurados do git (são as provas do vanilla 4.1.1 do T2).
+- Leitura: o crash não é determinístico no `nil` do dispositivo. Ou depende do contexto de execução, ou é uma corrida que o depurador altera (breakpoint muda o tempo). Ainda não separado. Hipótese: corrida na inicialização do Metal fora do depurador.
+- Ruído à parte, não é o crash: vários add-ons (`io_scene_fbx`, `io_scene_gltf2`) falham com `poll_file_object_drop`, que o próprio relato já citava como incompatibilidade do add-on empacotado.
