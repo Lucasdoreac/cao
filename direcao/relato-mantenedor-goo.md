@@ -45,6 +45,8 @@ O script só cria uma cena vazia e salva um `.blend`. Reproduzi duas vezes, com 
 
 **Sugestão de correção mínima:** checar `device == nil` antes do `strstr` e devolver `false`, para cair no aviso de GPU sem suporte em vez de travar.
 
+**Estado atual:** o crash ocorreu em execuções feitas a partir de um shell de agente (sem sessão gráfica), mas não em um Terminal do usuário nem sob `lldb`. Não sei a causa.
+
 **Pergunta:** alguém já viu `MTLCreateSystemDefaultDevice()` voltar `nil` num build próprio no macOS 26/27? Há flag de build recomendada para Mac? Posso testar e devolver o resultado.
 
 Obrigado!
@@ -87,6 +89,8 @@ The script only creates an empty scene and saves a `.blend`. Reproduced twice, w
 **What does not reproduce:** a minimal program that only calls `MTLCreateSystemDefaultDevice()`, built with the same SDK 27.2 and target 11.0, even inside a `.app` with Goo's `Info.plist` and ad-hoc signing, gets `Apple M1` on the same Mac and context. The cause of the `nil` is still open.
 
 **Minimal fix suggestion:** check `device == nil` before `strstr` and return `false`, so it falls back to the unsupported-GPU message instead of crashing.
+
+**Current status:** the crash happened in runs started from an agent shell (no graphical session), but not from a user Terminal or under `lldb`. I don't know the cause.
 
 **Question:** has anyone seen `MTLCreateSystemDefaultDevice()` return `nil` in a self-built Goo on macOS 26/27? Any recommended build flags for Mac? Happy to test and report back.
 
