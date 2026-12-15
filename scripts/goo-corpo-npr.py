@@ -25,7 +25,8 @@ for o in corpo:
 bpy.context.view_layer.objects.active = corpo[0]
 
 MODO = os.environ.get('CAO_NPR_MODO', 'faixas+contorno')
-r1 = bpy.ops.hako_npr.build_toon() if MODO == 'faixas+contorno' else {'FINISHED'}
+TEXTURA = os.environ.get('CAO_NPR_TEXTURA', '')
+r1 = bpy.ops.hako_npr.build_toon(textura=TEXTURA) if MODO == 'faixas+contorno' else {'FINISHED'}
 r2 = bpy.ops.hako_npr.make_outline()
 print('NPR_OPS', r1, r2, [o.name for o in corpo])
 
