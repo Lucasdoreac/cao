@@ -7,8 +7,8 @@ from pathlib import Path
 ROOT = '/Users/lucascardoso/.paseo/worktrees/3sq38sfp/cao-corpo-inteiro'
 NPR_DIR = Path('/Users/lucascardoso/dev/estudos/experimentos/hako_npr')
 ENTRADA = os.path.join(ROOT, 'arte/cao-corpo/cao-corpo-goo-estatico.blend')
-SAIDA_BLEND = os.path.join(ROOT, 'arte/cao-corpo/cao-corpo-goo-npr.blend')
-SAIDA_PNG = os.path.join(ROOT, 'estudio/provas/cao-corpo-goo-npr.png')
+SAIDA_BLEND = os.path.join(ROOT, '.tmp-goo-npr/cena-npr.blend')
+SAIDA_PNG = os.path.join(ROOT, 'estudio/provas/cao-corpo-goo-npr.png' if os.environ.get('CAO_NPR_MODO', 'faixas+contorno') == 'faixas+contorno' else 'estudio/provas/cao-corpo-goo-contorno.png')
 
 spec = importlib.util.spec_from_file_location('hako_npr', NPR_DIR / '__init__.py',
                                               submodule_search_locations=[str(NPR_DIR)])
@@ -25,25 +25,33 @@ for o in corpo:
 bpy.context.view_layer.objects.active = corpo[0]
 
 # O add-on lê a cor base do Principled só quando ela não vem de nó; no corpo ela vem de
-# um Mix encadeado, e o fallback é cinza. Então uso como cor de referência a média dos pixels
-# do render Goo já aprovado (fundo preto fora), e ponho isso em diffuse_color.
+# texturas encadeadas. Como cor de referência, uso a média da textura de albedo do material
+# (TEX_IMAGE mais alta na cadeia), ignorando pixels quase pretos, e ponho em diffuse_color.
 import numpy as np
-REF_PNG = os.path.join(ROOT, 'estudio/provas/cao-corpo-goo-estatico.png')
-ref = bpy.data.images.load(REF_PNG, check_existing=False)
-px = np.empty(len(ref.pixels), dtype=np.float32)
-ref.pixels.foreach_get(px)
+def textura_albedo(material):
+    tree = material.node_tree
+    imgs = [n.image for n in tree.nodes if n.type == 'TEX_IMAGE' and n.image is not None]
+    return max(imgs, key=lambda im: im.size[0] * im.size[1]) if imgs else None
+MODO_COR = os.environ.get('CAO_NPR_MODO', 'faixas+contorno') == 'faixas+contorno'
+ref_img = textura_albedo(bpy.data.materials['Material | CAO pintado Goo'])
+px = np.empty(len(ref_img.pixels), dtype=np.float32)
+ref_img.pixels.foreach_get(px)
 rgb = px.reshape(-1, 4)[:, :3]
 lum = rgb @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
 cor_ref = rgb[lum > 0.05].mean(axis=0)
-bpy.data.images.remove(ref)
 COR_REF = tuple(float(c) for c in cor_ref)
+for o in corpo:
+    for slot in o.material_slots:
+        if slot.material is not None and MODO_COR:
+            slot.material.diffuse_color = (*COR_REF, 1.0)
 print('COR_REF', [round(c, 3) for c in COR_REF])
 for o in corpo:
     for slot in o.material_slots:
         if slot.material is not None:
             slot.material.diffuse_color = (*COR_REF, 1.0)
 
-r1 = bpy.ops.hako_npr.build_toon()
+MODO = os.environ.get('CAO_NPR_MODO', 'faixas+contorno')
+r1 = bpy.ops.hako_npr.build_toon() if MODO == 'faixas+contorno' else {'FINISHED'}
 r2 = bpy.ops.hako_npr.make_outline()
 print('NPR_OPS', r1, r2, [o.name for o in corpo])
 
