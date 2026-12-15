@@ -19,8 +19,15 @@ SAIDA_PNG = os.path.join(ROOT, f'estudio/provas/cao-corpo-goo-estatico{SUFIXO}.p
 RELATORIO = os.path.join(ROOT, f'direcao/cao-corpo-goo-estatico{SUFIXO}.json')
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-if not hasattr(bpy.ops.import_scene, 'gltf'):
-    bpy.ops.preferences.addon_enable(module='io_scene_gltf2')
+# Goo 4.1 traz io_scene_gltf2 mais novo que bpy_extras.io_utils: falta poll_file_object_drop
+# (só usada para arrastar arquivos na UI). Shim mínimo, testado no piloto do Goo.
+import bpy_extras.io_utils as _io_utils
+if not hasattr(_io_utils, 'poll_file_object_drop'):
+    _io_utils.poll_file_object_drop = lambda context: False
+# Reativa sempre: no arranque o add-on já falhou antes do shim, e o operador some.
+import addon_utils
+addon_utils.disable('io_scene_gltf2', default_set=False)
+addon_utils.enable('io_scene_gltf2', default_set=True, handle_error=lambda e: print('GLTF_ENABLE_ERR', e))
 bpy.ops.import_scene.gltf(filepath=ENTRADA, import_pack_images=True, guess_original_bind_pose=False)
 
 # O importador glTF cria formas de osso (Icosphere) na coleção 'glTF_not_exported';
