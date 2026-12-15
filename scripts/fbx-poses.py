@@ -1,8 +1,10 @@
 # Prova do rig: tres poses bem distintas, uma renderizacao para cada.
 import math
 import bpy
+import os
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
-bpy.ops.wm.open_mainfile(filepath="/Users/lucascardoso/.paseo/worktrees/3sq38sfp/icone-cao/arte/cao-corpo/cao-corpo-preparado-rig.blend")
+bpy.ops.wm.open_mainfile(filepath=os.path.join(ROOT, 'arte/cao-corpo/cao-corpo-preparado-rig.blend'))
 
 rig = bpy.data.objects["cao-rig"]
 
@@ -60,7 +62,7 @@ for nome, fn in POSES:
         pb.rotation_euler = (0, 0, 0)
     fn()
     bpy.context.view_layer.update()
-    cena.render.filepath = "//../arte/cao-corpo/pose-" + nome + ".png"
+    cena.render.filepath = os.path.join(ROOT, 'arte/cao-corpo', "pose-" + nome + ".png")
     bpy.ops.render.render(write_still=True)
     print("POSE OK", nome)
 

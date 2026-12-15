@@ -2,10 +2,10 @@
 # anatomica (sem braço puxando perna) e prende as pecas inferiores ao osso
 # certo. Salva o .blend e reexporta o GLB do rig.
 # Uso: blender -b --factory-startup --python scripts/fbx-conserta-rig.py
-import bpy, bmesh, sys
+import bpy, bmesh, sys, os
 import numpy as np
 
-BASE = "/Users/lucascardoso/.paseo/worktrees/3sq38sfp/icone-cao"
+BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 bpy.ops.wm.open_mainfile(filepath=f"{BASE}/arte/cao-corpo/cao-corpo-preparado-rig.blend")
 obj = bpy.data.objects['material']
 arma = bpy.data.objects['cao-rig']

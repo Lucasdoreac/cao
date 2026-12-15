@@ -1,0 +1,15 @@
+# Blender 4.1.0, Commit date: 2024-10-15 13:59, Hash 8457395892be
+
+# backtrace
+0   Blender                             0x0000000100ae2c74 BLI_system_backtrace + 56
+1   Blender                             0x00000001002e8504 _ZL16sig_handle_crashi + 356
+2   libsystem_platform.dylib            0x000000019b255144 _sigtramp + 56
+3   libsystem_platform.dylib            0x000000019b252c40 _platform_strstr + 48
+4   Blender                             0x0000000103dc5dec _ZN7blender3gpu10MTLBackend18metal_is_supportedEv + 312
+5   Blender                             0x0000000103cd5384 GPU_backend_type_selection_detect + 156
+6   Blender                             0x0000000100b43ca8 _Z19wm_homefile_read_exP8bContextPK21wmHomeFileRead_ParamsP10ReportListPP21wmFileReadPost_Params + 1556
+7   Blender                             0x0000000100b4d558 _Z7WM_initP8bContextiPPKc + 308
+8   Blender                             0x00000001002e4080 main + 772
+9   dyld                                0x000000019611cf90 start + 6652
+
+# Python backtrace

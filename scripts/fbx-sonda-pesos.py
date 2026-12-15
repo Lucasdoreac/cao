@@ -1,9 +1,11 @@
 # Sonda: pesos de vertices-chave e deslocamento real por regiao ao girar o braco.
 import bpy
+import os
 from math import radians
 from mathutils import Vector
 
-bpy.ops.wm.open_mainfile(filepath="/Users/lucascardoso/.paseo/worktrees/3sq38sfp/icone-cao/arte/cao-corpo/cao-corpo-preparado-rig.blend")
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+bpy.ops.wm.open_mainfile(filepath=os.path.join(ROOT, 'arte/cao-corpo/cao-corpo-preparado-rig.blend'))
 rig = bpy.data.objects["cao-rig"]
 obj = bpy.data.objects["material"]
 print("MODS:", [(m.type, m.object.name if m.type == "ARMATURE" else "", m.use_vertex_groups) for m in obj.modifiers])
