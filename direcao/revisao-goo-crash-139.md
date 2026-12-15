@@ -59,7 +59,25 @@ Os logs anteriores `goo-piloto-startup.log` e `goo-cao-pintura.log` também regi
 - `direcao/goo-smoke-tmpdir.log`: stdout/stderr da reprodução com tempdir no workspace.
 - `direcao/goo-smoke-tmpdir-crash.txt`: backtrace gerado nessa reprodução.
 - `direcao/revisao-goo-crash-139.md`: fatos, hipóteses e próximos testes discriminantes.
-- Ausentes por falha de inicialização: `arte/cao-corpo/goo-smoke.blend` e `direcao/goo-smoke.json`.
+- `arte/cao-corpo/goo-smoke.blend` e `direcao/goo-smoke.json`: agora existem, mas foram criados pelo T2 com o vanilla 4.1.1 (campo `version: 4.1.1`); antes disto não existiam porque o Goo falhava na inicialização. Não comprovam render no Goo.
 - O `.blend1` removido não está incluído no commit e não será reconstruído.
 
 Nenhum teste de importação foi executado depois que o smoke falhou. A renderização Goo e a cena Goo editável permanecem não validadas. O 139 ocorre durante o caminho de detecção Metal observado no dump; o gatilho continua indeterminado.
+
+## Resultado do T2 (15/12, autorizado por Hako)
+
+**Fatos:**
+- Vanilla Blender 4.1.1 oficial (DMG de download.blender.org, hash `e1743a0317bc`, instalado em `~/Applications/Blender-4.1-LTS.app`, sem alterar apps existentes) executou o mesmo smoke com `TMPDIR` no workspace e saiu com `exit=0`.
+- Saídas verificáveis: `direcao/goo-smoke.json` (version `4.1.1`, engine `BLENDER_EEVEE`, 1 objeto) e `arte/cao-corpo/goo-smoke.blend` (824 KB). Nenhum crash report em `.tmp-goo-t2/` (vazio).
+- `codesign -dv`: Goo = `adhoc, linker-signed`, flags `0x20002`, `Info.plist=not bound`, identifier `Blender`. Vanilla 4.1.1 = bundle assinado com hardened runtime (`0x10000`) e timestamp, identifier `org.blenderfoundation.blender`.
+- `log show` (janela de 3h): às 12:12:55 um processo `Blender` (pid 16101, binário não identificado) registrou `(Metal) Metal compiler process merging enabled`; às 13:44 o processo do T2 (pid 24944). A linha das 12:12 é ambígua e não foi usada como prova.
+
+**Conclusões:**
+- H1 (código da era 4.1 incompatível com macOS 27.x) está **falsificada** para o build oficial: o vanilla 4.1.1 inicializa e renderiza neste host.
+- O problema é específico do build/packaging do Goo (H2). Hipótese viva, não verificada: a assinatura `adhoc/linker-signed` com `Info.plist=not bound` interage mal com o stack Metal do macOS 27.x.
+- T3 (outro Mac) descartada: Hako confirmou que não há outro Mac. T1 (Goo no Terminal do usuário) ficou opcional: como o vanilla rodou na mesma sessão do agente, "contexto de sessão" deixou de ser explicação provável.
+
+**Caminhos de continuação (requerem decisão de Hako):**
+1. Reportar ao mantenedor do Goo com `direcao/goo-smoke-tmpdir-crash.txt` + hash `8457395892be` + evidência de que vanilla 4.1.1 funciona no mesmo host.
+2. Ambiente intermediário: usar vanilla 4.1.1 para importar `cao-corpo-rig.glb` e gerar render estático do corpo, com rótulo explícito "prova vanilla 4.1.1, não validação Goo". Limitação: vanilla 4.1.1 não tem o add-on `hako_npr` nem os light groups do Goo; a fidelidade NPR continua sem validação.
+3. Um novo smoke do Goo só com nova autorização explícita.
