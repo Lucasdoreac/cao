@@ -1,6 +1,6 @@
 # Relato ao mantenedor do Goo Engine (rascunho — Hako envia)
 
-**Para onde enviar:** o projeto não registra o canal. O Goo Engine é distribuído pela Dillon Goo Studios (a confirmar). Use o canal de suporte oficial de onde o build foi baixado. Não anexar nada além do dump e deste texto.
+**Para onde enviar:** o projeto não registra o canal. O Goo Engine é distribuído pela Dillon Goo Studios (a confirmar). Use o canal de suporte oficial de onde o build foi baixado. Não anexar nada além dos dois arquivos abaixo e deste texto.
 
 **Anexos:** `direcao/goo-smoke-tmpdir-crash.txt` (dump do crash) e `direcao/host-evidencia-goo.txt` (sistema, Metal, DMG e assinaturas).
 
