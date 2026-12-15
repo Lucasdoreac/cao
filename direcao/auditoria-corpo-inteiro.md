@@ -1,0 +1,51 @@
+# Auditoria do CAO de corpo inteiro
+
+Data: 15/12/2026. Inspeção do material integrado de `icone-cao`; arquivos do worktree antigo não foram alterados.
+
+## Quadro visual
+
+Direção a preservar: aço azul-petróleo, cobre gasto com rebites, lente O âmbar e pinceladas visíveis. A imagem `conceito-pintado.png` é paintover; ela não comprova geometria ou materiais do arquivo Blender. `cao-estilo-pintado.png` é uma renderização NPR separada, azul e chapada, também sem as pinceladas e o desgaste da referência. O corpo inteiro precisa passar por uma comparação estática própria antes de receber movimento.
+
+## Estado medido
+
+- `arte/cao-corpo/cao-corpo-preparado-rig.blend`: Blender 5.3.1 leu o arquivo após o suporte ao contêiner Zstandard. A malha principal tem 94.651 vértices e 189.112 faces; há duas malhas auxiliares com 438 e 333 vértices. O rig da malha principal tem 20 grupos de vértices. As quatro imagens PBR 4096×4096 estão empacotadas no `.blend`.
+- `arte/cao-corpo/cao-corpo-rig.glb`: três malhas (197.187, 767 e 591 vértices), uma skin e 25 nós. Não contém atributos de cor de vértice.
+- `arte/cao-corpo/cao-corpo-vestido.glb`: sete uniformes. Astronauta, bombeiro, chef, mecânico, médico e policial têm as mesmas posições, juntas e pesos (100.823 vértices; hashes iguais). A variação de cor não altera sua forma. Criadora tem 99.443 vértices após o alisamento, mas ainda deriva do recorte da mesma malha de armadura.
+- Provas estáticas integradas em `estudio/provas/corpo-descanso-criadora.png` e `estudio/provas/corpo-apontando-criadora.png`: aparecem pontas e ferragens atravessando a roupa, bordas abertas na região dos ombros e rasgos/saliências na pose apontando. Os detalhes dourados são cor em vértices, não debrum contínuo modelado.
+- Reexecução de `node estudio/sonda-esticados.mjs --pose=apontando`: 269 vértices tiveram aumento de aresta acima de 2 cm; o pior caso foi 9,1 cm na junção ombro/braço. Isso mede deformação da malha e não mede triângulos de interseção entre roupa e corpo.
+
+## Causa do render lavado
+
+- A cena-base já tinha a câmera ativa `camara`, uma Sun `luz` a 4 W, `AgX` com exposição 0 e mundo em força 0,05. O sinal legado `use_nodes` estava ativo, mas não havia grupo de nós compositor (`compositing_node_group=None`); não havia grade de cor no compositor.
+- O material `Material` da malha mantém o mapa PBR sRGB no `Base Color`, mapa normal não-colorido, além dos mapas de roughness e metallic. As imagens estão empacotadas. O mapa de cor tem média RGB 57,7/42,5/35,2 em 8 bits, após redução para 512×512: a textura base já é escura.
+- O primeiro script deixou a Sun ativa e acrescentou três áreas a 380/460/520 W; também adicionou outra câmera e elevou a força do mundo a 0,35. O par `estudio/provas/luz-herdada-desligada.png` / `estudio/provas/luz-herdada-ativa.png` mantém essas áreas e alterna só a Sun: quase não há diferença. A Sun herdada não é a causa.
+- A hipótese confirmada é o excesso de energia das três áreas, somado à força de mundo elevada. A comparação de 100% para 10% (380/460/520 W → 38/46/52 W) escurece o corpo, restaura a leitura de aço/cobre e mantém a lente O âmbar. Retornar o mundo a 0,05 recupera mais contraste. `AgX` e exposição 0 foram mantidos, então a transformação de cor não explica sozinha o lavado.
+- `scripts/fbx-roupao-estatico.py` agora esconde a Sun herdada apenas na cópia de estudo, reutiliza a câmera existente e mantém o material PBR do corpo. A cópia salva usa três áreas a 38/46/52 W, mundo a 0,05 e `AgX`/exposure 0. O arquivo-base permanece sem alteração.
+- `estudio/provas/comparacao-corpo-roupao-luzes.png` compara o CAO escuro em repouso, o piloto com luz a 100%, o piloto corrigido a 10% e o conceito pintado. O conceito mostra só a cabeça; não é alvo de corpo inteiro.
+
+## Veredito
+
+**Rig: AJUSTAR.** A máscara topológica de `scripts/fbx-conserta-rig.py` removeu o esticamento de 25,4 cm documentado na versão anterior, mas a pose apontando ainda chega a 9,1 cm e mostra falha localizada no ombro.
+
+**Uniformes: REFAZER.** A segmentação atual em `scripts/fbx-uniforme.py` recorta e infla a armadura por altura; não cria peças externas de tecido. Seis uniformes compartilham a mesma superfície. O roupão alisado reduz algumas saliências, mas mantém a dependência da topologia e dos recortes do corpo.
+
+## Limites desta auditoria
+
+- O GLB prova a forma e os pesos exportados; sozinho não prova interseções nem a aparência em todas as poses.
+- As provas PNG mostram o enquadramento publicado pelo estúdio; não substituem inspeção de close-up ou medição de interseção.
+- A render NPR estudada é uma cabeça, não o corpo vestido. Não foi assumido que o `.blend` contenha o acabamento do paintover.
+- O `.blend` está no formato Blender 5.x e não abre no Blender Goo 4.1. A leitura foi feita no Blender 5.3.1; não foi validado no Goo 4.1.
+
+## Piloto estático e pendências
+
+`scripts/fbx-roupao-estatico.py` cria o tecido como geometria própria, com frisos contínuos separados; o material do corpo, suas placas, cobre e lente permanecem editáveis no `.blend`. A imagem final é `estudio/provas/corpo-roupao-estatico.png` e a cena é `arte/cao-corpo/cao-corpo-roupao-estatico.blend`.
+
+**Status: piloto de vestuário, estático e não rigado; não aprovado como arte final.** A geometria do robe não tem armature modifier nem pesos, portanto não deve ser usada nas poses do estúdio. O material de veludo e sua paleta ainda são estudo; o resultado não reproduz o acabamento Arcane/pictórico da referência. Não existe imagem-alvo de corpo inteiro aprovada nesta etapa, e `conceito-pintado.png` é paintover apenas da cabeça.
+
+O piloto `cao-corpo-roupao-estatico.blend` e seu PNG foram gerados no Blender 5.3.1. O Blender Goo 4.1 rejeita esse `.blend`; esse PNG comprova apenas a renderização no Blender 5.3.1, não uma cena editável/validada no Goo.
+
+A tentativa seguinte está preparada em `scripts/goo-corpo-pintado.py`: importar `cao-corpo-rig.glb`, preservar malhas/armature e reconstruir nós editáveis de bandas, pincel e micro-relevo. A importação foi tentada no console do Goo 4.1, mas não produziu arquivo nem imagem. A tentativa em `--background --python` encerrou com código 139 antes de gerar prova; não há evidência para atribuir o encerramento ao GLB ou aos nós. Portanto, ainda não há renderização estática validada no Goo. A limitação atual é operacional: conseguir executar a importação no Goo 4.1 nesta máquina.
+
+O smoke sem GLB foi repetido uma vez com `TMPDIR` apontando para `.tmp-goo-smoke` dentro do workspace. O processo saiu com 139. `direcao/goo-smoke-tmpdir.log` registra Blender 4.1.0 Goo Engine; o dump `direcao/goo-smoke-tmpdir-crash.txt` localiza o encerramento em `MTLBackend::metal_is_supported()` durante `WM_init`, antes do script Python. O tempdir interno permitiu salvar o crash report, mas não corrigiu o 139. Não houve `.blend` nem JSON; o script não conseguiu ler a engine por `bpy`. A pasta temporária criada para essa execução foi removida. **Registro de segurança:** durante a limpeza anterior, removi `arte/cao-corpo/cao-corpo-roupao-estatico.blend1`; o backup não foi recriado e não será reconstruído com dados inventados. **O ponto do crash está localizado no backtrace, mas a causa-raiz permanece indeterminada.** Nenhuma importação GLB foi tentada depois da falha. Detalhes e revisão do script em `direcao/revisao-goo-crash-139.md`.
+
+**Meta aberta:** importar `arte/cao-corpo/cao-corpo-rig.glb` (ou outro formato confirmado como suportado) no Goo 4.1, manter as malhas e o rig, reconstruir materiais/nós pictóricos editáveis e validar uma renderização estática do CAO inteiro no próprio Goo. A fidelidade Arcane/pictórica não foi alcançada; o robe continua estudo de vestuário, estático e não rigado, e `conceito-pintado.png` é paintover apenas da cabeça. Movimento continua bloqueado até a revisão estática passar.

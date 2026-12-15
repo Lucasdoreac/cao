@@ -2,11 +2,11 @@
 # vertice unico, peso 1) em vez de parent BONE, cuja cadeia de matrizes
 # afundou as pecas na pose. Reexporta o GLB do rig.
 # Uso: blender -b --factory-startup --python scripts/fbx-prende-pecas.py
-import bpy
+import bpy, os
 from mathutils import Matrix
 import numpy as np
 
-BASE = "/Users/lucascardoso/.paseo/worktrees/3sq38sfp/icone-cao"
+BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 bpy.ops.wm.open_mainfile(filepath=f"{BASE}/arte/cao-corpo/cao-corpo-preparado-rig.blend")
 arma = bpy.data.objects['cao-rig']
 
