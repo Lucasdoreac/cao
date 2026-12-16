@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Inspeciona FBX</title></head>
+<body>
+<script type="module">
+// Abre um FBX com o FBXLoader do three e descreve a cena: objetos, malhas, materiais e animações.
+// O caminho do arquivo vem na consulta: ?fbx=<caminho relativo à raiz do projeto>
+import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
+
+const caminho = '/' + new URLSearchParams(location.search).get('fbx').replace(/^\//, '');
+const resposta = await fetch(caminho);
+if (!resposta.ok) { window.__resultado = { erro: `fetch ${resposta.status} em ${caminho}` }; window.__pronto = true; throw new Error('fetch falhou'); }
+const buffer = await resposta.arrayBuffer();
+const grupo = new FBXLoader().parse(buffer, '');
+try {
+  window.__resultado = descrever(grupo);
+} catch (erro) {
+  window.__resultado = { erro: String(erro && erro.stack || erro) };
+}
+window.__pronto = true;
+
+function descrever(grupo) {
+  function malha(m) {
+    const g = m.geometry;
+    if (!g) return { nome: m.name, vazio: true };
+    return {
+      nome: m.name || '(sem nome)',
+      vertices: g.attributes.position ? g.attributes.position.count : 0,
+      uv: g.attributes.uv ? 1 : 0,
+      uv2: g.attributes.uv1 || g.attributes.uv2 ? 1 : 0,
+      pele: g.attributes.skinIndex ? 1 : 0,
+      materiais: (Array.isArray(m.material) ? m.material : [m.material]).map((x) => x && x.name).filter(Boolean),
+    };
+  }
+
+  function andar(o, lista) {
+    const item = { nome: o.name || '(sem nome)', tipo: o.type, filhos: o.children.length };
+    if (o.isMesh) item.malha = malha(o);
+    if (o.isBone) item.osso = true;
+    if (o.isArmature) item.armadura = true;
+    lista.push(item);
+    for (const filho of o.children) andar(filho, lista);
+  }
+
+  const objetos = [];
+  andar(grupo, objetos);
+  return {
+    animacoes: (grupo.animations || []).map((a) => ({ nome: a.name, duracao: Number(a.duration.toFixed(2)), trilhas: a.tracks.length })),
+    objetos,
+    bytes: buffer.byteLength,
+  };
+}
+</script>
+</body>
+</html>

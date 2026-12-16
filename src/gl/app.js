@@ -5,7 +5,7 @@
 // o Lenis e desenha.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, WebGLRenderTarget, HalfFloatType,
-  Color, Fog, HemisphereLight, DirectionalLight, PointLight,
+  Color, Fog, PointLight,
   Mesh, PlaneGeometry, ShaderMaterial, Vector3, Vector2, AdditiveBlending, CylinderGeometry,
   DoubleSide, MathUtils,
 } from 'three';
@@ -20,6 +20,7 @@ import { criarFibras } from './fibras.js';
 import { geometrias, criarCao, abrir, suave, PECAS_DO_PROJETO, FIXAS, CAPAS } from './cao.js';
 import { criarTransicao } from './transicao.js';
 import { criarMolde, prepararMolde } from './molde.js';
+import { criarMaterialBancada, luzesDeOficina } from './bancada.js';
 
 const BASE = import.meta.env.BASE_URL;
 const html = document.documentElement;
@@ -211,12 +212,6 @@ function enquadrar(camera, w, h, deslocamentoMovel = 0.27) {
   camera.updateProjectionMatrix();
 }
 
-function luzesDeOficina(cena) {
-  cena.add(new HemisphereLight(0xffe3c0, 0x1e0e0a, 0.9));
-  const chave = new DirectionalLight(0xffe2b0, 2.4); chave.position.set(-4, 5, 7); cena.add(chave);
-  const recorte = new DirectionalLight(new Color('#ff6a1a'), 1.6); recorte.position.set(6, 1, -3); cena.add(recorte);
-}
-
 function cenaAbertura(geos, foto, dados, bancada) {
   const cena = new Scene();
   cena.background = new Color('#0B0D0C');
@@ -402,26 +397,4 @@ function cenaContato(geos, foto, dados, bancada) {
       feixe.material.uniforms.uForca.value = 0.45 * entrada;
     },
   };
-}
-
-/**
- * Bancada: grade ortogonal fina com marcas maiores a cada 2 unidades, que some nas bordas.
- * É o fundo da página: desenhada primeiro (renderOrder -1) e sem gravar profundidade, para os
- * furos da máscara atravessarem o fundo e mostrarem o circuito "por trás" dele.
- */
-function criarMaterialBancada(deitada = false, forca = 1) {
-  return new ShaderMaterial({
-    depthWrite: false,
-    uniforms: { uLinha: { value: new Color('#ECEFEA').multiplyScalar(forca) } },
-    vertexShader: 'varying vec3 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-    fragmentShader: `
-      uniform vec3 uLinha; varying vec3 vP;
-      float grade(vec2 p, float passo, float esp){ vec2 g=abs(fract(p/passo-.5)-.5)/fwidth(p/passo); return 1.-min(min(g.x,g.y)/esp,1.); }
-      void main(){
-        vec2 p = ${deitada ? 'vP.xz' : 'vP.xy'};
-        float fina = grade(p, .5, 1.) * .05, grossa = grade(p, 2., 1.2) * .12;
-        float sumir = 1. - smoothstep(6., 22., length(p));
-        gl_FragColor = vec4(uLinha * (fina + grossa) * sumir, 1.);
-      }`,
-  });
 }

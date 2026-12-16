@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Renderiza FBX</title></head>
+<body>
+<script type="module">
+// Carrega o FBX, enquadra a câmera e desenha um quadro para captura.
+// Consulta: ?fbx=<caminho da raiz>&fundo=<hex opcional>
+import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
+import {
+  WebGLRenderer, PerspectiveCamera, Scene, HemisphereLight, DirectionalLight,
+  Color, Box3, Vector3, SRGBColorSpace, ACESFilmicToneMapping,
+} from 'three';
+
+try {
+  const consulta = new URLSearchParams(location.search);
+  const caminho = '/' + consulta.get('fbx').replace(/^\//, '');
+  const resposta = await fetch(caminho);
+  if (!resposta.ok) throw new Error(`fetch ${resposta.status}`);
+  const buffer = await resposta.arrayBuffer();
+  const grupo = new FBXLoader().parse(buffer, '');
+
+  // Acha malhas de verdade e calcula a caixa pela geometria (setFromObject pode vir vazio).
+  const malhas = [];
+  grupo.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes.position) malhas.push(o); });
+  if (!malhas.length) throw new Error('nenhuma malha com posição no arquivo');
+  // Amostra e contagem de NaN na posição (para diagnosticar arquivo corrompido).
+  const pos = malhas[0].geometry.attributes.position;
+  let nan = 0; const amostra = [];
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) nan++;
+    else if (amostra.length < 9) amostra.push(x, y, z);
+  }
+  window.__nan = { total: pos.count, nan, amostra };
+  // Limpa NaN e descarta lixo fora de escala: mediana como referência, corte em 50x.
+  const array = pos.array;
+  const medias = [];
+  for (let eixo = 0; eixo < 3; eixo++) {
+    const passo = Math.max(1, Math.floor(pos.count / 50000));
+    const amostras = [];
+    for (let i = eixo; i < array.length; i += 3 * passo) if (Number.isFinite(array[i])) amostras.push(Math.abs(array[i]));
+    amostras.sort((a, b) => a - b);
+    medias.push(amostras[Math.floor(amostras.length / 2)] || 1);
+  }
+  const corte = [0, 1, 2].map((e) => Math.max(medias[e] * 50, 1e-6));
+  let descartados = 0;
+  for (let i = 0; i < array.length; i++) {
+    if (!Number.isFinite(array[i]) || Math.abs(array[i]) > corte[i % 3]) { array[i] = 0; descartados++; }
+  }
+  window.__corte = { medias, corte, descartados };
+  let caixa = null;
+  for (const m of malhas) {
+    m.geometry.computeBoundingBox();
+    const b = m.geometry.boundingBox;
+    caixa = caixa ? { min: caixa.min.min(b.min), max: caixa.max.max(b.max) } : { min: b.min.clone(), max: b.max.clone() };
+  }
+  caixa = new Box3(caixa.min, caixa.max);
+  // A caixa é da geometria local; a malha tem escala própria (aqui, 100). Passa para o mundo.
+  const escalaMundo = malhas[0].getWorldScale(new Vector3());
+  caixa.min.multiply(escalaMundo);
+  caixa.max.multiply(escalaMundo);
+
+  const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(900, 1200);
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  document.body.appendChild(renderer.domElement);
+
+  const centro = new Vector3(); caixa.getCenter(centro);
+  const tamanho = new Vector3(); caixa.getSize(tamanho);
+  const maior = Math.max(tamanho.x, tamanho.y, tamanho.z);
+
+  const cena = new Scene();
+  cena.background = new Color(consulta.get('fundo') || '#141917');
+  cena.add(grupo);
+  cena.add(new HemisphereLight(0xfff2e0, 0x444038, 3));
+  const chave = new DirectionalLight(0xffffff, 3.5);
+  chave.position.set(maior, maior * 1.5, maior * 2);
+  cena.add(chave);
+  const recorte2 = new DirectionalLight(0xffe0b0, 2);
+  recorte2.position.set(-maior, maior * 0.8, maior * 1.2);
+  cena.add(recorte2);
+  renderer.toneMappingExposure = 1.6;
+  const material = malhas[0].material;
+  const infoMaterial = {
+    tipo: material.type,
+    cor: material.color ? '#' + material.color.getHexString() : null,
+    temMapa: !!(material.map && material.map.image),
+    tamanhoMapa: material.map && material.map.image ? [material.map.image.width, material.map.image.height] : null,
+    metalness: material.metalness,
+    roughness: material.roughness,
+  };
+
+  const camera = new PerspectiveCamera(35, 0.75, maior / 1000, maior * 10);
+  camera.position.set(centro.x + tamanho.x * 0.4, centro.y + tamanho.y * 0.25, centro.z + maior * 2.2);
+  camera.lookAt(centro);
+  renderer.render(cena, camera);
+
+  window.__resultado = {
+    malhas: malhas.length,
+    nan: window.__nan,
+    corte: window.__corte,
+    caixa: { min: caixa.min.toArray(), max: caixa.max.toArray(), tamanho: tamanho.toArray(), centro: centro.toArray() },
+    camera: camera.position.toArray(),
+    material: infoMaterial,
+    primeira: malhas[0] ? { nome: malhas[0].name, vertices: malhas[0].geometry.attributes.position.count } : null,
+    desenhou: true,
+  };
+} catch (erro) {
+  window.__resultado = { erro: String(erro && erro.stack || erro) };
+}
+window.__pronto = true;
+</script>
+</body>
+</html>
