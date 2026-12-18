@@ -4,3 +4,7 @@ dist/
 *.log
 .DS_Store
 arte/cao-marx1/saida/
+
+# Saídas do estúdio (refeitas por node estudio/provas/rodar.mjs)
+estudio/saida/
+estudio/provas/*.mp4
