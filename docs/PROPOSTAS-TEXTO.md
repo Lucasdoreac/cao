@@ -112,12 +112,6 @@ Propostas:
 - **JSON-LD:** acrescentar `jobTitle` só se o Hako escolher um título que ele assine; e ligar a
   pessoa aos três projetos com `SoftwareSourceCode`, como no `cao`.
 
-## Fica para o cao
+## Busca da página do CAO
 
-- A imagem `public/og.jpg` mostra o parágrafo antigo da primeira tela ("Construo sistemas de IA
-  que param, conferem e pedem licença antes de agir."). O título continua o mesmo. Refazer a
-  captura quando o texto for aprovado (precisa do Chrome; não foi feito agora para não disputar
-  memória com a medição).
-- O canonical do `cao` aponta para ele mesmo, e o conteúdo repete boa parte da página
-  inicial de `lucasdoreac.github.io`. Se ele virar o site principal, o canonical e o sitemap
-  mudam junto.
+A configuração de `/cao/` e a decisão pendente estão no [texto da página](TEXTO-E-SEO.md).
