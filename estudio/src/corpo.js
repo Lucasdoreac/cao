@@ -193,7 +193,7 @@ function vestir() {
 
 // O Chromium segura o GLB no cache entre execuções; ?v= força a busca de novo.
 const glb = uniforme === 'roupao' ? 'cao-corpo-roupao-v4.glb' : uniforme ? 'cao-corpo-vestido.glb' : 'cao-corpo-rig.glb';
-const versao = params.get('v') ?? '1';
+const versao = params.get('v') ?? 'boca-oficial';
 new GLTFLoader().load(
   `${new URL(`../../arte/cao-corpo/${glb}`, import.meta.url).href}?v=${versao}`,
   (gltf) => {
