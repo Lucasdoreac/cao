@@ -104,7 +104,7 @@ mat_faixa.use_nodes = True
 pf = mat_faixa.node_tree.nodes['Principled BSDF']
 pf.inputs['Base Color'].default_value = (0.13, 0.015, 0.035, 1)
 pf.inputs['Roughness'].default_value = 0.8
-pf.inputs['Sheen Weight'].default_value = 0.6
+pf.inputs['Sheen Weight'].default_value = 0.0
 
 
 def ponto(z, r, cy, t):
@@ -268,10 +268,9 @@ def peso_manga(lado):
     c = rig.matrix_world @ fa.tail_local
     def fn(co):
         t = (co - a).dot((b - a).normalized()) / (b - a).length   # 0 ombro, 1 cotovelo
-        if t < 0.15:
-            s_ = suave(t, -0.2, 0.15)
-            return {f'shoulder.{lado}': 1 - s_, f'upper_arm.{lado}': s_}
-        s_ = suave(t, 0.85, 1.15)       # cotovelo: passa do braço ao antebraço
+        # manga presa só ao braço (sem osso do ombro): misturar com o ombro
+        # esticava 47 a 89 vértices ao erguer o braço (sonda de 2026-12-18)
+        s_ = suave(t, 0.75, 1.25)       # cotovelo: passa do braço ao antebraço
         return {f'upper_arm.{lado}': 1 - s_, f'forearm.{lado}': s_}
     return fn
 
@@ -280,6 +279,56 @@ for o in [roupao, gola, debrum, faixa, no] + pontas:
     pesa(o, peso_tronco)
 for o, lado in mangas:
     pesa(o, peso_manga(lado))
+
+
+def transfere(obj):
+    # Pesos do corpo pela face mais próxima (interpolada), suavizados; a saia
+    # (z < 0,30) volta aos pesos de saia, que não seguem a perna inteira.
+    saia = {v.index: {g.group: g.weight for g in v.groups} for v in obj.data.vertices if (obj.matrix_world @ v.co).z < 0.30}
+    dt = obj.modifiers.new('Pesos do corpo', 'DATA_TRANSFER')
+    dt.object = corpo
+    dt.use_vert_data = True
+    dt.data_types_verts = {'VGROUP_WEIGHTS'}
+    dt.vert_mapping = 'POLYINTERP_NEAREST'
+    dt.layers_vgroup_select_src = 'ALL'
+    dt.layers_vgroup_select_dst = 'NAME'
+    obj.modifiers.move(len(obj.modifiers) - 1, 0)
+    for x in bpy.context.view_layer.objects:
+        x.select_set(False)
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.modifier_apply(modifier=dt.name)
+    # suaviza (4 passos, metade própria e metade média dos vizinhos) e normaliza
+    nv, ng = len(obj.data.vertices), len(obj.vertex_groups)
+    W = np.zeros((nv, ng))
+    for v in obj.data.vertices:
+        for g in v.groups:
+            W[v.index, g.group] = g.weight
+    ed = np.array([e.vertices[:] for e in obj.data.edges])
+    grau = np.bincount(ed.ravel(), minlength=nv)[:, None].clip(1)
+    for _ in range(4):
+        soma = np.zeros_like(W)
+        np.add.at(soma, ed[:, 0], W[ed[:, 1]])
+        np.add.at(soma, ed[:, 1], W[ed[:, 0]])
+        W = 0.5 * W + 0.5 * soma / grau
+    W /= W.sum(1, keepdims=True).clip(1e-9)
+    for gi, g in enumerate(obj.vertex_groups):
+        g.remove(list(range(nv)))
+        for i in np.nonzero(W[:, gi] > 1e-3)[0]:
+            g.add([int(i)], float(W[i, gi]), 'REPLACE')
+    for i, pesos in saia.items():
+        for g in obj.vertex_groups:
+            g.remove([i])
+        for gi, w in pesos.items():
+            obj.vertex_groups[gi].add([i], w, 'REPLACE')
+
+
+# transfere() existe, mas piora (o corpo estica no ombro): 254 a 477 vértices
+# esticados contra 59 a 114 com os pesos procedurais (sonda de 2026-12-18).
+TRANSFERIR_DO_CORPO = False
+if TRANSFERIR_DO_CORPO:
+    for o in [roupao, gola, debrum, faixa, no] + pontas + [m for m, _ in mangas]:
+        transfere(o)
 # espessura e suavização só no corpo do roupão (depois da armadura)
 sol = roupao.modifiers.new('Espessura', 'SOLIDIFY')
 sol.thickness = 0.004
