@@ -197,10 +197,11 @@ for lado in ('L', 'R'):
     c = rig.matrix_world @ fa.tail_local
     sx = 1 if lado == 'L' else -1
     ombro = a + Vector((-0.04 * sx, 0, 0.02))
-    pts = [ombro.lerp(b, t) for t in (0, 0.33, 0.66, 1)] + [b.lerp(c, t) for t in (0.33, 0.66, 1.0)]
-    raios = [0.066, 0.062, 0.060, 0.060, 0.063, 0.068, 0.074]
+    pts = [ombro.lerp(b, t) for t in (0, 0.33, 0.66, 1)] + [b.lerp(c, t) for t in (0.33, 0.66, 0.92)]
+    raios = [0.064, 0.058, 0.054, 0.052, 0.050, 0.049, 0.050]
     m = tubo(f'manga.{lado}', pts, raios, voltas=20, mat=mat_veludo)
-    p = tubo(f'punho.{lado}', [c - (c - b).normalized() * 0.006, c + (c - b).normalized() * 0.004], [0.077, 0.077], voltas=20, mat=mat_ouro)
+    cp = b.lerp(c, 0.92)
+    p = tubo(f'punho.{lado}', [cp - (c - b).normalized() * 0.006, cp + (c - b).normalized() * 0.004], [0.053, 0.053], voltas=20, mat=mat_ouro)
     mangas += [(m, lado), (p, lado)]
 
 # 4. Faixa: anel na cintura com nó e duas pontas caídas à esquerda do centro.
@@ -261,17 +262,17 @@ def peso_tronco(co):
 
 def peso_manga(lado):
     ua = rig.data.bones[f'upper_arm.{lado}']
+    fa = rig.data.bones[f'forearm.{lado}']
     a = rig.matrix_world @ ua.head_local
-    b = rig.matrix_world @ ua.tail_local
+    b = rig.matrix_world @ fa.head_local
+    c = rig.matrix_world @ fa.tail_local
     def fn(co):
-        t = (co - a).dot((b - a).normalized()) / (b - a).length
+        t = (co - a).dot((b - a).normalized()) / (b - a).length   # 0 ombro, 1 cotovelo
         if t < 0.15:
-            s = suave(t, -0.2, 0.15)
-            return {f'shoulder.{lado}': 1 - s, f'upper_arm.{lado}': s}
-        if t < 0.85:
-            return {f'upper_arm.{lado}': 1.0}
-        s = suave(t, 0.85, 1.15)
-        return {f'upper_arm.{lado}': 1 - s, f'forearm.{lado}': s}
+            s_ = suave(t, -0.2, 0.15)
+            return {f'shoulder.{lado}': 1 - s_, f'upper_arm.{lado}': s_}
+        s_ = suave(t, 0.85, 1.15)       # cotovelo: passa do braço ao antebraço
+        return {f'upper_arm.{lado}': 1 - s_, f'forearm.{lado}': s_}
     return fn
 
 
@@ -286,7 +287,24 @@ sol.offset = 1
 for o in [roupao] + [m for m, _ in mangas[::2]]:
     o.modifiers.new('Suaviza', 'SUBSURF').levels = 1
 
+for o in bpy.data.objects:
+    o.select_set(False)
+pecas = [roupao, gola, debrum, faixa, no] + pontas + [m for m, _ in mangas]
+for o in pecas:
+    bpy.context.view_layer.objects.active = o
+    for m in list(o.modifiers):
+        if m.type != 'ARMATURE':
+            bpy.ops.object.modifier_apply(modifier=m.name)
+    o.select_set(True)
+bpy.context.view_layer.objects.active = roupao
+bpy.ops.object.join()
+roupao.name = 'uniforme-roupao'
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, 'arte/cao-corpo/cao-corpo-roupao-v4.blend'))
+for o in bpy.data.objects:
+    o.select_set(o.type in ('MESH', 'ARMATURE'))
+bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT, 'arte/cao-corpo/cao-corpo-roupao-v4.glb'), export_format='GLB',
+                          use_selection=True, export_image_format='AUTO', export_animations=False, export_skins=True)
+print('GLB OK')
 
 # 6. Provas das 4 poses (mesmas rotações de scripts/fbx-poses.py), câmera de frente.
 for o in bpy.data.objects:
@@ -316,10 +334,10 @@ cena.view_settings.view_transform = 'AgX'
 
 POSES = {
     'descanso': {},
-    # eixos deste rig medidos em 2026-12-18: Z abre para o lado (R +, L -), X - leva à frente
-    'aceno': {'upper_arm.R': (0, 0, 75), 'forearm.R': (0, 0, 80)},
+    # mesmos ângulos de estudio/src/corpo.js (Z abre para o lado: R +, L -)
+    'aceno': {'upper_arm.R': (0, 0, 115), 'forearm.R': (0, 0, 45)},
     'abertos': {'upper_arm.L': (0, 0, -80), 'upper_arm.R': (0, 0, 80)},
-    'apontando': {'upper_arm.L': (-80, 0, 0), 'head': (0, 0, -25)},
+    'apontando': {'upper_arm.R': (0, 0, 90), 'head': (0, 0, -20)},
 }
 for nome, rots in POSES.items():
     for pb in rig.pose.bones:
