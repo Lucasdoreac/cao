@@ -6,8 +6,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, WebGLRenderTarget, HalfFloatType,
   Color, Fog, PointLight,
-  Mesh, PlaneGeometry, ShaderMaterial, Vector3, Vector2, AdditiveBlending, CylinderGeometry,
-  DoubleSide, MathUtils,
+  Mesh, PlaneGeometry, Vector3, Vector2, MathUtils,
 } from 'three';
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing';
 import Lenis from 'lenis';
@@ -15,7 +14,7 @@ import Snap from 'lenis/snap';
 import { criarFoto } from './foto.js';
 import { criarEscudo, parteDoChapeu } from './escudo.js';
 import { criarVoz } from './voz.js';
-import { criarVisao, criarLeitura } from './visao.js';
+import { criarVisao, criarLeitura, criarFeixe, MODOS_VISAO } from './visao.js';
 import { criarFibras } from './fibras.js';
 import { geometrias, criarCao, abrir, suave, PECAS_DO_PROJETO, FIXAS, CAPAS } from './cao.js';
 import { criarTransicao } from './transicao.js';
@@ -55,10 +54,33 @@ export async function iniciar() {
   // DevTools: 8 programas, 59 ms de espera da GPU num quadro só, na primeira transição).
   const compilar = (c) => { renderer.setRenderTarget(alvoA); const p = renderer.compileAsync(c.cena, c.camera); renderer.setRenderTarget(null); return p; };
 
-  const cenas = [cenaAbertura(geos, foto, dados, criarMaterialBancada())];
+  // Estado compartilhado da visão (Vigília -> Lanterna -> Varredura -> Curto-circuito).
+  const controleVisao = { modo: null, curtoAte: 0, instancias: [] };
+  const curtoAtivo = () => {
+    const falta = controleVisao.curtoAte - performance.now();
+    return falta > 0 ? Math.min(1, falta / 1400) : 0;
+  };
+  let cliqueX = 0, cliqueY = 0;
+  canvas.addEventListener('pointerdown', (e) => { cliqueX = e.clientX; cliqueY = e.clientY; }, { passive: true });
+  canvas.addEventListener('pointerup', (e) => {
+    if (Math.hypot(e.clientX - cliqueX, e.clientY - cliqueY) < 8) controleVisao.curtoAte = performance.now() + 1500;
+  }, { passive: true });
+  controleVisao.definirModo = (m) => {
+    controleVisao.modo = m === 'auto' || m == null ? null : m;
+    for (const v of controleVisao.instancias) v.definirModo(controleVisao.modo);
+    return controleVisao.modo || 'auto';
+  };
+  controleVisao.dispararCurto = (ms = 1500) => { controleVisao.curtoAte = performance.now() + ms; };
+  addEventListener('keydown', (e) => {
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (e.key === '0') controleVisao.definirModo('auto');
+    else if (['1', '2', '3', '4'].includes(e.key)) controleVisao.definirModo(MODOS_VISAO[Number(e.key) - 1]);
+  });
+
+  const cenas = [cenaAbertura(geos, foto, dados, criarMaterialBancada(), controleVisao, curtoAtivo)];
   // A primeira cena abre antes; as outras duas são montadas logo depois, sem travar a primeira tela.
   let montadas = false;
-  const restantes = () => { if (montadas) return; montadas = true; cenas.push(cenaProjetos(geos, foto, dados, criarMaterialBancada(true, 0.45)), cenaContato(geos, foto, dados, criarMaterialBancada())); redimensionar();
+  const restantes = () => { if (montadas) return; montadas = true; cenas.push(cenaProjetos(geos, foto, dados, criarMaterialBancada(true, 0.45), controleVisao, curtoAtivo), cenaContato(geos, foto, dados, criarMaterialBancada())); redimensionar();
     // A bancada troca os materiais e posiciona a câmera na primeira atualização.
     // Prepare essa combinação antes da compilação e da primeira rolagem.
     cenas[1].atualizar({ p: 0, entrada: 0, dt: 0, tempo: 0, ponteiro });
@@ -129,7 +151,16 @@ export async function iniciar() {
   // uma descida não melhorar o FPS em 10 %, a escala volta e não desce mais.
   const quadros = [], janelaMs = [];
   const adaptativa = { limitado: false, semEfeito: false, mediana: 0 };
-  window.__hako = { quadros, renderer, lenis, encaixe, get escala() { return escala; }, adaptativa, foto: foto.estado, molde: prepararMolde(dados, LADO_MOLDE).estado };
+  window.__hako = {
+    quadros, renderer, lenis, encaixe, get escala() { return escala; }, adaptativa,
+    foto: foto.estado, molde: prepararMolde(dados, LADO_MOLDE).estado,
+    visao: {
+      modos: MODOS_VISAO,
+      definirModo: controleVisao.definirModo,
+      obterModo: () => controleVisao.modo || 'auto',
+      dispararCurto: controleVisao.dispararCurto,
+    },
+  };
   let janela = 0, trocas = 0, teste = null;
 
   let anterior = performance.now(), primeiro = true, tempo = 0, usoB = 0, bVivo = false;
@@ -212,7 +243,7 @@ function enquadrar(camera, w, h, deslocamentoMovel = 0.27) {
   camera.updateProjectionMatrix();
 }
 
-function cenaAbertura(geos, foto, dados, bancada) {
+function cenaAbertura(geos, foto, dados, bancada, controleVisao, curtoAtivo) {
   const cena = new Scene();
   cena.background = new Color('#0B0D0C');
   cena.fog = new Fog(new Color('#0B0D0C'), 22, 46);
@@ -231,6 +262,7 @@ function cenaAbertura(geos, foto, dados, bancada) {
   // varredura do crivo-ia no poço do olho, de onde a lente saiu.
   const voz = criarVoz(cao, { deFrente: true });
   const visao = criarVisao(cao);
+  controleVisao.instancias.push(visao);
   const atualizarFibras = criarFibras(cao, prepararMolde(dados, LADO_MOLDE));
   const luzLente = new PointLight(new Color('#ffa51f'), 6, 9, 1.6);
   cena.add(luzLente);
@@ -241,13 +273,21 @@ function cenaAbertura(geos, foto, dados, bancada) {
     atualizar({ p, dt, tempo, ponteiro }) {
       // Reserve espaço para as peças que sobem e descem ao abrir a máscara.
       cao.raiz.scale.setScalar(innerWidth < 760 ? 0.48 - 0.04 * suave(0.1, 1, p) : 1 - 0.23 * suave(0.1, 1, p));
-      mats.lampada.emissiveIntensity = 1.5 + Math.sin(tempo * 1.7) * 0.35;
+      const curto = curtoAtivo();
+      mats.lampada.emissiveIntensity = (1.5 + Math.sin(tempo * 1.7) * 0.35) * (1 + curto * 0.4 * Math.sin(tempo * 42));
       cao.raiz.position.y = innerWidth < 760 ? -1.6 * suave(.1, 1, p) : 0;
       abrir(cao, p, tempo, 1);
       chapeu(tempo, suave(.08, .88, p));
       const destaque = suave(.62, .95, p);
       voz(tempo, destaque);
-      visao(tempo, destaque);
+      visao(tempo, destaque, {
+        modo: curto > 0.05 ? 3 : 0,
+        focoX: ponteiro.x,
+        focoY: ponteiro.y,
+        naLente: destaque,
+        feixe: curto > 0.05 ? 0 : destaque * 0.14,
+        curto,
+      });
       atualizarFibras(tempo);
       molde.atualizar(p, tempo, cao.pecas);
       gx = amortecer(gx, ponteiro.x * 0.22 + p * 0.23, 3, dt);
@@ -258,7 +298,7 @@ function cenaAbertura(geos, foto, dados, bancada) {
   };
 }
 
-function cenaProjetos(geos, foto, dados, bancada) {
+function cenaProjetos(geos, foto, dados, bancada, controleVisao, curtoAtivo) {
   const cena = new Scene();
   cena.background = new Color('#0B0D0C');
   cena.fog = new Fog(new Color('#0B0D0C'), 26, 52);
@@ -283,6 +323,7 @@ function cenaProjetos(geos, foto, dados, bancada) {
   const focoDoEscudo = [...PECAS_DO_PROJETO[0], ...cao.pecas.filter((p) => parteDoChapeu.test(p.nome)).map((p) => p.nome)];
   const voz = criarVoz(cao);
   const visao = criarVisao(cao);
+  controleVisao.instancias.push(visao);
   const leitura = criarLeitura(cao);
   let focado = -1;
   const conjuntos = PECAS_DO_PROJETO.map((nomes) => cao.pecas.filter((p) => nomes.includes(p.nome)));
@@ -309,8 +350,17 @@ function cenaProjetos(geos, foto, dados, bancada) {
       const entre = valores => MathUtils.lerp(valores[a], valores[a + 1], f);
       const angulo = entre(angulos) + .10 * escudo * Math.sin(tempo * .62);
       const raio = entre(raios) * longe + (1 - entrada) * 4;
+      const focoVisao = 1 - suave(0, .55, Math.abs(k - 1));
+      const curto = curtoAtivo();
       leitura(tempo, 1 - suave(0, .55, k));
-      visao(tempo, 1 - suave(0, .55, Math.abs(k - 1)));
+      visao(tempo, focoVisao, {
+        modo: curto > 0.05 ? 3 : 2,
+        focoX: ponteiro.x * 0.5,
+        focoY: ponteiro.y * 0.5,
+        naLente: focoVisao,
+        feixe: curto > 0.05 ? 0 : focoVisao * 0.25,
+        curto,
+      });
       voz(tempo, suave(1.45, 2, k));
       pos.set(olhar.x + Math.sin(angulo) * raio + px * .55,
         entre(alturas) * longe - py * .4 + (1 - entrada) * 3,
@@ -370,15 +420,8 @@ function cenaContato(geos, foto, dados, bancada) {
   // O chapéu fecha com o mesmo mecanismo da abertura: placas descem nos poços, sobre os pistões.
   const chapeu = criarEscudo(cao, { molde: prepararMolde(dados, LADO_MOLDE), comAmeacas: false });
   // Feixe do farol: um cone aberto, aditivo, que some com a distância.
-  const feixe = new Mesh(new CylinderGeometry(0.7, 4.5, 16, 40, 1, true), new ShaderMaterial({
-    transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
-    uniforms: { uCor: { value: new Color('#ffa51f') }, uForca: { value: 0.5 } },
-    vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }',
-    fragmentShader: 'uniform vec3 uCor; uniform float uForca; varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float borda=pow(max(abs(dot(vN,vV)),1e-4),1.6); float ao_longo=pow(max(vUv.y,1e-4),2.2); gl_FragColor=vec4(uCor*borda*ao_longo*uForca,1.); }',
-  }));
-  feixe.geometry.translate(0, -8, 0);
-  feixe.rotation.x = Math.PI / 2;
-  cena.add(feixe);
+  const feixe = criarFeixe({ raioInicio: 0.7, raioFim: 4.5, alcance: 16, cor: '#ffa51f' });
+  cena.add(feixe.mesh);
   let gx = 0, gy = 0;
   return {
     cena, camera,
@@ -392,9 +435,9 @@ function cenaContato(geos, foto, dados, bancada) {
       gx = amortecer(gx, ponteiro.x * 0.35, 2.5, dt);
       gy = amortecer(gy, ponteiro.y * 0.2 - 0.06, 2.5, dt);
       cao.raiz.rotation.set(gy, gx, 0);
-      lente.mesh.getWorldPosition(feixe.position);
-      feixe.rotation.set(Math.PI / 2 + gy, gx, 0);
-      feixe.material.uniforms.uForca.value = 0.45 * entrada;
+      lente.mesh.getWorldPosition(feixe.mesh.position);
+      feixe.mesh.rotation.set(Math.PI / 2 + gy, gx, 0);
+      feixe.atualizar(0.45 * entrada);
     },
   };
 }

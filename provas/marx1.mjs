@@ -103,10 +103,12 @@ atualizarFibras(4);
 assert(!fibras.visible);
 console.log('ok: 8 cabos, 64 peças, C e A luminosos, sete rebites do C e chapa sem disco em 101 posições');
 
+let visao;
 for (const [criar, nome] of [
   [criarLeitura, 'leitura-documento'], [criarVisao, 'varredura-optica'], [criarVoz, 'voz-da-trilha'],
 ]) {
   const animar = criar(cao);
+  if (nome === 'varredura-optica') visao = animar;
   const sinal = cao.raiz.getObjectByName(nome);
   animar(0, 0);
   assert(!sinal.visible);
@@ -122,3 +124,18 @@ for (const [criar, nome] of [
   assert(!sinal.visible);
 }
 console.log('ok: leitura, varredura e voz aparecem, variam no tempo e se apagam');
+
+const telaFarol = cao.raiz.getObjectByName('tela-farol');
+const feixeFarol = cao.raiz.getObjectByName('feixe-farol');
+assert(telaFarol && feixeFarol, 'tela-farol e feixe-farol ausentes');
+for (const [indice, nome] of visao.modos.entries()) {
+  visao.definirModo(nome);
+  visao(1.5, 1, { focoX: 0.3, focoY: -0.2, feixe: nome === 'lanterna' ? 0.5 : 0, curto: nome === 'curto' ? 1 : 0 });
+  assert.equal(cao.raiz.getObjectByName('varredura-optica').material.uniforms.modo.value, indice);
+  assert(telaFarol.visible, `${nome}: tela-farol não acendeu`);
+  assert.equal(feixeFarol.visible, nome === 'lanterna', `${nome}: feixe-farol em estado incorreto`);
+}
+visao.definirModo('auto');
+visao(2, 0);
+assert(!telaFarol.visible && !feixeFarol.visible);
+console.log('ok: quatro modos do farol (vigilia, lanterna, varredura, curto) validados');
