@@ -2,12 +2,12 @@
 # altura + distancia do eixo), infla sobre a armadura e pinta a cor da peca
 # por vertice. Exporta um GLB com corpo + cascas de uniforme.
 # Uso: blender -b --factory-startup --python scripts/fbx-uniforme.py -- <saida.glb>
-import bpy, bmesh, sys
+import bpy, bmesh, sys, os
 import numpy as np
 
 argv = sys.argv[sys.argv.index('--') + 1:]
 glb = argv[0]
-BASE = "/Users/lucascardoso/.paseo/worktrees/3sq38sfp/icone-cao"
+BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
 bpy.ops.wm.open_mainfile(filepath=f"{BASE}/arte/cao-corpo/cao-corpo-preparado-rig.blend")
 obj = bpy.data.objects['material']

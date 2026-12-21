@@ -183,7 +183,7 @@ function vestir() {
     if (o.name.startsWith('uniforme-')) {
       o.visible = o.name === `uniforme-${uniforme}`;
       // O exportador glTF põe a cor real no COLOR_1 e uma branca no COLOR_0.
-      if (o.visible && o.geometry.attributes.color_1 && !o.geometry.attributes.color_1.userData?.promovida) {
+      if (o.visible && o.geometry?.attributes.color_1 && !o.geometry.attributes.color_1.userData?.promovida) {
         o.geometry.setAttribute('color', o.geometry.attributes.color_1);
         o.geometry.attributes.color_1.userData = { promovida: true };
       }
@@ -192,8 +192,8 @@ function vestir() {
 }
 
 // O Chromium segura o GLB no cache entre execuções; ?v= força a busca de novo.
-const glb = uniforme ? 'cao-corpo-vestido.glb' : 'cao-corpo-rig.glb';
-const versao = params.get('v') ?? '1';
+const glb = uniforme === 'roupao' ? 'cao-corpo-roupao-v4.glb' : uniforme ? 'cao-corpo-vestido.glb' : 'cao-corpo-rig.glb';
+const versao = params.get('v') ?? 'boca-oficial';
 new GLTFLoader().load(
   `${new URL(`../../arte/cao-corpo/${glb}`, import.meta.url).href}?v=${versao}`,
   (gltf) => {

@@ -1,0 +1,30 @@
+# Evidência do host e dos builds — 2026-12-15 13:53
+
+$ sw_vers
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C5056a
+
+$ sysctl hw.model hw.memsize machdep.cpu.brand_string
+hw.model: MacBookAir10,1
+hw.memsize: 8589934592
+machdep.cpu.brand_string: Apple M1
+
+$ system_profiler SPDisplaysDataType | grep -E "Chipset|Metal"
+      Chipset Model: Apple M1
+      Metal Support: Metal 4
+
+$ ls -l ~/Downloads/blender-4.1.1-macos-arm64.dmg && shasum -a 256
+268787055 ~/Downloads/blender-4.1.1-macos-arm64.dmg
+548dcd489446c3618818d9a543644cefe0b903743c24c30221674b13f681c798
+
+$ codesign -dv Goo
+CodeDirectory v=20400 size=1041216 flags=0x20002(adhoc,linker-signed) hashes=32535+0 location=embedded
+Signature=adhoc
+Info.plist=not bound
+
+$ codesign -dv Blender-4.1-LTS
+CodeDirectory v=20500 size=1136777 flags=0x10000(runtime) hashes=35513+7 location=embedded
+Signature size=9005
+Timestamp=15 Apr 2024 at 21:14:59
+Info.plist entries=15

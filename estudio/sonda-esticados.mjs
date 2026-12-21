@@ -3,10 +3,11 @@
 import { subirServidor, abrirNavegador } from './navegador.mjs';
 
 const pose = process.argv.find((a) => a.startsWith('--pose='))?.slice(7) ?? 'apontando';
+const uniforme = process.argv.find((a) => a.startsWith('--uniforme='))?.slice(11);
 const servidor = await subirServidor();
 const navegador = await abrirNavegador();
 const pagina = await navegador.newPage({ viewport: { width: 400, height: 400 } });
-await pagina.goto(`${servidor.url}/estudio/corpo.html?v=${Date.now()}&rapido=1&pose=${pose}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+await pagina.goto(`${servidor.url}/estudio/corpo.html?v=${Date.now()}&rapido=1&pose=${pose}${uniforme ? `&uniforme=${uniforme}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
 await pagina.waitForEvent('console', { predicate: (m) => m.text() === 'cao-corpo pronto', timeout: 180000 });
 await pagina.waitForTimeout(1500);
 const info = await pagina.evaluate(() => {

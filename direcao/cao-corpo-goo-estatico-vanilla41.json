@@ -1,0 +1,33 @@
+{
+  "blender": "4.1.1",
+  "engine": "BLENDER_EEVEE",
+  "source": "arte/cao-corpo/cao-corpo-rig.glb",
+  "meshes": [
+    {
+      "name": "material",
+      "vertices": 197187,
+      "faces": 189112
+    },
+    {
+      "name": "material.001",
+      "vertices": 767,
+      "faces": 872
+    },
+    {
+      "name": "material.002",
+      "vertices": 591,
+      "faces": 657
+    }
+  ],
+  "armatures": [
+    {
+      "name": "cao-rig",
+      "bones": 20
+    }
+  ],
+  "materials_editable": [
+    "Material | CAO pintado Goo"
+  ],
+  "static_only": true,
+  "render": "estudio/provas/cao-corpo-goo-estatico-vanilla41.png"
+}
