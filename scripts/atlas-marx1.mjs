@@ -64,19 +64,29 @@ const direcoes = nomes.map((nome, j) => {
   return { c: Math.cos(angulo), s: Math.sin(angulo), circular: /^(C-|O-)/.test(nome) };
 });
 
-// Vidro âmbar. O diâmetro útil da lente na prancha é 155 × 149 px.
-// A refração das estrias horizontais se cruza com a dos anéis concêntricos.
+// Vidro âmbar em anéis concêntricos (lente de Fresnel). O diâmetro útil da lente na prancha
+// é 155 × 149 px. arte/cao-marx1/farol-perfil.json (scripts/farol-aneis.py) traz a luz do vidro,
+// tirada da foto original e desfocada até sumirem as estrias horizontais (moiré da ampliação de
+// 640 para 1024 px), e a ondulação relativa dos anéis, medida na prancha refeita.
+const farol = JSON.parse(readFileSync('arte/cao-marx1/farol-perfil.json'));
+const luzFarol = farol.luz;
 function lente(i, x, y) {
   const u = x - 630.5, v = y - 671.5;
-  const raio = Math.hypot(u * 74.5 / 77.5, v);
-  const fase = raio * Math.PI * 2 / 5.16;
-  const friso = Math.cos((v + 2.8 + .00038 * u * u) * Math.PI / 8.05 * 2);
-  const foco = pico(u / 29);
-  const brilho = 24 * Math.max(0, friso) ** 6 * (.3 + foco)
-    + (4 + 12 * Math.max(0, Math.sin(fase)) ** 8 - 9 * Math.cos(fase)) * limitar(raio / 12)
-    - 17 * Math.max(0, -friso) ** 7
-    + 38 * pico((raio - 73.6) / .37);
-  cor(i, rgb[i] + brilho * .65, rgb[i + 1] + brilho, rgb[i + 2] + brilho * (.5 + foco));
+  const raio = Math.hypot(u * farol.elipse, v);
+  const k = Math.min(raio / farol.passo, farol.aneis.length - 1.001), j = Math.floor(k), f = k - j;
+  const onda = farol.aneis[j] * (1 - f) + farol.aneis[j + 1] * f;
+  const gx = Math.min(Math.max((x - luzFarol.x0 - .5) / luzFarol.passo, 0), luzFarol.nx - 1.001);
+  const gy = Math.min(Math.max((y - luzFarol.y0 - .5) / luzFarol.passo, 0), luzFarol.ny - 1.001);
+  const ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy;
+  const peso = limitar((farol.raio_fim - raio) / (farol.raio_fim - farol.raio_vidro));
+  for (let c = 0; c < 3; c++) {
+    const g = (a, b) => luzFarol.rgb[((iy + b) * luzFarol.nx + ix + a) * 3 + c];
+    const luz = g(0, 0) * (1 - fx) * (1 - fy) + g(1, 0) * fx * (1 - fy) + g(0, 1) * (1 - fx) * fy + g(1, 1) * fx * fy;
+    rgb[i + c] = byte(rgb[i + c] * (1 - peso) + Math.min(255, luz * (1 + onda)) * peso);
+  }
+  // Fio de luz na borda do vidro, como antes.
+  const brilho = 38 * pico((raio - 73.6) / .37);
+  cor(i, rgb[i] + brilho * .65, rgb[i + 1] + brilho, rgb[i + 2] + brilho * (.5 + pico(u / 29)));
 }
 
 const idLente = nomes.indexOf(dados.lens) + 1;
