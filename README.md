@@ -1,4 +1,4 @@
-<p align="center"><img src="public/marca/cao-avatar-512.png" width="200" alt="O CAO na aparência Marx 1: chapéu com foice e martelo, olhos C e O, nariz A e boca em grade, em chapas de cobre"></p>
+<p align="center"><img src="public/marca/cao-avatar-512.png" width="200" alt="Avatar do CAO na aparência Marx 1."></p>
 
 # CAO
 
@@ -13,13 +13,13 @@ um, e leva ao contato por WhatsApp ou GitHub.
 **Atendimento por chat:** o CAO também escreve rascunhos de mensagem para quem cria conteúdo, conferidos
 pelos três guardas e aprovados por uma pessoa. Página própria: <https://lucasdoreac.github.io/atendimento/>
 
-**Marca:** o favicon e o avatar são fotos das peças do próprio Marx 1 (o C, o A do nariz e o farol do O),
+**Marca:** o favicon e o avatar são fotos das peças do próprio Marx 1,
 feitas no estúdio do apresentador, sem redesenho. Arquivos em `public/marca/`.
 
 <p align="center">
-  <img src="docs/imagens/rosto.jpg" width="32%" alt="Primeira cena: o CAO fechado, com o chapéu e o rosto em chapas de cobre">
-  <img src="docs/imagens/abertura.jpg" width="32%" alt="Abertura: as chapas sobem e mostram os poços com circuito, os pistões e as cargas barradas">
-  <img src="docs/imagens/escudo.jpg" width="32%" alt="Bancada do escudo-mcp: o chapéu deitado, aberto em blocos, com o campo de proteção">
+  <img src="docs/imagens/rosto.jpg" width="32%" alt="O CAO montado na tela inicial.">
+  <img src="docs/imagens/abertura.jpg" width="32%" alt="As peças sobem e revelam os circuitos durante a rolagem.">
+  <img src="docs/imagens/escudo.jpg" width="32%" alt="O campo de proteção do escudo-mcp em ação na bancada.">
 </p>
 
 O guia é o CAO na aparência Marx 1, montado em chapas de cobre usinado. O molde preserva os
@@ -28,17 +28,13 @@ entre elas simula a solda de chapas.
 
 ## O que cada cena mostra
 
-- **Abertura.** Com a rolagem, o rosto e o chapéu se abrem. Embaixo de cada peça há um poço
-  com o contorno exato dela e um circuito desenhado num Web Worker. As chapas do chapéu sobem
-  em blocos inteiros (moldura, faixa, aba e beira), empurradas por pistões, e os chifres
-  giram no eixo. Em volta, cargas maliciosas de verdade (injeção de instrução, `curl | sh`,
-  `eval(atob(...))`) viajam como pacotes de texto e se desfazem ao bater no campo do escudo.
-- **Texto, imagem e voz.** Na boca aberta, as barras de um equalizador representam a
-  trilha-controle (voz); no olho, uma varredura representa o crivo-ia (imagem). São ilustrações:
-  a página não usa câmera nem microfone.
-- **Projetos.** O chapéu deita na bancada e abre o mecanismo do escudo-mcp; cada projeto
-  traz o número medido.
-- **Contato.** O chapéu fecha com o mesmo mecanismo da abertura e leva ao WhatsApp e ao GitHub.
+- **Abertura.** A rolagem levanta as peças. Os pistões ficam visíveis, e cada encaixe revela
+  o circuito que o Web Worker desenhou para aquele recorte.
+- **Texto, imagem e voz.** A leitura de imagem do crivo-ia e o sinal de voz do trilha-controle
+  aparecem em dois módulos animados. A página dispensa câmera e microfone.
+- **Projetos.** Na bancada, o escudo-mcp intercepta os pacotes de texto. A câmera passa pelos
+  três módulos, e cada projeto apresenta o resultado do seu teste.
+- **Contato.** As peças voltam aos encaixes e o farol acende junto aos links de contato.
 
 ## Acessibilidade e movimento reduzido
 
@@ -77,12 +73,12 @@ Gera o `dist/` e roda as provas sem rede e sem navegador. Para manter outra pré
 use `DIST=.shots/integrada sh provas/rodar.sh`. As provas conferem os seguintes pontos.
 
 - as dimensões das texturas, as trocas de resolução e o descarte da imagem 4K,
-  além do recorte da chapa e da abertura do C em 101 posições;
+  além do recorte da chapa e da abertura em 101 posições;
 - nenhum recurso local com caminho absoluto (quebraria na subpasta do GitHub Pages);
 - o `404.html` com `<base href>` apontando para a subpasta do site;
 - o título, os três projetos, o WhatsApp e o GitHub presentes no HTML;
-- o canvas escondido do leitor de tela e o texto alternativo da imagem;
-- nenhuma palavra que descreva o desenho do logo no texto, no `alt`, no `title` ou no `aria`;
+- o canvas escondido do leitor de tela e o texto alternativo e a prioridade de carregamento do cartaz;
+- o vocabulário do site, incluindo os textos alternativos e a documentação pública da página;
 - o peso: entrada em JavaScript abaixo de 10 KB e primeira visita com 3D abaixo de 2 MB (gzip).
 
 O CI (`.github/workflows/ci.yml`) roda a mesma prova e depois o escudo-mcp no próprio repositório:
@@ -132,9 +128,8 @@ conferido só pela abertura e pelo modo de movimento reduzido.
 
 - **Vite, three.js, postprocessing e Lenis, sem framework.** O HTML é escrito à mão; o JavaScript
   só acrescenta a cena.
-- **Entrada leve, 3D sob demanda.** `src/main.js` tem 1,4 KB com gzip. O three.js, o
-  postprocessing e o Lenis vêm num arquivo só (cerca de 181 KB com gzip), baixado depois da primeira
-  pintura e só quando o navegador tem WebGL2, o movimento está liberado e não há economia de dados.
+- **Entrada leve, 3D sob demanda.** `src/main.js` carrega a cena quando o navegador oferece
+  WebGL 2, inclusive no modo calmo. O relatório do Vite informa o tamanho de cada arquivo.
 - **Decisão antes da primeira pintura.** Um script curto no `<head>` troca a classe `sem-gl` por
   `com-gl` em `<html>`, para a página não piscar.
 - **Um relógio só.** O laço de `src/gl/app.js` move o Lenis e desenha; a resolução baixa sozinha

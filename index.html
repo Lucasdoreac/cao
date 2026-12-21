@@ -19,7 +19,7 @@
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Primeira tela do site: o título Sistemas que passam no crivo ao lado do CAO, um rosto de robô em chapas de cobre com os dois olhos acesos.">
+  <meta property="og:image:alt" content="O CAO acompanha o título “Sistemas que passam no crivo.” na abertura do site de Hako.">
   <meta property="profile:first_name" content="Lucas">
   <meta property="profile:last_name" content="Dórea Cardoso">
   <meta property="profile:username" content="lucasdoreac">
@@ -27,7 +27,7 @@
   <meta name="twitter:title" content="Lucas Dórea Cardoso (Hako) · Sistemas que passam no crivo">
   <meta name="twitter:description" content="Três projetos em código aberto, com testes e números medidos: escudo-mcp, crivo-ia e trilha-controle. Vagas e projetos em Segurança digital, IA e Sistemas.">
   <meta name="twitter:image" content="https://lucasdoreac.github.io/cao/og.jpg">
-  <meta name="twitter:image:alt" content="Primeira tela do site: o título Sistemas que passam no crivo ao lado do CAO, um rosto de robô em chapas de cobre com os dois olhos acesos.">
+  <meta name="twitter:image:alt" content="O CAO acompanha o título “Sistemas que passam no crivo.” na abertura do site de Hako.">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/marca/favicon-16.png" type="image/png" sizes="16x16">
@@ -43,12 +43,23 @@
       var d = document.documentElement, gl = false;
       try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch (e) {}
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) d.dataset.calmo = '1';
-      if (!gl) { d.dataset.semWebgl = '1'; d.dataset.pausa = 'Este navegador não disponibilizou o WebGL 2. A imagem mostra o CAO parado.'; }
-      else { d.classList.remove('sem-gl'); d.classList.add('com-gl'); }
+      if (gl) {
+        d.classList.remove('sem-gl');
+        d.classList.add('com-gl');
+      } else {
+        d.dataset.semWebgl = '1';
+        d.dataset.pausa = 'Este navegador não disponibilizou o WebGL 2. A imagem mostra o CAO parado.';
+        var cartaz = document.createElement('link');
+        cartaz.rel = 'preload';
+        cartaz.as = 'image';
+        cartaz.fetchPriority = 'high';
+        cartaz.href = './arte/cao-marx1-cartaz.webp';
+        document.head.append(cartaz);
+      }
     })();
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@graph":[{"@type":"ProfilePage","@id":"https://lucasdoreac.github.io/cao/","url":"https://lucasdoreac.github.io/cao/","name":"Lucas Dórea Cardoso (Hako) · Segurança digital, IA e Sistemas","inLanguage":"pt-BR","dateModified":"2026-12-12","mainEntity":{"@id":"https://lucasdoreac.github.io/cao/#hako"}},{"@id":"https://lucasdoreac.github.io/cao/#hako","@type":"Person","name":"Lucas Dórea Cardoso","alternateName":"Hako","url":"https://lucasdoreac.github.io/cao/","image":"https://lucasdoreac.github.io/cao/og.jpg","knowsAbout":["Segurança digital","Inteligência artificial","Engenharia de sistemas","Model Context Protocol"],"address":{"@type":"PostalAddress","addressLocality":"Brasília","addressRegion":"DF","addressCountry":"BR"},"sameAs":["https://github.com/Lucasdoreac","https://lucasdoreac.github.io/"]},{"@type":"SoftwareSourceCode","@id":"https://github.com/Lucasdoreac/escudo-mcp","name":"escudo-mcp","description":"Auditor de segurança para servidores MCP, segredos e publicação, com saída SARIF 2.1.0. Procura senhas e chaves esquecidas, configurações MCP perigosas e contatos pessoais expostos, sem imprimir o segredo inteiro.","codeRepository":"https://github.com/Lucasdoreac/escudo-mcp","url":"https://lucasdoreac.github.io/escudo-mcp/","programmingLanguage":{"@type":"ComputerLanguage","name":"Python"},"runtimePlatform":"Python 3.11 ou mais novo","license":"https://spdx.org/licenses/MIT.html","inLanguage":"pt-BR","dateCreated":"2026-12-11","keywords":["MCP","segurança","segredos","SARIF"],"author":{"@id":"https://lucasdoreac.github.io/cao/#hako"}},{"@type":"SoftwareSourceCode","@id":"https://github.com/Lucasdoreac/crivo-ia","name":"crivo-ia","description":"Avaliação determinística e portão de regressão para sistemas de IA. Confere formato, dado pessoal, tempo e custo de cada resposta com regras fixas e acusa o que piorou desde a rodada anterior.","codeRepository":"https://github.com/Lucasdoreac/crivo-ia","url":"https://lucasdoreac.github.io/crivo-ia/","programmingLanguage":{"@type":"ComputerLanguage","name":"Python"},"runtimePlatform":"Python 3.11 ou mais novo","license":"https://spdx.org/licenses/MIT.html","inLanguage":"pt-BR","dateCreated":"2026-12-11","keywords":["avaliação de IA","regressão","dado pessoal","LLM"],"author":{"@id":"https://lucasdoreac.github.io/cao/#hako"}},{"@type":"SoftwareSourceCode","@id":"https://github.com/Lucasdoreac/trilha-controle","name":"trilha-controle","description":"Execução idempotente com aprovação humana e trilha de auditoria SHA-256. Para antes de etapa arriscada até uma pessoa aprovar com a própria chave SSH.","codeRepository":"https://github.com/Lucasdoreac/trilha-controle","url":"https://lucasdoreac.github.io/trilha-controle/","programmingLanguage":{"@type":"ComputerLanguage","name":"Python"},"runtimePlatform":"Python 3.11 ou mais novo","license":"https://spdx.org/licenses/MIT.html","inLanguage":"pt-BR","dateCreated":"2026-12-11","keywords":["aprovação humana","auditoria","SSH","idempotência"],"author":{"@id":"https://lucasdoreac.github.io/cao/#hako"}}]}
+  {"@context":"https://schema.org","@graph":[{"@type":"ProfilePage","@id":"https://lucasdoreac.github.io/cao/","url":"https://lucasdoreac.github.io/cao/","name":"Lucas Dórea Cardoso (Hako) · Segurança digital, IA e Sistemas","inLanguage":"pt-BR","dateModified":"2026-12-18","mainEntity":{"@id":"https://lucasdoreac.github.io/cao/#hako"}},{"@id":"https://lucasdoreac.github.io/cao/#hako","@type":"Person","name":"Lucas Dórea Cardoso","alternateName":"Hako","url":"https://lucasdoreac.github.io/cao/","image":"https://lucasdoreac.github.io/cao/og.jpg","knowsAbout":["Segurança digital","Inteligência artificial","Engenharia de sistemas","Model Context Protocol"],"address":{"@type":"PostalAddress","addressLocality":"Brasília","addressRegion":"DF","addressCountry":"BR"},"sameAs":["https://github.com/Lucasdoreac","https://lucasdoreac.github.io/"]},{"@type":"SoftwareSourceCode","@id":"https://github.com/Lucasdoreac/escudo-mcp","name":"escudo-mcp","description":"Auditor de segurança para servidores MCP, segredos e publicação, com saída SARIF 2.1.0. Procura senhas e chaves esquecidas, configurações MCP perigosas e contatos pessoais expostos, sem imprimir o segredo inteiro.","codeRepository":"https://github.com/Lucasdoreac/escudo-mcp","url":"https://lucasdoreac.github.io/escudo-mcp/","programmingLanguage":{"@type":"ComputerLanguage","name":"Python"},"runtimePlatform":"Python 3.11 ou mais novo","license":"https://spdx.org/licenses/MIT.html","inLanguage":"pt-BR","dateCreated":"2026-12-11","keywords":["MCP","segurança","segredos","SARIF"],"author":{"@id":"https://lucasdoreac.github.io/cao/#hako"}},{"@type":"SoftwareSourceCode","@id":"https://github.com/Lucasdoreac/crivo-ia","name":"crivo-ia","description":"Avaliação determinística e portão de regressão para sistemas de IA. Confere formato, dado pessoal, tempo e custo de cada resposta com regras fixas e acusa o que piorou desde a rodada anterior.","codeRepository":"https://github.com/Lucasdoreac/crivo-ia","url":"https://lucasdoreac.github.io/crivo-ia/","programmingLanguage":{"@type":"ComputerLanguage","name":"Python"},"runtimePlatform":"Python 3.11 ou mais novo","license":"https://spdx.org/licenses/MIT.html","inLanguage":"pt-BR","dateCreated":"2026-12-11","keywords":["avaliação de IA","regressão","dado pessoal","LLM"],"author":{"@id":"https://lucasdoreac.github.io/cao/#hako"}},{"@type":"SoftwareSourceCode","@id":"https://github.com/Lucasdoreac/trilha-controle","name":"trilha-controle","description":"Execução idempotente com aprovação humana e trilha de auditoria SHA-256. Para antes de etapa arriscada até uma pessoa aprovar com a própria chave SSH.","codeRepository":"https://github.com/Lucasdoreac/trilha-controle","url":"https://lucasdoreac.github.io/trilha-controle/","programmingLanguage":{"@type":"ComputerLanguage","name":"Python"},"runtimePlatform":"Python 3.11 ou mais novo","license":"https://spdx.org/licenses/MIT.html","inLanguage":"pt-BR","dateCreated":"2026-12-11","keywords":["aprovação humana","auditoria","SSH","idempotência"],"author":{"@id":"https://lucasdoreac.github.io/cao/#hako"}}]}
   </script>
   <link rel="stylesheet" href="./src/estilo.css">
 </head>
@@ -77,7 +88,10 @@
     <section id="abertura" class="secao abertura" data-cena="0" aria-labelledby="titulo">
       <div class="tela tela-heroi" data-encaixe>
         <figure class="cartaz">
-          <img src="/arte/cao-marx1-cartaz.webp" width="605" height="640" loading="lazy" alt="O CAO na aparência Marx 1: um rosto de robô em chapas de cobre rebitadas, com os dois olhos acesos e as letras C, A e O." decoding="async">
+          <template id="cartaz-estatico">
+            <img src="./arte/cao-marx1-cartaz.webp" width="605" height="640" fetchpriority="high" alt="O CAO montado na abertura do site de Hako." decoding="async">
+          </template>
+          <noscript><img src="./arte/cao-marx1-cartaz.webp" width="605" height="640" fetchpriority="high" alt="O CAO montado na abertura do site de Hako." decoding="async"></noscript>
         </figure>
         <div class="heroi-texto">
           <h1 id="titulo">Sistemas que passam no crivo.</h1>
@@ -119,7 +133,7 @@
           <p class="rotulo"><span>Inteligência artificial</span></p>
           <h3 id="p-crivo">crivo-ia</h3>
           <p>Confere respostas de IA com regras fixas, sem pedir a outra IA que dê nota: formato da resposta, dado pessoal proibido (CPF, e-mail, telefone), tempo e custo. Compara com a rodada anterior e acusa o que piorou.</p>
-          <p class="prova">Mede o tempo da IA ele mesmo · 9 de 9 casos de dado pessoal certos</p>
+          <p class="prova">9 de 9 casos de dado pessoal com o resultado certo, inclusive números que parecem CPF e não são</p>
           <ul class="links">
             <li><a class="botao" href="https://lucasdoreac.github.io/trabalho/crivo-ia/">Estudo e simulação<span class="sr"> do crivo-ia</span></a></li>
             <li><a href="https://github.com/Lucasdoreac/crivo-ia">Repositório<span class="sr"> do crivo-ia</span></a></li>

@@ -19,27 +19,26 @@ Escolhido: **O CAO na bancada**, porque só existe com o CAO e com estes três p
 ## Cartão do conceito
 - **Ideia:** o guia do Hako é feito das ferramentas dele; role e ele se abre em peças.
 - **Metáfora:** bancada de montagem de chapa rebitada (identidade "Bancada de Prova" do site atual).
-- **Momento marcante:** o CAO explode em 41 peças com a rolagem, e a troca de cena acontece por
+- **Momento marcante:** as peças do CAO se levantam com a rolagem, e a troca de cena acontece por
   uma **solda de chapas**: a tela vira uma grade de chapas que se abrem do centro, com a borda em
   brasa de cobre, um leve calor que entorta a cena anterior e separação de cor só na borda.
   É GLSL próprio (`src/gl/transicao.js`), sem máscara pronta.
-- **Emoção nos 3 primeiros segundos:** oficina escura, uma lente acesa olhando de volta.
+- **Emoção nos 3 primeiros segundos:** o CAO montado à luz da bancada.
 - **Verbo de movimento:** desparafusar e travar. As peças saem em linha reta, giram pouco e
   param firmes (saída exponencial, sem quique). O encaixe da rolagem também trava.
-- **Quadro para captura:** o CAO aberto em peças, com a lente acesa, ao lado de
+- **Quadro para captura:** o CAO montado ao lado de
   "Sistemas que passam no crivo."
 
 ## Cenas (técnica 1 do estudo: uma cena por seção, cada uma em alvo de renderização)
 1. **Abertura** (200 vh): CAO montado de frente, à direita no computador e no alto no celular.
-   A rolagem o desmonta. Parado, ele segue o ponteiro de leve e a lente pulsa.
-2. **Projetos** (300 vh, um projeto por tela): as peças deitadas na bancada, vistas de cima.
-   A câmera vai de peça em peça: copa do chapéu (escudo-mcp), lente (crivo-ia) e arcada dos
-   dentes (trilha-controle). A peça do projeto sobe e acende; uma linha de varredura passa.
-3. **Contato** (100 vh): o CAO se remonta e a lente vira farol. Ele olha para o ponteiro.
+   A rolagem abre as peças e revela um circuito em cada encaixe.
+2. **Projetos** (300 vh, um projeto por tela). A câmera percorre a bancada. O campo de proteção,
+   a leitura de imagem e o sinal de voz acompanham escudo-mcp, crivo-ia e trilha-controle.
+3. **Contato** (100 vh). As peças se remontam e o farol acende.
 
 ## Sistema
 - **Paleta:** chão `#0B0D0C`, tinta `#ECEFEA`, tinta secundária `#B4BEB7`, linha
-  `rgba(236,239,234,.16)`, cobre `#E39A5F` (texto de destaque), farol `#FFA51F` (só na luz da lente),
+  `rgba(236,239,234,.16)`, cobre `#E39A5F` (texto de destaque), farol `#FFA51F`,
   sinal `#FF6358` (foco do teclado).
 - **Tipos (arquivos locais, licença OFL):** Big Shoulders Display (exibição),
   IBM Plex Sans (texto), IBM Plex Mono (rótulos e provas medidas).
@@ -49,10 +48,11 @@ Escolhido: **O CAO na bancada**, porque só existe com o CAO e com estes três p
 - **Movimento:** uma curva só (`expo out`); itens grandes mais lentos que pequenos;
   um relógio só (o laço do `src/gl/app.js` chama o Lenis e desenha). Sem GSAP.
 
-## Versões sem 3D (projetadas de propósito)
-- **Reduzir movimento**, **sem WebGL2** ou **economia de dados**: não baixa three.js; mostra o
-  cartaz do CAO, todo o texto, os links e a rolagem nativa.
-- **Leitor de tela e buscador:** todo o conteúdo é HTML real; o canvas é `aria-hidden`.
+## Movimento e acesso ao conteúdo
+
+- Com a preferência de movimento reduzido, a cena responde à rolagem nativa. O encaixe automático fica desligado.
+- Sem WebGL 2 ou com JavaScript desligado, a primeira tela apresenta o cartaz.
+- O HTML contém o texto e os links. O canvas usa `aria-hidden`.
 
 ## Teste de "genérico"
 Um modelo genérico faria um herói centralizado com esfera brilhante. Aqui o objeto é o
