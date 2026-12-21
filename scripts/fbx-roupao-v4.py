@@ -93,6 +93,22 @@ pr.inputs['Base Color'].default_value = (0.16, 0.012, 0.03, 1)
 pr.inputs['Roughness'].default_value = 0.85
 pr.inputs['Sheen Weight'].default_value = 0.8
 pr.inputs['Sheen Tint'].default_value = (0.8, 0.35, 0.4, 1)
+# veludo: pelo fino (ruído miúdo) e dobras verticais largas (onda), só no bump
+nt = mat_veludo.node_tree
+coord = nt.nodes.new('ShaderNodeTexCoord')
+pelo = nt.nodes.new('ShaderNodeTexNoise'); pelo.inputs['Scale'].default_value = 900; pelo.inputs['Detail'].default_value = 2
+onda = nt.nodes.new('ShaderNodeTexWave'); onda.wave_type = 'BANDS'; onda.bands_direction = 'X'
+onda.inputs['Scale'].default_value = 9; onda.inputs['Distortion'].default_value = 6; onda.inputs['Detail Scale'].default_value = 1.5
+nt.links.new(coord.outputs['Object'], pelo.inputs['Vector']); nt.links.new(coord.outputs['Object'], onda.inputs['Vector'])
+soma = nt.nodes.new('ShaderNodeMath'); soma.operation = 'MULTIPLY_ADD'
+nt.links.new(onda.outputs['Fac'], soma.inputs[0]); soma.inputs[1].default_value = 1.0
+nt.links.new(pelo.outputs['Fac'], soma.inputs[2])
+bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.35; bump.inputs['Distance'].default_value = 0.004
+nt.links.new(soma.outputs['Value'], bump.inputs['Height']); nt.links.new(bump.outputs['Normal'], pr.inputs['Normal'])
+# variação de cor do veludo: mais claro onde a dobra sobe
+mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'
+mix.inputs['A'].default_value = (0.11, 0.008, 0.022, 1); mix.inputs['B'].default_value = (0.22, 0.02, 0.045, 1)
+nt.links.new(onda.outputs['Fac'], mix.inputs['Factor']); nt.links.new(mix.outputs['Result'], pr.inputs['Base Color'])
 mat_ouro = bpy.data.materials.new('latão')
 mat_ouro.use_nodes = True
 po = mat_ouro.node_tree.nodes['Principled BSDF']
@@ -376,7 +392,7 @@ w = bpy.data.worlds.new('mundo'); w.use_nodes = True
 w.node_tree.nodes['Background'].inputs[0].default_value = (0.06, 0.07, 0.07, 1)
 cena.world = w
 cena.render.engine = 'CYCLES'
-cena.cycles.samples = 24
+cena.cycles.samples = 48
 cena.cycles.use_denoising = True
 cena.render.resolution_x, cena.render.resolution_y = 800, 1000
 cena.view_settings.view_transform = 'AgX'
