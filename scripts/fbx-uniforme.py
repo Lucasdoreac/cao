@@ -214,6 +214,9 @@ for nome, pecas in UNIFORMES.items():
     mat = bpy.data.materials.new(f'mat-{nome}')
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes['Principled BSDF']
+    cor_no = mat.node_tree.nodes.new('ShaderNodeVertexColor')
+    cor_no.layer_name = 'cor'
+    mat.node_tree.links.new(cor_no.outputs['Color'], bsdf.inputs['Base Color'])
     bsdf.inputs['Base Color'].default_value = (1, 1, 1, 1)
     bsdf.inputs['Roughness'].default_value = 0.45
     bsdf.inputs['Metallic'].default_value = 0.0
