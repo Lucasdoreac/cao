@@ -8,6 +8,7 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { criarTelaCRT } from './tela-crt.js';
 
 const params = new URLSearchParams(location.search);
 const html = document.documentElement;
@@ -55,6 +56,11 @@ const descansoDe = new Map();  // nome -> quaternion de descanso
 const alvoDe = new Map();      // nome -> quaternion alvo atual
 
 function registrarDoGlTF(gltf) {
+  // As rotulas do arquivo são esferas de cobertura, fora da direção do Marx1.
+  // Escondê-las no estúdio deixa as emendas reais visíveis durante a reconstrução.
+  gltf.scene.traverse((o) => {
+    if (o.name.startsWith('rotula-')) o.visible = false;
+  });
   // Copia a lista antes de mover: add() tira o filho do pai e o for...of pularia metade.
   const raizes = [...gltf.scene.children];
   for (const raiz of raizes) cena.add(raiz);
@@ -167,6 +173,7 @@ function redimensionar() {
 addEventListener('resize', redimensionar);
 
 const nav = document.getElementById('poses');
+const seletorCRT = document.getElementById('crt');
 for (const nome of Object.keys(POSES)) {
   const botao = document.createElement('button');
   botao.textContent = nome;
@@ -196,8 +203,9 @@ const glb = uniforme === 'roupao' ? 'cao-corpo-roupao-v4.glb' : uniforme ? 'cao-
 const versao = params.get('v') ?? 'boca-oficial';
 new GLTFLoader().load(
   `${new URL(`../../arte/cao-corpo/${glb}`, import.meta.url).href}?v=${versao}`,
-  (gltf) => {
+  async (gltf) => {
     registrarDoGlTF(gltf);
+    const tela = await criarTelaCRT(ossos.get('head'), seletorCRT);
     if (uniforme) vestir();
     redimensionar();
     enquadrar();
@@ -207,7 +215,9 @@ function enquadrar() {
   const centro = caixa.getCenter(new Vector3());
   const tamanho = caixa.getSize(new Vector3());
   controles.target.copy(centro);
-  const distancia = ((tamanho.y / 2) / Math.tan(MathUtils.degToRad(camera.fov / 2))) * 1.3;
+  // Reserva espaço para os controles móveis sem cobrir mãos nem pés.
+  const margem = innerWidth < 480 ? 1.5 : 1.3;
+  const distancia = ((tamanho.y / 2) / Math.tan(MathUtils.degToRad(camera.fov / 2))) * margem;
   const direcao = new Vector3(0.3, 0.15, 1).normalize();
   camera.position.copy(centro).addScaledVector(direcao, distancia);
   controles.update();
@@ -224,7 +234,7 @@ function enquadrar() {
       aplicarPose(inicial);
     }
     requestAnimationFrame(animar);
-    window.__caoCorpo = { pose: aplicarPose, giro: aplicarGiro, poses: Object.keys(POSES), ossos, cena, camera, renderer, caixaSkinnada, amostra };
+    window.__caoCorpo = { pose: aplicarPose, giro: aplicarGiro, poses: Object.keys(POSES), tela, ossos, cena, camera, renderer, caixaSkinnada, amostra };
     console.log('cao-corpo pronto');
   },
   undefined,
