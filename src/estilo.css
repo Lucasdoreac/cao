@@ -151,3 +151,10 @@ h3 { font-size: clamp(3.4rem, 9vw, 8.6rem); line-height: .86; font-weight: 700; 
 }
 
 .alternativa { margin-top: 20px; color: var(--tinta-2); }
+
+.lista-chat { margin: 16px 0; padding-left: 1.1em; display: grid; gap: 8px; }
+.lista-chat strong { color: var(--tinta, inherit); }
+@media (min-width: 760px) {
+  #titulo-chat { max-width: 44vw; font-size: clamp(40px, 5.2vw, 72px); }
+  .lista-chat { max-width: 44vw; }
+}

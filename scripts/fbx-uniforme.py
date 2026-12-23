@@ -89,6 +89,22 @@ def roupao(cos, cor_vert, vestido):
     cor_vert[punho & vestido, :3] = linear(DOURADO)
     return vestido
 
+def _laços_de_borda(bm):
+    # Agrupa as arestas de borda em laços (componentes conectados).
+    bordas = [e for e in bm.edges if e.is_boundary]
+    par = {}
+    def raiz(v):
+        par.setdefault(v, v)
+        while par[v] != v:
+            v = par[v]
+        return v
+    for e in bordas:
+        par[raiz(e.verts[0].index)] = raiz(e.verts[1].index)
+    gr = {}
+    for e in bordas:
+        gr.setdefault(raiz(e.verts[0].index), []).append(e)
+    return list(gr.values())
+
 def linear(c):
     # As cores sao pensadas em sRGB; o atributo de cor do glTF espera linear.
     return tuple(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in c)
@@ -125,7 +141,51 @@ for nome, pecas in UNIFORMES.items():
     # porque as referencias do bmesh ficam obsoletas a cada remocao.
     nus = [v for v in bm.verts if not vestido[v.index]]
     bmesh.ops.delete(bm, geom=nus, context='VERTS')
+    if nome == 'criadora':
+        # Fecha os furos da casca (vindos dos furos do proprio corpo e do corte):
+        # apaga as arestas duplicadas (laços de 2 arestas, sem area) e preenche
+        # os laços de 3 a 110 arestas. A borda da mascara (laços maiores) fica.
+        bm.edges.ensure_lookup_table()
+        for _ in range(2):
+            gr = _laços_de_borda(bm)
+            dup = [e for g in gr if len(g) == 2 for e in g]
+            if dup:
+                bmesh.ops.delete(bm, geom=list(set(dup)), context='EDGES')
+        for g in _laços_de_borda(bm):
+            if 3 <= len(g) <= 110:
+                try:
+                    bmesh.ops.holes_fill(bm, edges=g, sides=0)
+                except RuntimeError:
+                    pass
 
+    if nome == 'criadora':
+        # Tira os fragmentos soltos do corte (pontas no peito, perto do decote):
+        # ilhas de faces ligadas entre si com menos de 300 faces.
+        bm.faces.ensure_lookup_table()
+        pai = {}
+        def _raiz(f):
+            pai.setdefault(f, f)
+            while pai[f] != f:
+                f = pai[f]
+            return f
+        for aresta in bm.edges:
+            fs = aresta.link_faces
+            for a in fs[1:]:
+                pai[_raiz(a)] = _raiz(fs[0])
+        ilhas = {}
+        for f in bm.faces:
+            ilhas.setdefault(_raiz(f), []).append(f)
+        soltas = [f for ilha in ilhas.values() if len(ilha) < 300 for f in ilha]
+        bmesh.ops.delete(bm, geom=soltas, context='FACES')
+        # Pontas: faces alongadas (aresta com mais de 2 cm) so no peito e no pescoco.
+        bm.edges.ensure_lookup_table()
+        # So no peito e no pescoco (V do decote), onde o corte deixa as pontas.
+        longas = [f for f in bm.faces if max(e.calc_length() for e in f.edges) > 0.02
+                  and f.calc_center_median().z > 0.50 and abs(f.calc_center_median().x) < 0.14
+                  and f.calc_center_median().y < 0.0]
+        bmesh.ops.delete(bm, geom=longas, context='FACES')
+        print('criadora: faces alongadas removidas', len(longas))
+        print('criadora: ilhas removidas', sum(1 for i in ilhas.values() if len(i) < 300), 'faces', len(soltas))
     # Veludo: alisa a casca para os rebites da armadura nao virarem bolhas.
     bm.verts.ensure_lookup_table()
     if nome == 'criadora':
@@ -154,6 +214,9 @@ for nome, pecas in UNIFORMES.items():
     mat = bpy.data.materials.new(f'mat-{nome}')
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes['Principled BSDF']
+    cor_no = mat.node_tree.nodes.new('ShaderNodeVertexColor')
+    cor_no.layer_name = 'cor'
+    mat.node_tree.links.new(cor_no.outputs['Color'], bsdf.inputs['Base Color'])
     bsdf.inputs['Base Color'].default_value = (1, 1, 1, 1)
     bsdf.inputs['Roughness'].default_value = 0.45
     bsdf.inputs['Metallic'].default_value = 0.0

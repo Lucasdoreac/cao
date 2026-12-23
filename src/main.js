@@ -16,6 +16,8 @@ const alternativa = document.querySelector('.alternativa');
 function mostrarCartaz(motivo) {
   html.classList.remove('com-gl', 'gl-pronto');
   html.classList.add('sem-gl');
+  const cartaz = document.getElementById('cartaz-estatico');
+  if (cartaz) cartaz.replaceWith(cartaz.content);
   alternativa.hidden = false;
   alternativa.textContent = motivo;
 }

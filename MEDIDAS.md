@@ -1,7 +1,19 @@
-# Medidas da prova de conceito (12/12/2026)
+# Medidas do site do CAO
+
+## Revisão de 18/12/2026
+
+A rodada de desempenho e a conferência visual desta revisão estão pendentes. O Mac estava
+descarregando com pouca energia. A próxima rodada deve usar alimentação externa, Chrome com
+janela e uma página por vez. O roteiro `scripts/medir.mjs` cobre 1280 e 390 px, movimento
+reduzido e WebGL 2 indisponível. O modo calmo atual carrega a cena 3D e usa rolagem nativa.
+
+## Histórico de 12 e 13/12/2026
+
+Os resultados abaixo descrevem as versões em teste nas respectivas datas. Os 127 KB medidos
+com movimento reduzido em 12/12 pertencem à antiga versão estática.
 
 Só o que foi medido. Ambiente: MacBook Air M1 8 GB, Google Chrome 159.0.8154.58 com janela e
-GPU real (ANGLE sobre Metal), `vite preview` local, cache desligado, uma aba por vez.
+GPU real (ANGLE sobre Metal), `vite preview` local, cache desligado, uma página por vez.
 Roteiro: `scripts/medir.mjs`. Números brutos em `medidas/brutas/2026-12-12-*.json`.
 Durante as medições havia outro `vite preview`, de outro projeto, aberto no Mac.
 
@@ -49,11 +61,11 @@ ser pré-compiladas no tempo ocioso, o pior quadro ficou entre 18 e 67 ms (duas 
 hipótese que a causa seja a compilação de shaders. O teste que resolve: gravar um perfil de
 desempenho no DevTools durante a primeira transição.
 
-## Memória da aba
+## Memória da página
 
 Pegada de memória (footprint do `top`, não RSS), lida 9 s depois do fim da rolagem.
 
-| Situação | Processo da aba | Processo da GPU do Chrome | Heap JS |
+| Situação | Processo de renderização | Processo da GPU do Chrome | Heap JS |
 |---|---|---|---|
 | 1280 px, com 3D | 68 a 71 MB | 334 a 426 MB | 11 a 13 MB |
 | 390 px, com 3D | 64 a 65 MB | 123 a 146 MB | 10 a 13 MB |
@@ -66,7 +78,7 @@ O processo da GPU é do Chrome inteiro (inclui a composição da janela), não s
 
 Mesmo roteiro, uma rodada de cada situação (`medidas/brutas/2026-12-12-sem-varredura.json`).
 
-| Situação | Com gzip | FCP | 3D pronto | FPS parado / rolando | Pior quadro | Aba | GPU do Chrome |
+| Situação | Com gzip | FCP | 3D pronto | FPS parado / rolando | Pior quadro | Renderizador | GPU do Chrome |
 |---|---|---|---|---|---|---|---|
 | 1280 px, com 3D | 374 KB | 204 ms | 620 ms | 60 / 59,9 | 34,2 ms | 71 MB | 347 MB |
 | 390 px, com 3D | 329 KB | 168 ms | 406 ms | 60 / 59,9 | 33,3 ms | 60 MB | 122 MB |
@@ -76,13 +88,13 @@ Mesmo roteiro, uma rodada de cada situação (`medidas/brutas/2026-12-12-sem-var
 
 Nenhum erro no console em nenhuma das cinco.
 
-## Rodada depois do molde com circuito (máscara sem a chapa do rosto, saída em grupos)
+## Rodada com o molde de circuitos e abertura em grupos
 
 Duas rodadas com 3D e uma de cada versão sem 3D (`medidas/brutas/2026-12-12-grupos-*.json`).
 O peso subiu porque o cartaz da primeira tela agora tem transparência (72 KB, antes 22 KB) e
-porque o contorno da chapa do chapéu ganhou os furos do emblema.
+porque o molde passou a incluir os furos do emblema.
 
-| Situação | Com gzip | FCP | 3D pronto | FPS parado | FPS rolando | Pior quadro rolando | Aba | GPU do Chrome |
+| Situação | Com gzip | FCP | 3D pronto | FPS parado | FPS rolando | Pior quadro rolando | Renderizador | GPU do Chrome |
 |---|---|---|---|---|---|---|---|---|
 | 1280 px, com 3D | 430 KB | 212 a 268 ms | 679 a 822 ms | 60 | 58,2 a 59,2 | 100 ms | 80 a 83 MB | 402 a 458 MB |
 | 390 px, com 3D | 385 KB | 264 a 300 ms | 682 a 702 ms | 60 | 59,4 a 59,6 | 50 a 100 ms | 78 a 79 MB | 166 a 169 MB |
@@ -95,12 +107,12 @@ Na rolagem continua aparecendo um quadro isolado de 50 a 100 ms. A causa ainda �
 que resolve é um perfil do DevTools na primeira passagem por cada cena.
 Nenhum erro no console.
 
-## Rodada com a chapa furada e o circuito cyber (versão atual)
+## Rodada com a chapa furada e o circuito
 
 Duas rodadas com 3D e uma de cada versão sem 3D (`medidas/brutas/2026-12-12-cyber-*.json`).
 Com 3D, o cartaz não é mais baixado (ele só serve à versão sem 3D), por isso o peso caiu.
 
-| Situação | Com gzip | FCP | 3D pronto | FPS parado | FPS rolando | Pior quadro rolando | Aba | GPU do Chrome |
+| Situação | Com gzip | FCP | 3D pronto | FPS parado | FPS rolando | Pior quadro rolando | Renderizador | GPU do Chrome |
 |---|---|---|---|---|---|---|---|---|
 | 1280 px, com 3D | 360 KB | 204 a 220 ms | 755 a 785 ms | 60 | 59,6 | 50 a 68 ms | 83 a 84 MB | 425 a 426 MB |
 | 390 px, com 3D | 315 KB | 136 ms | 627 a 636 ms | 60 | 59,4 a 59,7 | 50 a 100 ms | 79 a 80 MB | 159 a 161 MB |
@@ -109,15 +121,15 @@ Com 3D, o cartaz não é mais baixado (ele só serve à versão sem 3D), por iss
 
 Nenhum erro no console.
 
-## Rodada com o chapéu inteiro (moldura, faixa, aba e beira em barras)
+## Rodada com a abertura em blocos inteiros
 
-Uma rodada com 3D em cada largura (`medidas/brutas/2026-12-12-chapeu-inteiro.json`). O Mac estava
+Uma rodada com 3D em cada largura ([dados da rodada](medidas/brutas/2026-12-12-chapeu-inteiro.json)). O Mac estava
 na bateria (19 %) com o modo de pouca energia ligado: o Chrome travou tudo em 30 quadros por
 segundo, inclusive no celular com a escala mínima (0,6). Por isso o FPS desta rodada não se
 compara com as anteriores; peso, tempos e memória sim. Efeito colateral visto: com o limite de
 30, a resolução adaptativa desce para 0,6 sem necessidade.
 
-| Situação | Com gzip | FCP | 3D pronto | FPS (limitado a 30) | Pior quadro rolando | Aba | GPU do Chrome |
+| Situação | Com gzip | FCP | 3D pronto | FPS (limitado a 30) | Pior quadro rolando | Renderizador | GPU do Chrome |
 |---|---|---|---|---|---|---|---|
 | 1280 px, com 3D | 406 KB | 192 ms | 870 ms | 30 | 66,7 ms | 118 MB | 301 MB |
 | 390 px, com 3D | 361 KB | 244 ms | 857 ms | 29,9 | 66,6 ms | 106 MB | 143 MB |
@@ -130,7 +142,7 @@ Uma rodada com 3D em cada largura, antes e depois, no mesmo estado de energia: b
 14 %, descarregando, modo de pouca energia ligado (o Chrome trava em 30 FPS). Números brutos em
 `medidas/brutas/2026-12-12-desempenho-antes.json` e `...-depois.json`.
 
-| Situação | Com gzip | FCP | 3D pronto | FPS rolando | Pior quadro rolando | Escala | Programas de shader | Aba | GPU do Chrome |
+| Situação | Com gzip | FCP | 3D pronto | FPS rolando | Pior quadro rolando | Escala | Programas de shader | Renderizador | GPU do Chrome |
 |---|---|---|---|---|---|---|---|---|---|
 | 1280 px, antes | 406 KB | 324 ms | 1126 ms | 29,8 | 100 ms | 0,6 | 43 | 115 MB | 273 MB |
 | 1280 px, depois | 406 KB | 156 ms | 774 ms | 30 | 37 ms | 1 | 27 | 111 MB | 400 MB |
@@ -192,7 +204,7 @@ e [depois](medidas/brutas/2026-12-12-marx1-bitmap.json). Para reproduzir a segun
 com a prévia em execução, use
 `DIST=.shots/integrada RODADAS=0,1 node scripts/medir.mjs http://localhost:4410/`.
 
-## Chapéu e sinais dos projetos em 13/12
+## Abertura e sinais dos projetos em 13/12
 
 Uma ida e volta no Chrome do Mac pela porta 4410, com as seis telas. O teste de
 390 px usa emulação. A entrada inclui o tráfego com cabeçalhos registrado pelo navegador.
@@ -205,7 +217,7 @@ Uma ida e volta no Chrome do Mac pela porta 4410, com as seis telas. O teste de
 A rolagem contínua chegou a 2048 px nas duas larguras. Houve um pico acima
 de 100 ms no computador. Não há evidência suficiente para atribuir uma causa
 única. As capturas e a [medição](medidas/brutas/2026-12-13-escudo.json) não
-registraram erros. O teste das malhas verifica o movimento dos chifres para
+registraram erros. O teste das malhas verifica o giro das peças para
 dentro, o retorno das peças à posição inicial e os três sinais animados.
 
 ## O que não foi medido

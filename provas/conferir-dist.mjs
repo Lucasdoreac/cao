@@ -20,11 +20,34 @@ exigir(/<base href="\/[^"]*\/?">/.test(ler('404.html')), '404.html sem <base hre
 for (const t of ['Sistemas que passam no crivo.', 'escudo-mcp', 'crivo-ia', 'trilha-controle', 'wa.me/5561993580909', 'github.com/Lucasdoreac', 'Vamos conversar.']) exigir(index.includes(t), `index.html sem "${t}"`);
 exigir(/<canvas id="cena" aria-hidden="true">/.test(index), 'canvas sem aria-hidden');
 exigir(index.includes('prefers-reduced-motion: reduce'), 'sem a decisão de reduzir movimento no <head>');
-exigir(/<img [^>]*alt="[^"]{20,}"/.test(index), 'cartaz sem texto alternativo');
+const pagina404 = ler('404.html');
+const provaCrivo = '9 de 9 casos de dado pessoal com o resultado certo, inclusive números que parecem CPF e não são';
+exigir(index.includes(provaCrivo), 'crivo-ia: falta o resultado medido');
+exigir(!index.includes('Mede o tempo da IA ele mesmo'), 'crivo-ia: afirmação de latência sem prova');
 
-// 3b. Regra do Hako: o texto não descreve o desenho do logo (vale para texto, alt, title e aria).
-const proibidas = /(?<![\p{L}])(chapéu|chapeu|copa|aba|faixa|lente|aro|dentes?|martelo|foice)(?![\p{L}])/iu;
-for (const f of ['index.html', '404.html']) { const m = ler(f).match(proibidas); exigir(!m, `${f}: palavra proibida "${m && m[0]}"`); }
+for (const [arquivo, html] of [['index.html', index], ['404.html', pagina404]]) {
+  const cartazes = [...html.matchAll(/<img\b[^>]*>/gi)]
+    .map(([tag]) => tag).filter(tag => tag.includes('cao-marx1-cartaz.webp'));
+  exigir(cartazes.length > 0, `${arquivo}: falta o cartaz`);
+  for (const tag of cartazes) {
+    exigir(/\balt="[^"]{20,}"/i.test(tag), `${arquivo}: cartaz sem texto alternativo`);
+    exigir(/\bfetchpriority="high"/i.test(tag) && !/\bloading="lazy"/i.test(tag),
+      `${arquivo}: o cartaz da abertura precisa de prioridade alta`);
+  }
+}
+
+// Regra de redação para a página e os documentos públicos do site.
+// Os nomes históricos de arquivos podem conter termos que não aparecem para o leitor.
+const proibidas = /(?<!\p{L})(?:chap[ée]us?|copas?|abas?|faixas?|lentes?|aros?|dentes?|arcadas?|martelos?|foices?|olhos?|bocas?|viseiras?|rostos?|nariz(?:es)?|chifres?)(?!\p{L})/iu;
+const documentos = ['README.md', 'DESIGN.md', 'OBJETIVO.md', 'MEDIDAS.md',
+  ...readdirSync('docs').filter(f => f.endsWith('.md')).map(f => `docs/${f}`)];
+const textos = [['index.html', index], ['404.html', pagina404],
+  ...documentos.map(f => [f, readFileSync(f, 'utf8')])];
+for (const [arquivo, texto] of textos) {
+  const visivel = texto.replace(/\b(?:src|href)="[^"]*"/gi, '').replace(/\]\([^)\n]+\)/g, ']');
+  const termo = visivel.match(proibidas);
+  if (termo) falhas.push(`${arquivo}: rever o uso de "${termo[0]}" no texto público`);
+}
 
 // 4. Peso: entrada leve; o 3D só vem sob demanda. Teto da primeira visita com 3D: 2 MB.
 const tam = (f) => gzipSync(readFileSync(`${dist}/${f}`)).length;
