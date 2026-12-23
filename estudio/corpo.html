@@ -9,21 +9,31 @@
   <style>
     html, body { margin: 0; height: 100%; background: #0B0D0C; overflow: hidden; }
     canvas { display: block; }
-    #poses {
-      position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
-      display: flex; gap: 8px;
+    #controles {
+      position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 8px; width: max-content; max-width: calc(100vw - 20px);
+      padding: 8px; color: #d8d2c8; background: #101311dd;
+      border: 1px solid #3a332b; border-radius: 8px;
+      font: 12px ui-monospace, monospace;
     }
+    #poses { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
     #poses button {
       font: 13px ui-monospace, monospace; color: #d8d2c8;
       background: #161a18cc; border: 1px solid #3a332b; border-radius: 6px;
-      padding: 7px 14px; cursor: pointer;
+      padding: 7px 10px; cursor: pointer;
     }
     #poses button[aria-pressed="true"] { border-color: #ff9a1f; color: #ff9a1f; }
+    #crt { max-width: min(220px, calc(100vw - 48px)); padding: 7px 8px; border-radius: 6px; }
   </style>
 </head>
 <body>
   <canvas id="cena" aria-label="O CAO, corpo inteiro de robô com chapéu, em poses"></canvas>
-  <nav id="poses" aria-label="Poses"></nav>
+  <div id="controles">
+    <label for="crt">Farol CRT</label>
+    <select id="crt" aria-label="Pictograma manual do farol CRT"></select>
+    <nav id="poses" aria-label="Poses do corpo"></nav>
+  </div>
   <script type="module" src="./src/corpo.js"></script>
 </body>
 </html>
