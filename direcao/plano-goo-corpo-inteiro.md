@@ -1,64 +1,48 @@
-# Plano — desbloquear Goo e validar corpo inteiro
+# Estado e plano — CAO de corpo inteiro
 
-## Estado (fatos verificados)
+Atualizado em 24/12/2026 após inventário do worktree. Este é o documento canônico de estado; evidências detalhadas permanecem nos documentos e artefatos apontados abaixo.
 
-- Host: MacBook Air M1, 8 GB, macOS 27.3 (26C5056a); `Metal Support: Metal 4`.
-- Vanilla Blender 5.3.1 instalado e funcional neste host (renderizou `estudio/provas/corpo-roupao-estatico.png`). O stack Metal do host funciona.
-- Goo 4.1.0 (hash `8457395892be`) sai com 139 em `MTLBackend::metal_is_supported()` durante `WM_init`, antes do Python. Reproduzido 2x (puro e com `TMPDIR` no workspace). Ponto localizado; gatilho indeterminado.
-- Goo só expõe `--gpu-backend metal`; não há backend alternativo em macOS (OpenGL vem embutido/deprecado; Blender não publica backend Vulkan para macOS). Nada a instalar resolve o backend.
-- Vanilla 4.1 **não** está instalado.
-- Meta aberta: importar `cao-corpo-rig.glb` no Goo 4.1, preservar malhas/rig, reconstruir nós pictóricos e validar render estático do corpo inteiro no Goo. Movimento bloqueado até essa validação passar.
+## Estado Git e inventário de review
 
-## Hipóteses vivas para o 139
+- Branch `cao-corpo-inteiro` em `a8f69a3` (`origin/cao-corpo-inteiro` no mesmo commit). Nenhum diff rastreado ou mudança staged.
+- Única diferença local: `?? arte/cao-corpo/cao-corpo-roupao-v4.blend1`, 19 MB, modificado em 18/12/2026. É um backup Blender anterior ao `.blend` v4 atual. Mantido intacto; não abrir/salvar por cima, adicionar ao Git, mover ou apagar sem decisão do Hako. SHA-256 observado: `0b60f417a522d8cc3ff02d99fccb95ddc3b58f277d25e4d5be76d0f2bacd0c1d`.
+- Último commit é o v4 do roupão, de 20/12/2026. `arte/cao-corpo/cao-corpo-roupao-v4.blend`, `...v4.glb`, `scripts/fbx-roupao-v4.py` e as quatro provas de pose estão versionados. Não há aprovação/reprovação registrada para a revisão estética do v4; requer review do Hako. Provas: `estudio/provas/corpo-roupao-v4-descanso.png`, `...-abertos.png`, `...-aceno.png`, `...-apontando.png`.
+- O smoke seguro foi executado em 24/12 via terminal gerenciado do Paseo com saída isolada em `/private/tmp`; não tocou nos artefatos rastreados nem no `.blend1`. Não houve commit, push, merge, deploy, remoção ou movimentação de artefatos.
 
-- H1: código Metal da era Blender 4.1 (out/2024) incompatível com o stack Metal do macOS 27.x.
-- H2: problema específico do build/packaging do Goo.
-- H3: contexto de sessão (shell do agente sem sessão GUI/WindowServer) — descartado parcialmente porque a tentativa de UI também não gerou arquivos, mas não provado.
+## Itens que aguardam review ou decisão
 
-## Fase 0 — Sincronizar pendência (sem novos testes)
+1. **Roupão v4 — review visual do Hako.** O commit `a8f69a3` atualizou material de veludo, relevo/dobras e amostragem, além de regenerar o `.blend`, GLB e quatro PNGs. Quadro de revisão abaixo. A direção escrita está em `direcao/roupao-criadora.md`; padrões e medidas em `direcao/padroes-roupao.md`. A aprovação estética e os ajustes, se houver, dependem do olho do Hako.
+2. **Validação no Goo 4.1 — smoke mínimo passou; corpo continua sem validação Goo.** Em 24/12, o smoke mínimo publicou `GOO_SMOKE_OK`, reportou Blender 4.1.0 Goo Engine, EEVEE e 1 objeto, e salvou um `.blend` e JSON temporários. A execução ocorreu no terminal gerenciado pelo Paseo, com o mesmo binário/comando-base, mas não na sessão GUI do Terminal.app usada pelo Hako; portanto não discrimina de forma conclusiva a diferença de contexto anterior. O log também repete erros de add-ons FBX/glTF (`poll_file_object_drop`), separados do smoke mínimo. Evidências temporárias: `/private/tmp/cao-goo-smoke-safe.log`, `.json` e `.blend`. O smoke não importou o CAO, e não houve render no Goo. Não repetir smoke/import/render sem nova autorização explícita.
+3. **Rascunho ao mantenedor — decisão do Hako.** `direcao/relato-mantenedor-goo.md` existe como rascunho. Enviar mensagem externa requer autorização; nenhuma mensagem foi enviada nesta consolidação.
+4. **Movimento/rig e fidelidade visual final — aguardam portões anteriores.** A auditoria `direcao/auditoria-corpo-inteiro.md` registra o robe como estudo, e a aparência pictórica do corpo inteiro como não alcançada. A validação estática no próprio Goo segue pendente; movimento só avança após revisão estática aprovada.
 
-Commitar a evidência de host já editada em `direcao/auditoria-corpo-inteiro.md` (Metal 4 / macOS 27.3 + limites de backend) na branch `cao-corpo-inteiro`, autor `lucasdoreac`, push, sem merge.
+## Quadro de revisão do roupão v4
 
-## Fase 1 — Discriminar o 139 (um teste por autorização, do mais barato)
+| Item | Verificado no arquivo/prova | Depende de review humano |
+|---|---|---|
+| GLB `arte/cao-corpo/cao-corpo-roupao-v4.glb` | Cabeçalho glTF 2; bytes declarados coincidem com o arquivo; 4 malhas, 25 nós, 1 skin, 4 materiais, 1 cena, 0 animações. | Se forma, pesos, materiais e roupa correspondem à intenção; se abre e se comporta bem no app-alvo. Metadados não são teste de importação nem prova de qualidade visual. |
+| Repouso `estudio/provas/corpo-roupao-v4-descanso.png` | PNG 800×1000; corpo inteiro aparece no quadro. | Aparência do veludo, dobras, sombras fortes no robe, gola, faixa e possíveis saliências/interseções. |
+| Braços abertos `estudio/provas/corpo-roupao-v4-abertos.png` | PNG 800×1000; braços estendidos e punhos aparecem. | Continuidade de manga no ombro/punho, leitura do tecido e se as dobras e volumes parecem intencionais. |
+| Aceno `estudio/provas/corpo-roupao-v4-aceno.png` | PNG 800×1000; braço levantado e corpo inteiro aparecem. | Deformação da manga e leitura das dobras com o braço dobrado; enquadramento e acabamento. |
+| Apontando `estudio/provas/corpo-roupao-v4-apontando.png` | PNG 800×1000; pose inclinada e braço apontado aparecem. | Deformação/interseção da roupa e se o volume lateral e as sombras atendem à direção. |
 
-1. **T1 — Hako executa no Terminal.app (zero instalação).** Mesmo comando de smoke com `TMPDIR` no workspace, numa sessão GUI do usuário. Discrimina H3. Se passar: o contexto do agente é o gatilho e a importação GLB pode prosseguir nesse contexto. Se falhar: H3 eliminada.
-2. ~~**T2 — Instalar vanilla Blender 4.1.x**~~ **EXECUTADO (15/12, autorizado): PASSOU.** Vanilla 4.1.1 oficial (`~/Applications/Blender-4.1-LTS.app`) saiu com `exit=0` no mesmo smoke/host; provas em `direcao/goo-smoke.json` e `arte/cao-corpo/goo-smoke.blend`. H1 falsificada; o problema é específico do build/packaging do Goo (H2). Fato novo: Goo é `adhoc, linker-signed` com `Info.plist=not bound`; vanilla tem assinatura com hardened runtime. Causalidade assinatura→crash segue hipótese.
-3. ~~**T3 — Outro Mac**~~ **DESCARTADA:** Hako confirmou que não há outro Mac.
-4. **T4 — Mantenedor.** Com dump + hash `8457395892be` + evidência de que vanilla 4.1.1 funciona no mesmo host: reportar e perguntar se há build Goo mais novo.
+As quatro imagens foram abertas e examinadas nesta revisão. Leitura visual do agente: veludo vinho e relevo de dobras são visíveis; há áreas muito escuras/contrastadas no torso e na cintura que merecem decisão do Hako. Isto não é aprovação da arte. Não foram medidos interseções, pesos, costuras nem deformações nesta rodada.
 
-**Portão de decisão:** T2 já definiu o caminho — não é incompatibilidade do host. Pendente decisão de Hako: (a) T4 (reportar ao mantenedor); (b) ambiente intermediário vanilla 4.1.1 para importar o GLB e gerar render estático com rótulo "não é validação Goo" (limitação: sem add-on `hako_npr` nem light groups do Goo, a fidelidade NPR continua sem validação); (c) novo smoke do Goo só com autorização explícita. T1 ficou opcional.
+## Fatos conferidos
 
-## Fase 2 — Quando o Goo subir (smoke por autorização, saídas novas, originais intactos)
+- O v4 está no HEAD `a8f69a3`; o backup `.blend1` está fora do Git e preservado. Tamanho/data/hash foram conferidos antes da execução e o arquivo não foi tocado.
+- O histórico do estado Goo inclui: vanilla Blender 4.1.1 funcionando no mesmo host; smoke Goo sob lldb concluído sem crash; e smoke do Hako no Terminal concluído sem crash. As duas falhas 139 anteriores ocorreram no contexto de agente. Portanto, o crash não é reproduzido de forma consistente e a hipótese de causa continua aberta.
+- O smoke de 24/12 usou saídas separadas em `/private/tmp`; o relatório inclui `version: 4.1.0 Goo Engine`, `engine_saved: BLENDER_EEVEE`, `object_count: 1`, `model_imported: false`. A saída de consola contém `GOO_SMOKE_OK`. O código de saída do processo não foi capturado; não afirmar `exit=0` nesta rodada.
+- A estrutura GLB e as dimensões PNG acima foram inspecionadas por leitura de cabeçalho/metadados. Isso não substitui abrir o GLB no Blender/Goo nem revisar arte-final.
 
-1. Smoke mínimo de importação do `cao-corpo-rig.glb` em cópia/saída nova.
-2. Rodar `scripts/goo-corpo-pintado.py` → render estático do corpo inteiro.
-3. Revisão visual contra referência (luzes já calibradas: áreas 38/46/52 W, mundo 0.05); iterar nós/materiais.
-4. **Portão:** só após revisão estática aprovada → movimento/rig no Goo.
+## Próximo passo
 
-## Fase 3 — Trabalhos paralelos não bloqueados pelo Goo (Blender 5.3.1, rótulo 5.3)
+Hako revisa o quadro v4 e decide se aprova a direção ou solicita ajustes. Em separado, decide se quer enviar o rascunho ao mantenedor. Até lá, manter o `.blend1` intacto e não importar o GLB nem iniciar trabalho dependente dos portões.
 
-1. Uniformes: refazer com geometria externa de tecido, sem depender da topologia do corpo (`scripts/fbx-uniforme.py` atual recorta/infla a armadura).
-2. Rig do robe: armature modifier + pesos na geometria estática existente.
-3. Conceito de paintover de corpo inteiro (atualmente só cabeça) — só com direção visual autorizada.
+## Referências canônicas e provas
 
-## Próximo passo (15/12, após T2) — proposta aguardando ok
-
-Fato novo: `scripts/goo-corpo-pintado.py` não depende de `hako_npr` nem de light groups (só glTF importer + EEVEE), então roda no vanilla 4.1.1 sem adaptação de nós.
-
-**A — Render estático no vanilla 4.1.1 (rótulo "não é validação Goo")**
-1. Parametrizar as saídas do script por variável de ambiente (`CAO_SAIDA_SUFIXO`), padrão inalterado; com `-vanilla41` gera `arte/cao-corpo/cao-corpo-goo-estatico-vanilla41.blend`, `estudio/provas/cao-corpo-goo-estatico-vanilla41.png` e `direcao/cao-corpo-goo-estatico-vanilla41.json`. Nomes do Goo ficam reservados para a validação real.
-2. Uma execução: `~/Applications/Blender-4.1-LTS.app` em background com `TMPDIR` no workspace.
-3. Conferir: exit 0, JSON com `blender: 4.1.1`, contagem de malhas/ossos igual ao GLB, PNG aberto e revisado visualmente.
-4. Registrar na auditoria e commitar (lucasdoreac, `cao-corpo-inteiro`, sem merge).
-
-**B — T4 em paralelo (só rascunho)**
-1. Montar `direcao/relato-mantenedor-goo.md`: versão/hash, macOS 27.3/M1, pilha do dump em `metal_is_supported`, assinatura adhoc vs vanilla, prova de que vanilla 4.1.1 roda no mesmo host, pergunta sobre build novo.
-2. Hako envia (mensagem a terceiro não sai daqui sem ok).
-
-**C — Portão:** render vanilla aprovado → Fase 3 (uniformes, rig do robe) segue no 5.3.1; validação NPR continua aberta até o Goo subir.
-
-## Regras mantidas
-
-- Não apagar artefatos; não alterar apps instalados; uma reprodução por autorização.
-- Commit como `lucasdoreac`, push só de `cao-corpo-inteiro`, sem merge.
-- Fatos vs hipóteses registrados em `direcao/`; nada alegado sem arquivos verificáveis.
+- Auditoria integrada: `direcao/auditoria-corpo-inteiro.md`.
+- Crash, histórico de execuções e limites de inferência: `direcao/revisao-goo-crash-139.md`.
+- Rascunho externo ainda não enviado: `direcao/relato-mantenedor-goo.md`.
+- Direção e referências de vestuário: `direcao/roupao-criadora.md` e `direcao/padroes-roupao.md`.
+- Fonte do v4: `scripts/fbx-roupao-v4.py`; cena/GLB e provas listados acima.
