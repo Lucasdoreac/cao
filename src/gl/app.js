@@ -71,25 +71,16 @@ export async function iniciar() {
     else if (['1', '2', '3', '4'].includes(e.key)) controleVisao.definirModo(MODOS_VISAO[Number(e.key) - 1]);
   });
 
-  // Área de interação dedicada (não #cena: pointer-events:none).
-  // Ativada via botão nativo 'Inspecionar peças'. Não bloqueia links/form/scroll fora do modo.
-  const areaInteracao = document.createElement('div');
-  areaInteracao.id = 'area-interacao';
-  areaInteracao.style.cssText = 'position:fixed;inset:0;z-index:0;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none;';
-  document.body.append(areaInteracao);
-  const interacao = criarInteracao({ area: areaInteracao });
+  // Peças que se puxam com o ponteiro, só no modo "Inspecionar peças". O #cena fica atrás da
+  // página (pointer-events: none): os eventos vêm da janela e o retângulo é o do canvas.
+  const interacao = criarInteracao({ area: canvas, eventos: window, cena: () => (emTransicao ? null : cenas[i]) });
   const btnInspecionar = document.getElementById('inspecionar-pecas');
-  const ativarInteracao = () => {
-    interacao.ativar();
-    btnInspecionar?.classList.add('ativo');
-    btnInspecionar?.setAttribute('aria-pressed', 'true');
-  };
-  const desativarInteracao = () => { interacao.desativar(); btnInspecionar?.classList.remove('ativo'); btnInspecionar?.setAttribute('aria-pressed', 'false'); };
   btnInspecionar?.addEventListener('click', () => {
-    if (interacao.ativo()) desativarInteracao();
-    else ativarInteracao();
+    if (interacao.ativo()) interacao.desativar();
+    else interacao.ativar();
+    btnInspecionar.setAttribute('aria-pressed', String(interacao.ativo()));
+    html.classList.toggle('inspecionando', interacao.ativo());
   });
-  btnInspecionar?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); if (interacao.ativo()) desativarInteracao(); else ativarInteracao(); } });
 
   const cenas = [cenaAbertura(geos, foto, dados, criarMaterialBancada(), controleVisao, curtoAtivo, interacao)];
   let montadas = false;
@@ -128,17 +119,6 @@ export async function iniciar() {
   let medidas = [];
   const medir = () => { medidas = secoes.map((s) => { const r = s.getBoundingClientRect(); return { topo: r.top + scrollY, altura: r.height }; }); };
 
-  // Determina a cena ativa com base no scroll atual (não na variável i do loop).
-  function obterCenaAtiva() {
-    const y = lenis.scroll, vh = innerHeight;
-    let idx = 0, tr = 0;
-    for (; idx < medidas.length - 1; idx++) {
-      const proxTopo = medidas[idx + 1].topo;
-      if (y < proxTopo) { tr = MathUtils.clamp((y - (proxTopo - vh)) / vh, 0, 1); break; }
-    }
-    return cenas[idx];
-  }
-
   function redimensionar() {
     const w = innerWidth, h = innerHeight;
     renderer.setPixelRatio(dprBase * escala);
@@ -157,19 +137,6 @@ export async function iniciar() {
   const ponteiro = new Vector2();
   addEventListener('pointermove', (e) => { ponteiro.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); }, { passive: true });
 
-  // Iniciar arrasto na cena ativa (ponteiro global, delegado para a cena atual).
-  addEventListener('pointerdown', (ev) => {
-    if (!interacao.ativo() || !ev.isPrimary || ev.button !== 0) return;
-    // Bloquear arrasto durante transicao entre cenas.
-    if (tr > 0) return;
-    const cenaAtual = obterCenaAtiva();
-    interacao.prepararArrasto(cenaAtual?.cao, cenaAtual?.camera, ev);
-  }, { passive: false });
-  addEventListener('pointermove', (ev) => {
-    if (!interacao.ativo()) return;
-    interacao.aplicarMover(ev);
-  });
-
   redimensionar();
   await compilar(cenas[0]);
   carga(1);
@@ -177,7 +144,7 @@ export async function iniciar() {
   const quadros = [], janelaMs = [];
   const adaptativa = { limitado: false, semEfeito: false, mediana: 0 };
   window.__hako = {
-    quadros, renderer, lenis, encaixe, get escala() { return escala; }, adaptativa,
+    interacao, quadros, renderer, lenis, encaixe, get escala() { return escala; }, adaptativa,
     foto: foto.estado, molde: prepararMolde(dados, LADO_MOLDE).estado,
     visao: {
       modos: MODOS_VISAO,
@@ -212,9 +179,7 @@ export async function iniciar() {
     let pixels = 0;
     u.uTempo.value = tempo;
 
-    // Cena atual aplica interação ANTES de fibras/render (não acumula).
-    const cenaAtual = cenas[i];
-    const projecao = cenaAtual.atualizar({ p: progresso(i), entrada: 1, dt, tempo, ponteiro });
+    const projecao = cenas[i].atualizar({ p: progresso(i), entrada: 1, dt, tempo, ponteiro });
     if (i === 1) pixels = projecao;
     renderer.setRenderTarget(alvoA); renderer.render(cenas[i].cena, cenas[i].camera);
     u.tA.value = alvoA.texture;
@@ -297,6 +262,7 @@ function cenaAbertura(geos, foto, dados, bancada, controleVisao, curtoAtivo, int
     atualizar({ p, dt, tempo, ponteiro }) {
       cao.raiz.scale.setScalar(innerWidth < 760 ? 0.48 - 0.04 * suave(0.1, 1, p) : 1 - 0.23 * suave(0.1, 1, p));
       const curto = curtoAtivo();
+      interacao.restaurar(cao);
       mats.lampada.emissiveIntensity = (1.5 + Math.sin(tempo * 1.7) * 0.35) * (1 + curto * 0.4 * Math.sin(tempo * 42));
       cao.raiz.position.y = innerWidth < 760 ? -1.6 * suave(.1, 1, p) : 0;
       abrir(cao, p, tempo, 1);
@@ -311,7 +277,6 @@ function cenaAbertura(geos, foto, dados, bancada, controleVisao, curtoAtivo, int
         feixe: curto > 0.05 ? 0 : destaque * 0.14,
         curto,
       });
-      // Interação física: aplica deslocamento de peça selecionada ANTES de fibras/render (não acumula).
       interacao.aplicar(dt, cao);
       atualizarFibras(tempo);
       molde.atualizar(p, tempo, cao.pecas);
@@ -361,6 +326,7 @@ function cenaProjetos(geos, foto, dados, bancada, controleVisao, curtoAtivo, int
     cena, camera, cao,
     redimensionar(w, h) { enquadrar(camera, w, h); camera.userData.longe = w < 760 ? 1.68 : 1; },
     atualizar({ p, entrada, dt, tempo, ponteiro }) {
+      interacao.restaurar(cao);
       const k = p * 2;
       const a = Math.floor(Math.min(k, 1.999)), f = suave(0.15, 0.85, k - a);
       olhar.lerpVectors(alvos[a], alvos[Math.min(a + 1, 2)], f);
@@ -413,11 +379,10 @@ function cenaProjetos(geos, foto, dados, bancada, controleVisao, curtoAtivo, int
         peca.mesh.rotation.set(Math.sin(tempo * 0.7) * 0.08 * sobe, Math.cos(tempo * 0.6) * 0.08 * sobe, 0);
       }
       blindagem(tempo, 1 - suave(0, .65, k));
+      interacao.aplicar(dt, cao);
       molde.atualizar(entrada, tempo, cao.pecas);
       acesos.borda.emissiveIntensity = 0.35 + Math.sin(tempo * 2) * 0.1;
       acesos.lampada.emissiveIntensity = 2;
-      // Interação física: aplica deslocamento de peça selecionada ANTES de fibras/render (não acumula).
-      interacao.aplicar(dt, cao);
       return dados.size[0] * dados.px * camera.projectionMatrix.elements[5] / (2 * pos.distanceTo(olhar));
     },
   };
@@ -441,21 +406,20 @@ function cenaContato(geos, foto, dados, bancada, interacao) {
   const chapeu = criarEscudo(cao, { molde: prepararMolde(dados, LADO_MOLDE), comAmeacas: false });
   const feixe = criarFeixe({ raioInicio: 0.7, raioFim: 4.5, alcance: 16, cor: '#ffa51f' });
   cena.add(feixe.mesh);
-  // Fibras reais no Contato com âncoras reais (paredes internas dos poços das peças),
-  // controle separado para revelar interiores quando uma peça sobe.
+  // As mesmas fibras da abertura: aparecem quando uma peça sai do lugar.
   const atualizarFibrasContato = criarFibras(cao, prepararMolde(dados, LADO_MOLDE));
   let gx = 0, gy = 0;
   return {
     cena, camera, cao,
     redimensionar(w, h) { enquadrar(camera, w, h, 0.33); cao.raiz.scale.setScalar(w < 760 ? 0.27 : 1); },
     atualizar({ entrada, dt, tempo, ponteiro }) {
+      interacao.restaurar(cao);
       const aberto = 1 - suave(0.1, 1, entrada);
       mats.lampada.emissiveIntensity = 2.6 + Math.sin(tempo * 2.2) * 0.25;
       abrir(cao, aberto, tempo, 1);
       chapeu(tempo, aberto);
-      molde.atualizar(aberto, tempo, cao.pecas);
-      // Interação física: aplica deslocamento de peça selecionada ANTES de fibras/render (não acumula).
       interacao.aplicar(dt, cao);
+      molde.atualizar(aberto, tempo, cao.pecas);
       atualizarFibrasContato(tempo);
       gx = amortecer(gx, ponteiro.x * 0.35, 2.5, dt);
       gy = amortecer(gy, ponteiro.y * 0.2 - 0.06, 2.5, dt);

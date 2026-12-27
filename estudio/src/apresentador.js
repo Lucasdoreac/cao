@@ -22,6 +22,7 @@ import { argumentosDasLetras, aberturaDoFarol } from './proporcoes.js';
 import { criarBoca } from './boca.js';
 import { criarAoVivo } from './ao-vivo.js';
 import { criarInteracao } from '../../src/gl/interacao.js';
+import { criarFibras } from '../../src/gl/fibras.js';
 
 // Montado dentro de outra página: ela define globalThis.CAO_MONTAGEM = { canvas, base, params } antes de importar.
 // Aí a URL, o <html> e o tamanho da janela são da página anfitriã e não valem para o CAO.
@@ -102,39 +103,6 @@ async function iniciar() {
   cena.add(cao.raiz);
   const LADO_MOLDE = ladoFoto === 2048 ? 1536 : 1024;
 
-  // Área de interação dedicada (não #cena: pointer-events:none).
-  // Ativada via botão nativo 'Inspecionar peças'. Não bloqueia links/form/scroll fora do modo.
-  const areaInteracaoApresentador = document.createElement('div');
-  areaInteracaoApresentador.id = 'area-interacao-apresentador';
-  areaInteracaoApresentador.style.cssText = 'position:fixed;inset:0;z-index:0;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none;';
-  document.body.append(areaInteracaoApresentador);
-  const interacaoApresentador = criarInteracao({ area: areaInteracaoApresentador });
-  const btnInspecionarApresentador = document.getElementById('inspecionar-pecas-apresentador');
-  const ativarInteracaoApresentador = () => {
-    interacaoApresentador.ativar();
-    btnInspecionarApresentador?.classList.add('ativo');
-    btnInspecionarApresentador?.setAttribute('aria-pressed', 'true');
-  };
-  const desativarInteracaoApresentador = () => {
-    interacaoApresentador.desativar();
-    btnInspecionarApresentador?.classList.remove('ativo');
-    btnInspecionarApresentador?.setAttribute('aria-pressed', 'false');
-  };
-  btnInspecionarApresentador?.addEventListener('click', () => {
-    if (interacaoApresentador.ativo()) desativarInteracaoApresentador();
-    else ativarInteracaoApresentador();
-  });
-  btnInspecionarApresentador?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); if (interacaoApresentador.ativo()) desativarInteracaoApresentador(); else ativarInteracaoApresentador(); } });
-
-  // Iniciar arrasto na cena do apresentador (ponteiro global, delegado para o cao/camera).
-  addEventListener('pointerdown', (ev) => {
-    if (!interacaoApresentador.ativo() || !ev.isPrimary || ev.button !== 0) return;
-    interacaoApresentador.prepararArrasto(cao, camera, ev);
-  }, { passive: false });
-  addEventListener('pointermove', (ev) => {
-    if (!interacaoApresentador.ativo()) return;
-    interacaoApresentador.aplicarMover(ev);
-  });
   const molde = criarMolde(dados, { lado: LADO_MOLDE, donos: geos.donos });
   cao.raiz.add(molde.raiz);
   const { X, Y } = prepararMolde(dados, LADO_MOLDE);
@@ -201,6 +169,27 @@ async function iniciar() {
   // O poço de cada peça acende pela abertura (id do mapa de donos), como no site.
   const pocos = cao.pecas.map((p) => ({ id: p.id, aberto: 0 }));
   const pocoDe = new Map(pocos.map((p) => [p.id, p]));
+  const fibras = criarFibras(cao, prepararMolde(dados, LADO_MOLDE));
+
+  // ---------- Peças que se puxam ----------
+  // Eventos só no canvas (montado em outra página, nada é criado no body dela). Puxar uma peça
+  // faz o CAO reagir com surpresa; soltar devolve a expressão do roteiro.
+  const surpresa = normalizar({ duracao: bruto.duracao, eventos: [{ t: -1, expr: 'surpreso', dur: 0 }] });
+  let puxando = false;
+  const interacao = criarInteracao({ area: canvas, cena: () => ({ cao, camera }), aoArrastar: (v) => { puxando = v; } });
+  // Sem botão em captura determinística, fundo transparente e ícone. A página anfitriã passa o dela.
+  const botao = M ? (M.botaoInspecionar ?? null) : document.getElementById('inspecionar-pecas-apresentador');
+  if (botao && !fixo && !opcoes.transparente && !opcoes.icone) {
+    botao.hidden = false;
+    botao.addEventListener('click', () => {
+      if (interacao.ativo()) interacao.desativar();
+      else interacao.ativar();
+      botao.setAttribute('aria-pressed', String(interacao.ativo()));
+      canvas.style.cursor = interacao.ativo() ? 'grab' : '';
+    });
+  }
+  const olhar = { yaw: 0, pitch: 0 };
+  let relogio = performance.now();
 
   // ---------- Pós ----------
   const composer = new EffectComposer(renderer, { frameBufferType: HalfFloatType });
@@ -236,10 +225,14 @@ async function iniciar() {
   const vetor = new Float32Array(TAMANHO);
   const estado = { t: 0, boca: 0, fenda: 0, nivel: 0, abertura: 1, piscada: 0, expr: null };
   const aoVivo = criarAoVivo();
-  let anteriorT = 0;
   function aplicar(t) {
+    // Relógio de parede: t do roteiro volta a zero a cada volta.
+    const agora = performance.now();
+    const dt = Math.min(0.1, (agora - relogio) / 1000);
+    relogio = agora;
+    interacao.restaurar(cao);
     const vivo = aoVivo.ler(); // null sem envio recente: o roteiro manda, como antes
-    estadoEm(roteiro, t, vetor);
+    estadoEm(puxando ? surpresa : roteiro, t, vetor);
     const v = (k) => vetor[CAMPOS[k]];
     const piscada = Math.max(opcoes.abertura === null ? piscadaEm(roteiro, t, { sozinho: opcoes.piscar }) : 0, vivo?.piscada ?? 0);
     const abertura = opcoes.abertura ?? v('abertura') * (1 - piscada);
@@ -251,19 +244,13 @@ async function iniciar() {
     const rz = v('rz') + 0.012 * Math.sin(t * 0.31 + 2);
     cao.raiz.rotation.set(rx + (vivo?.rx ?? 0), ry + (vivo?.ry ?? 0), rz + (vivo?.rz ?? 0));
     cao.raiz.position.y = 0.035 * Math.sin(t * 1.1);
+    // A cabeça acompanha o ponteiro, somada ao roteiro e à webcam sem alterar nenhum dos dois.
+    const alvo = interacao.cabeca(), passo = 1 - Math.exp(-4 * dt);
+    olhar.yaw += (alvo.yaw - olhar.yaw) * passo;
+    olhar.pitch += (alvo.pitch - olhar.pitch) * passo;
+    cao.raiz.rotation.x += olhar.pitch * 0.3;
+    cao.raiz.rotation.y += olhar.yaw * 0.3;
     if (opcoes.giro) { cao.raiz.rotation.set(opcoes.giro[0] || 0, opcoes.giro[1] || 0, opcoes.giro[2] || 0); cao.raiz.position.y = 0; }
-
-    // Interação física: aplica deslocamento de peça selecionada ANTES do render (não acumula).
-    // Somado ao rx/ry do aoVivo (aditivo, não muta vivo).
-    const dt = anteriorT ? t - anteriorT : 0.016;
-    anteriorT = t;
-    interacaoApresentador.aplicar(dt, cao);
-    const { yaw, pitch } = interacaoApresentador.cabeca();
-    cao.raiz.rotation.set(
-      rx + (vivo?.rx ?? 0) + pitch * 0.5,
-      ry + (vivo?.ry ?? 0) + yaw * 0.5,
-      rz + (vivo?.rz ?? 0)
-    );
 
     // Letras preservam a forma durante a piscada.
     const realce = v('realce');
@@ -294,6 +281,9 @@ async function iniciar() {
     for (const p of pocos) p.aberto = 0;
     for (const id of boca.ids) pocoDe.get(id).aberto = Math.min(1, aberturaBoca * 2.5);
     for (const id of idsC) pocoDe.get(id).aberto = 0.45 * realce;
+    interacao.aplicar(dt, cao);
+    for (const p of cao.pecas) if (p.aberto > 0) pocoDe.get(p.id).aberto = Math.max(pocoDe.get(p.id).aberto, p.aberto);
+    fibras(t);
     molde.atualizar(1, t, pocos);
 
     const perto = roteiro.exprs.filter((e) => e.t <= t).at(-1)?.expr ?? 'neutro';
@@ -326,6 +316,7 @@ async function iniciar() {
   await renderer.compileAsync(cena, camera);
 
   window.__cao = {
+    interacao,
     aoVivo, // aoVivo.enviar({ fonte, boca, piscada, rx, ry, rz }) e aoVivo.parar()
     // Diagnóstico de forma: escala real dos objetos. Em qualquer estado, o olho deve ficar com [1,1,1].
     proporcoes: () => ({

@@ -1,0 +1,176 @@
+// Interação V3 num Chrome de verdade, com mouse e toque pelo protocolo de depuração (sem porta).
+// Uso: npm run build && node provas/interacao-navegador.mjs [pasta das capturas]
+// Chrome headless com perfil próprio e descartável; CHROME=<binário> troca o navegador.
+import { spawn } from 'node:child_process';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import assert from 'node:assert/strict';
+import { createServer, preview } from 'vite';
+
+const raiz = resolve(import.meta.dirname, '..');
+const saida = resolve(process.argv[2] ?? join(raiz, '.shots/interacao'));
+mkdirSync(saida, { recursive: true });
+const CHROME = process.env.CHROME ?? (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
+
+const site = await preview({ root: raiz, preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
+const estudio = await createServer({ root: raiz, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
+await estudio.listen();
+const urlSite = site.resolvedUrls.local[0], urlEstudio = estudio.resolvedUrls.local[0];
+
+const perfil = mkdtempSync(join(tmpdir(), 'cao-interacao-'));
+const p = spawn(CHROME, ['--headless=new', '--remote-debugging-pipe', `--user-data-dir=${perfil}`, '--no-first-run',
+  ...(process.platform === 'linux' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [])], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+const espera = new Map(), erros = [];
+// Se o Chrome sair (inclusive por sinal), os pedidos pendentes falham na hora.
+let morto = null;
+const saiu = new Promise((ok) => p.once('exit', (codigo, sinal) => {
+  morto = `o Chrome saiu (código ${codigo}, sinal ${sinal})`;
+  for (const responder of [...espera.values()]) responder({ error: { message: morto } });
+  ok();
+}));
+// Teto da prova inteira: nunca fica presa.
+const teto = setTimeout(() => { console.error('tempo esgotado'); p.kill('SIGKILL'); rmSync(perfil, { recursive: true, force: true }); process.exit(1); }, 8 * 60_000);
+let id = 0, resto = '';
+p.stdio[4].on('data', (d) => {
+  const x = (resto + d).split('\0'); resto = x.pop();
+  for (const t of x) {
+    const m = JSON.parse(t);
+    if (m.method === 'Runtime.exceptionThrown') erros.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+    espera.get(m.id)?.(m);
+  }
+});
+const cdp = (method, params = {}, sessionId) => new Promise((ok, erro) => {
+  if (morto) return erro(new Error(`${method}: ${morto}`));
+  const n = ++id, prazo = setTimeout(() => erro(new Error('sem resposta: ' + method)), 180000);
+  espera.set(n, (m) => { clearTimeout(prazo); espera.delete(n); m.error ? erro(new Error(`${method}: ${m.error.message}`)) : ok(m.result); });
+  p.stdio[3].write(JSON.stringify({ id: n, method, params, sessionId }) + '\0');
+});
+const dorme = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+async function aba(largura, altura, celular) {
+  const { targetId } = await cdp('Target.createTarget', { url: 'about:blank' });
+  const { sessionId: s } = await cdp('Target.attachToTarget', { targetId, flatten: true });
+  await cdp('Runtime.enable', {}, s);
+  await cdp('Emulation.setDeviceMetricsOverride', { width: largura, height: altura, deviceScaleFactor: 1, mobile: celular }, s);
+  if (celular) await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }, s);
+  const js = async (e) => {
+    const r = await cdp('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }, s);
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description);
+    return r.result.value;
+  };
+  const esperar = async (e, oque) => {
+    for (const fim = Date.now() + 90_000; Date.now() < fim && !morto;) { if (await js(e).catch(() => false)) return; await dorme(200); }
+    throw new Error('não aconteceu: ' + oque);
+  };
+  const quadros = (n = 3) => js(`new Promise(ok => { let n = ${n}; const f = () => (--n ? requestAnimationFrame(f) : ok(true)); requestAnimationFrame(f); })`);
+  const foto = async (nome) => {
+    const { data } = await cdp('Page.captureScreenshot', { format: 'png' }, s);
+    writeFileSync(join(saida, `${nome}-${largura}.png`), Buffer.from(data, 'base64'));
+  };
+  const ponteiro = async (tipo, x, y) => {
+    if (celular) {
+      const type = { desce: 'touchStart', move: 'touchMove', sobe: 'touchEnd' }[tipo];
+      await cdp('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }, s);
+    } else {
+      const type = { desce: 'mousePressed', move: 'mouseMoved', sobe: 'mouseReleased' }[tipo];
+      await cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: tipo === 'sobe' ? 0 : 1, clickCount: 1 }, s);
+    }
+  };
+  const tocar = async (seletor) => {
+    const { x, y } = await js(`(() => { const r = document.querySelector('${seletor}').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    await ponteiro('desce', x, y); await ponteiro('sobe', x, y);
+    await quadros();
+  };
+  // Primeiro ponto da tela que tem peça móvel e nenhum controle da página por cima.
+  const achar = (objeto) => js(`(() => {
+    for (let y = 80; y < innerHeight - 40; y += 14) for (let x = 20; x < innerWidth - 20; x += 14) {
+      if (document.elementFromPoint(x, y)?.closest('a, button, select, header, footer')) continue;
+      const peca = ${objeto}.pecaEm(x, y);
+      if (peca) return { x, y, peca };
+    }
+    return null;
+  })()`);
+  return { s, js, esperar, quadros, foto, ponteiro, tocar, achar, fechar: () => cdp('Target.closeTarget', { targetId }) };
+}
+
+async function puxar(a, objeto, rotulo) {
+  const alvo = await a.achar(objeto);
+  assert.ok(alvo, `${rotulo}: nenhuma peça ao alcance`);
+  const rolagem = await a.js('scrollY');
+  await a.ponteiro('desce', alvo.x, alvo.y);
+  for (let i = 1; i <= 6; i++) await a.ponteiro('move', alvo.x + i * 9, alvo.y - i * 7);
+  await a.quadros();
+  const e = await a.js(`${objeto}.estado()`);
+  assert.equal(e.peca, alvo.peca, `${rotulo}: pegou outra peça`);
+  assert.ok(Math.hypot(...e.offset) > 0.05, `${rotulo}: a peça não saiu do lugar`);
+  assert.ok(Math.abs(await a.js('scrollY') - rolagem) < 2, `${rotulo}: puxar a peça rolou a página`);
+  await a.foto(`${rotulo}-puxada`);
+  await a.ponteiro('sobe', alvo.x + 54, alvo.y - 42);
+  await a.quadros();
+  assert.equal(await a.js(`${objeto}.estado().peca`), null, `${rotulo}: soltar não soltou`);
+  await a.esperar(`${objeto}.estado().voltando.length === 0`, `${rotulo}: a peça voltar`);
+  return alvo.peca;
+}
+
+const relato = {};
+try {
+  for (const [largura, altura, celular] of [[1280, 800, false], [390, 844, true]]) {
+    const a = await aba(largura, altura, celular);
+    await cdp('Page.navigate', { url: urlSite }, a.s);
+    await a.esperar('document.documentElement.classList.contains("gl-pronto") && !!window.__hako', 'a cena 3D do site');
+    await a.quadros(10);
+    assert.equal(await a.js('window.__hako.interacao.ativo()'), false);
+    await a.foto('site-abertura');
+    await a.tocar('#inspecionar-pecas');
+    assert.equal(await a.js('document.getElementById("inspecionar-pecas").getAttribute("aria-pressed")'), 'true');
+    const pecas = { abertura: await puxar(a, 'window.__hako.interacao', 'site-abertura') };
+
+    // Escape solta no meio do arrasto.
+    const alvo = await a.achar('window.__hako.interacao');
+    await a.ponteiro('desce', alvo.x, alvo.y); await a.ponteiro('move', alvo.x + 30, alvo.y); await a.quadros();
+    await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }, a.s);
+    assert.equal(await a.js('window.__hako.interacao.estado().peca'), null, 'Escape não soltou');
+    await a.ponteiro('sobe', alvo.x + 30, alvo.y);
+
+    if (celular) {
+      // Arrastar o dedo fora das peças continua rolando a página.
+      assert.equal(await a.js('window.__hako.interacao.pecaEm(8, 780)'), null);
+      const antes = await a.js('scrollY');
+      await cdp('Input.synthesizeScrollGesture', { x: 8, y: 780, yDistance: -300, gestureSourceType: 'touch' }, a.s);
+      await a.esperar(`scrollY > ${antes} + 100`, 'a rolagem fora das peças');
+    }
+    for (const secao of ['projetos', 'contato']) {
+      await a.js(`window.__hako.lenis.scrollTo(document.querySelector('#${secao} [data-encaixe]'), { immediate: true, force: true })`);
+      await a.quadros(20);
+      pecas[secao] = await puxar(a, 'window.__hako.interacao', `site-${secao}`);
+    }
+    await a.tocar('#inspecionar-pecas');
+    assert.equal(await a.js('window.__hako.interacao.ativo()'), false);
+    await a.fechar();
+
+    const e = await aba(largura, altura, celular);
+    await cdp('Page.navigate', { url: `${urlEstudio}estudio/apresentador.html?piscar=0` }, e.s);
+    await e.esperar('document.documentElement.dataset.pronto === "1"', 'o apresentador');
+    await e.quadros(5);
+    await e.foto('apresentador-repouso');
+    await e.tocar('#inspecionar-pecas-apresentador');
+    pecas.apresentador = await puxar(e, 'window.__cao.interacao', 'apresentador');
+    await e.fechar();
+    relato[largura] = pecas;
+  }
+  assert.deepEqual(erros, [], 'erros na página');
+  writeFileSync(join(saida, 'relato.json'), JSON.stringify(relato, null, 1));
+  console.log('ok: interação no navegador', JSON.stringify(relato));
+} catch (erro) {
+  console.error('FALHOU:', erro);
+  process.exitCode = 1;
+} finally {
+  clearTimeout(teto);
+  if (erros.length) console.error(erros);
+  p.kill();
+  const forcar = setTimeout(() => p.kill('SIGKILL'), 5000);
+  await saiu; clearTimeout(forcar);
+  rmSync(perfil, { recursive: true, force: true, maxRetries: 5 });
+  await site.close(); await estudio.close();
+}

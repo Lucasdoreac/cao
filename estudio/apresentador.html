@@ -10,10 +10,17 @@
     html, body { margin: 0; height: 100%; background: #0B0D0C; overflow: hidden; }
     html.transparente, html.transparente body { background: transparent; }
     canvas { display: block; width: 100vw; height: 100vh; }
+    #inspecionar-pecas-apresentador {
+      position: fixed; right: 12px; bottom: 12px; font: 13px ui-monospace, monospace;
+      color: #d8d2c8; background: #161a18; border: 1px solid #3a332b; border-radius: 6px;
+      padding: 10px 14px; cursor: pointer;
+    }
+    #inspecionar-pecas-apresentador[aria-pressed="true"] { border-color: #ff9a1f; color: #ff9a1f; }
   </style>
 </head>
 <body>
   <canvas id="cena" aria-label="O CAO, rosto de robô em chapas de cobre, apresentando"></canvas>
+  <button id="inspecionar-pecas-apresentador" type="button" aria-pressed="false" hidden>Inspecionar peças</button>
   <script type="module" src="./src/apresentador.js"></script>
 </body>
 </html>
