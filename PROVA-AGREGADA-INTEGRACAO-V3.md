@@ -1,7 +1,6 @@
 # Prova agregada — interação V3 do CAO (site e apresentador)
 
-Estado em 27/12/2026. **Sem merge**: falta o CI com a prova no navegador e as duas revisões do mesmo SHA.
-
+Estado em 27/12/2026. **Sem merge**: a decisão é posterior às revisões.
 ## Fonte
 `~/tmp/cao-interacao-v3-20261227/interacao-muse-v3.js`, SHA-256
 `d93b5b319fad89cfc394ce75301c3f16cebe2a4bcada320556cb84274f934da2`, comparada diretamente com o módulo integrado.
@@ -21,11 +20,19 @@ Estado em 27/12/2026. **Sem merge**: falta o CI com a prova no navegador e as du
 |---|---|
 | `node --test estudio/*.test.mjs estudio/src/proporcoes.teste.mjs` (three real) | 32/32 passam |
 | `npm run build`, `conferir-dist`, `marx1`, `foto` | passam |
-| `provas/interacao-navegador.mjs` no Mac (Chrome headless, GPU) a 1280 e 390 | passa: abertura, Projetos, Contato e apresentador, mouse e toque |
-| CI de `1dd01dd` (execução 52179815105) | falhou na prova: ela rolava antes de a peça solta com Escape voltar; o Escudo não chegou a rodar |
-| CI do SHA seguinte | a conferir no PR5 |
+| CI de `6bb2ce2` (execução 52182467222), Chrome com SwiftShader | passa: tudo acima, Escudo e a prova no navegador a 1280 e 390 |
+| Prova no navegador | abertura, Projetos, Contato, apresentador e motor montado em outra página; mouse e toque; rolagem fora das peças igual com a inspeção ligada e desligada (315 px); links do topo; arrasto que sai da janela |
+| Revisão Copilot de `6bb2ce2` | PASS; a nota sobre a contagem de elementos do `body` foi corrigida depois |
+| Revisão Gemini de `e076671` (mesmo código de produto) | PASS no código; o parecer sobre `6bb2ce2` ainda não chegou |
+
+No Mac, a prova passou inteira em algumas rodadas; em outras o Chrome headless encerrou sozinho (causa não determinada),
+com o Mac usando troca em disco. O CI é a prova de referência.
 
 A cena fora da tela não anda: uma peça solta pouco antes de rolar termina de voltar quando a cena reaparece.
 No celular o botão vai para o alto, com o rótulo "Peças", para não cobrir os botões da abertura.
 
-Não medido: aparelho com toque de verdade, leitor de tela, FPS.
+Melhorias opcionais (severidade baixa, Gemini): ouvintes de toque ativos com a inspeção desligada; leitura do
+retângulo do canvas a cada movimento do ponteiro.
+
+Não medido: aparelho com toque de verdade, leitor de tela, FPS, voz audível. O apresentador dentro da página
+inicial do site pessoal não é deste repositório.

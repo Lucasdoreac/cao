@@ -216,11 +216,12 @@ try {
       document.head.querySelectorAll('style, link[rel=stylesheet]').forEach((x) => x.remove());
       document.body.innerHTML = '<canvas id="hospede" style="display:block;width:320px;height:420px;margin:40px auto 0"></canvas><button id="do-anfitriao" type="button" aria-pressed="false" hidden>Peças</button>';
       globalThis.CAO_MONTAGEM = { canvas: document.getElementById('hospede'), base: '/', params: 'piscar=0', botaoInspecionar: document.getElementById('do-anfitriao') };
+      window.__filhos = document.body.childElementCount; // antes de o motor iniciar
       await import('/estudio/src/apresentador.js');
       return true;
     })()`);
     await h.esperar('document.getElementById("hospede").dataset.pronto === "1"', 'o motor montado');
-    const filhos = await h.js('document.body.childElementCount');
+    const filhos = await h.js('window.__filhos');
     await h.tocar('#do-anfitriao');
     pecas.montado = await puxar(h, 'window.__cao.interacao', 'montado');
     assert.equal(await h.js('document.body.childElementCount'), filhos, 'o motor criou algo no body da anfitriã');
