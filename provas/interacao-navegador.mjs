@@ -82,14 +82,16 @@ async function aba(largura, altura, celular) {
     await ponteiro('desce', x, y); await ponteiro('sobe', x, y);
     await quadros();
   };
-  // Primeiro ponto da tela que tem peça móvel e nenhum controle da página por cima.
+  // Um ponto da tela com peça móvel, nenhum controle por cima e de preferência longe da beirada: o CAO
+  // respira, e na beirada a peça some entre a mira e o toque. Onde ele aparece pequeno (Contato a 390)
+  // as peças têm poucos px de largura; a malha então afina.
   const achar = (objeto) => js(`(() => {
-    for (let y = 80; y < innerHeight - 40; y += 14) for (let x = 20; x < innerWidth - 20; x += 14) {
-      if (document.elementFromPoint(x, y)?.closest('a, button, select, header, footer')) continue;
-      const peca = ${objeto}.pecaEm(x, y);
-      // Só o miolo da peça: o CAO respira, e um ponto na beirada some entre a mira e o toque.
-      if (peca && [[-4, 0], [4, 0], [0, -4], [0, 4]].every(([dx, dy]) => ${objeto}.pecaEm(x + dx, y + dy) === peca)) return { x, y, peca };
-    }
+    for (const [passo, margem] of [[14, 4], [6, 4], [4, 2]])
+      for (let y = 80; y < innerHeight - 40; y += passo) for (let x = 20; x < innerWidth - 20; x += passo) {
+        if (document.elementFromPoint(x, y)?.closest('a, button, select, header, footer')) continue;
+        const peca = ${objeto}.pecaEm(x, y);
+        if (peca && [[-margem, 0], [margem, 0], [0, -margem], [0, margem]].every(([dx, dy]) => ${objeto}.pecaEm(x + dx, y + dy) === peca)) return { x, y, peca };
+      }
     return null;
   })()`);
   return { s, js, esperar, quadros, foto, ponteiro, tocar, achar, fechar: () => cdp('Target.closeTarget', { targetId }) };
@@ -113,23 +115,44 @@ async function deslizar(a) {
   return r;
 }
 
+// Registro por evento, na captura da janela (antes dos ouvintes do produto). No pointerdown anota a
+// peça que está sob o dedo naquele instante: a pose anda entre a mira e o toque.
+const registrar = (a, objeto) => a.js(`(() => {
+  window.__traco = [];
+  if (window.__anotar) return;
+  window.__anotar = (e) => window.__traco.push({ e, t: Math.round(performance.now()),
+    sob: e.type === 'pointerdown' ? ${objeto}.pecaEm(e.clientX, e.clientY) : undefined });
+  for (const tipo of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture', 'touchstart', 'touchmove', 'touchend', 'touchcancel'])
+    addEventListener(tipo, window.__anotar, { capture: true, passive: true });
+})()`);
+const traco = (a) => a.js('window.__traco.map(({ e, t, sob }) => ({ tipo: e.type, t, sob, cancelavel: e.cancelable, barrado: e.defaultPrevented }))');
+
 async function puxar(a, objeto, rotulo) {
-  let alvo, rolagem;
-  // Alvo em movimento: até três miras. Cada erro fica no registro.
-  for (let mira = 1; mira <= 3; mira++) {
-    alvo = await a.achar(objeto);
-    assert.ok(alvo, `${rotulo}: nenhuma peça ao alcance`);
-    console.log('puxando', rotulo, alvo.peca);
-    rolagem = await a.js('scrollY');
-    await a.ponteiro('desce', alvo.x, alvo.y);
-    if (await a.js(`${objeto}.estado().peca`) === alvo.peca) break;
-    console.log('mira', mira, 'não pegou', rotulo, alvo.peca);
-    if (mira < 3) await a.ponteiro('sobe', alvo.x, alvo.y);
+  const alvo = await a.achar(objeto);
+  assert.ok(alvo, `${rotulo}: nenhuma peça ao alcance`);
+  const rolagem = await a.js('scrollY');
+  await registrar(a, objeto);
+  try {
+    return await arrastar(a, objeto, rotulo, alvo, rolagem);
+  } catch (erro) {
+    console.error('mirada', alvo.peca, `(${alvo.x}, ${alvo.y})`, 'estado', JSON.stringify(await a.js(`${objeto}.estado()`)));
+    console.error('eventos', JSON.stringify(await traco(a)));
+    throw erro;
   }
+}
+
+async function arrastar(a, objeto, rotulo, alvo, rolagem) {
+  await a.ponteiro('desce', alvo.x, alvo.y);
+  // O contrato: o produto pega exatamente o que estava sob o dedo, mesmo que o CAO tenha mexido.
+  const { sob } = (await traco(a)).find((x) => x.tipo === 'pointerdown');
+  console.log('puxando', rotulo, 'mirada', alvo.peca, 'sob o dedo', sob);
+  assert.ok(sob, `${rotulo}: não havia peça sob o dedo`);
+  assert.equal(await a.js(`${objeto}.estado().peca`), sob, `${rotulo}: não pegou a peça sob o dedo`);
   for (let i = 1; i <= 6; i++) await a.ponteiro('move', alvo.x + i * 9, alvo.y - i * 7);
   await a.quadros();
   const e = await a.js(`${objeto}.estado()`);
-  assert.equal(e.peca, alvo.peca, `${rotulo}: pegou outra peça`);
+  assert.equal(e.peca, sob, `${rotulo}: largou a peça no meio do arrasto`);
+  assert.ok(!(await traco(a)).some((x) => x.tipo === 'pointercancel'), `${rotulo}: o navegador cancelou o arrasto`);
   assert.ok(Math.hypot(...e.offset) > 0.05, `${rotulo}: a peça não saiu do lugar`);
   assert.ok(Math.abs(await a.js('scrollY') - rolagem) < 2, `${rotulo}: puxar a peça rolou a página`);
   await a.foto(`${rotulo}-puxada`);
@@ -137,7 +160,7 @@ async function puxar(a, objeto, rotulo) {
   await a.quadros();
   assert.equal(await a.js(`${objeto}.estado().peca`), null, `${rotulo}: soltar não soltou`);
   await a.esperar(`${objeto}.estado().voltando.length === 0`, `${rotulo}: a peça voltar`);
-  return alvo.peca;
+  return sob;
 }
 
 const relato = {};
@@ -213,7 +236,9 @@ try {
     await e.quadros(5);
     await e.foto('apresentador-repouso');
     await e.tocar('#inspecionar-pecas-apresentador');
-    pecas.apresentador = await puxar(e, 'window.__cao.interacao', 'apresentador');
+    // No toque foi onde o CI falhou: dez arrastos seguidos, sem repetir o que der errado.
+    pecas.apresentador = [];
+    for (let n = 1; n <= (celular ? 10 : 1); n++) pecas.apresentador.push(await puxar(e, 'window.__cao.interacao', 'apresentador'));
     await e.fechar();
 
     // Montado em outra página: usa o canvas e o botão dela, sem criar nada no body.
