@@ -87,7 +87,8 @@ async function aba(largura, altura, celular) {
     for (let y = 80; y < innerHeight - 40; y += 14) for (let x = 20; x < innerWidth - 20; x += 14) {
       if (document.elementFromPoint(x, y)?.closest('a, button, select, header, footer')) continue;
       const peca = ${objeto}.pecaEm(x, y);
-      if (peca) return { x, y, peca };
+      // Só o miolo da peça: o CAO respira, e um ponto na beirada some entre a mira e o toque.
+      if (peca && [[-4, 0], [4, 0], [0, -4], [0, 4]].every(([dx, dy]) => ${objeto}.pecaEm(x + dx, y + dy) === peca)) return { x, y, peca };
     }
     return null;
   })()`);
@@ -113,11 +114,18 @@ async function deslizar(a) {
 }
 
 async function puxar(a, objeto, rotulo) {
-  const alvo = await a.achar(objeto);
-  assert.ok(alvo, `${rotulo}: nenhuma peça ao alcance`);
-  console.log('puxando', rotulo, alvo.peca);
-  const rolagem = await a.js('scrollY');
-  await a.ponteiro('desce', alvo.x, alvo.y);
+  let alvo, rolagem;
+  // Alvo em movimento: até três miras. Cada erro fica no registro.
+  for (let mira = 1; mira <= 3; mira++) {
+    alvo = await a.achar(objeto);
+    assert.ok(alvo, `${rotulo}: nenhuma peça ao alcance`);
+    console.log('puxando', rotulo, alvo.peca);
+    rolagem = await a.js('scrollY');
+    await a.ponteiro('desce', alvo.x, alvo.y);
+    if (await a.js(`${objeto}.estado().peca`) === alvo.peca) break;
+    console.log('mira', mira, 'não pegou', rotulo, alvo.peca);
+    if (mira < 3) await a.ponteiro('sobe', alvo.x, alvo.y);
+  }
   for (let i = 1; i <= 6; i++) await a.ponteiro('move', alvo.x + i * 9, alvo.y - i * 7);
   await a.quadros();
   const e = await a.js(`${objeto}.estado()`);

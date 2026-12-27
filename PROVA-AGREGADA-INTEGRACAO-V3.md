@@ -25,6 +25,9 @@ Estado em 27/12/2026. **Sem merge**: a decisão é posterior às revisões.
 | Revisão Copilot de `6bb2ce2` | PASS; a nota sobre a contagem de elementos do `body` foi corrigida depois |
 | Revisão Gemini de `e076671` (mesmo código de produto) | PASS no código; o parecer sobre `6bb2ce2` ainda não chegou |
 
+O CI de `e2a6596` (52183065178) falhou no apresentador a 390: o ponto mirado numa moldura fina já não tinha peça
+no toque. A prova passou a mirar o miolo da peça e a tentar até três vezes, registrando cada erro de mira.
+
 No Mac, a prova passou inteira em algumas rodadas; em outras o Chrome headless encerrou sozinho (causa não determinada),
 com o Mac usando troca em disco. O CI é a prova de referência.
 
