@@ -18,6 +18,7 @@ import { normalizar, estadoEm, piscadaEm, gestoEm, envelopeDeTeste, envelopeDeAm
 import { materialDoTampo, criarOlhoDeLetras } from './tracos.js';
 import { criarPalpebra } from './palpebra.js';
 import { criarTelaFarol, farolSemTela } from './tela-crt.js';
+import { argumentosDasLetras, aberturaDoFarol } from './proporcoes.js';
 import { criarBoca } from './boca.js';
 import { criarAoVivo } from './ao-vivo.js';
 
@@ -216,19 +217,22 @@ async function iniciar() {
     cao.raiz.position.y = 0.035 * Math.sin(t * 1.1);
     if (opcoes.giro) { cao.raiz.rotation.set(opcoes.giro[0] || 0, opcoes.giro[1] || 0, opcoes.giro[2] || 0); cao.raiz.position.y = 0; }
 
-    // Letras. Na piscada o C também achata, como um emoticon piscando.
+    // Letras preservam a forma durante a piscada.
     const realce = v('realce');
-    olhoC.atualizar(vetor, CAMPOS.esq, { centro: CENTRO_C, z: 0.05 * realce, escalaY: 1 - 0.82 * piscada });
     const presenca = v('presenca');
-    olhoO.atualizar(vetor, CAMPOS.dir, { centro: CENTRO_O, z: -0.03 + 0.14 * presenca, largura: 0.3 + 0.7 * presenca, escalaY: 1 - 0.82 * piscada * presenca });
+    // Letras: só profundidade e presença. Sem achatar nem estreitar: a forma do olho é fixa (proporcoes.js).
+    const letras = argumentosDasLetras({ presenca, realce });
+    olhoC.atualizar(vetor, CAMPOS.esq, { centro: CENTRO_C, ...letras.C });
+    olhoO.atualizar(vetor, CAMPOS.dir, { centro: CENTRO_O, ...letras.O });
     for (const b of olhoO.blocos) b.visible = presenca > 0.003;
     tampo.userData.luz.value = luz * (0.92 + 0.08 * Math.sin(t * 1.7));
 
     // Farol: a luz da lente acompanha a abertura.
-    palpebra.atualizar({ abertura, inclinacao: v('inclinacao'), centro: v('centro'), sorriso: v('sorriso'), luz, focoValor: v('foco') });
+    const lenteFisica = aberturaDoFarol({montado:!!M,abertura,inclinacao:v('inclinacao'),centro:v('centro'),sorriso:v('sorriso'),luz});
+    palpebra.atualizar({...lenteFisica, focoValor:v('foco')});
     // A tela só aparece sem a letra O mecânica (presença 0) e fora do ícone.
     farolCRT.atualizar({ visivel: presenca <= 0.003 && !opcoes.icone });
-    const acesa = (0.06 + 0.94 * abertura) * luz;
+    const acesa = (0.06 + 0.94 * lenteFisica.abertura) * lenteFisica.luz;
     mats.lampada.emissiveIntensity = (1.5 + Math.sin(t * 1.7) * 0.3) * acesa;
     lente.mesh.getWorldPosition(luzLente.position); luzLente.position.z += 1.2;
     luzLente.intensity = 6 * acesa;
@@ -275,6 +279,12 @@ async function iniciar() {
 
   window.__cao = {
     aoVivo, // aoVivo.enviar({ fonte, boca, piscada, rx, ry, rz }) e aoVivo.parar()
+    // Diagnóstico de forma: escala real dos objetos. Em qualquer estado, o olho deve ficar com [1,1,1].
+    proporcoes: () => ({
+      letraO: olhoO.blocos[0].scale.toArray(), letraC: olhoC.blocos[0].scale.toArray(),
+      lente: lente.mesh.scale.toArray(), palpebra: palpebra.malha.scale.toArray(), aberturaReal: palpebra.diagnostico(),
+      crt: farolCRT.malha ? farolCRT.malha.scale.toArray() : null, raiz: cao.raiz.scale.toArray(),
+    }),
     farol: (estado = null) => farolCRT.ligar(estado), // conversa, pensando, audio, certo, erro, lendo; null apaga; outro valor lança
     farolDiagnostico: () => farolCRT.diagnostico(), // { estado, visivel, cabe, z, erro }
     desenhar, regiao, estado, cena, camera, renderer, aplicar, // cena e afins: para depurar
