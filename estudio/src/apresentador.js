@@ -6,17 +6,18 @@
 // window.__cao.desenhar(t) quadro a quadro.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, Mesh, PlaneGeometry, PointLight,
-  TextureLoader, SRGBColorSpace, HalfFloatType, Vector3, DoubleSide,
+  TextureLoader, SRGBColorSpace, HalfFloatType, Vector3, DoubleSide, Box3,
 } from 'three';
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing';
 import { geometrias, criarCao, materiais } from '../../src/gl/cao.js';
 import { criarMolde, prepararMolde } from '../../src/gl/molde.js';
 import { criarVoz } from '../../src/gl/voz.js';
 import { criarMaterialBancada, luzesDeOficina } from '../../src/gl/bancada.js';
-import { CAMPOS, CENTRO_C, CENTRO_O, EXPRESSOES, ORDEM, TAMANHO } from './expressoes.js';
+import { CAMPOS, CENTRO_C, CENTRO_O, EXPRESSOES, ORDEM, RAIO_FAROL, TAMANHO } from './expressoes.js';
 import { normalizar, estadoEm, piscadaEm, gestoEm, envelopeDeTeste, envelopeDeAmostras, nivelEm, QPS } from './roteiro.js';
 import { materialDoTampo, criarOlhoDeLetras } from './tracos.js';
 import { criarPalpebra } from './palpebra.js';
+import { criarTelaFarol, farolSemTela } from './tela-crt.js';
 import { criarBoca } from './boca.js';
 import { criarAoVivo } from './ao-vivo.js';
 
@@ -115,6 +116,19 @@ async function iniciar() {
   const voz = criarVoz(cao, { deFrente: true, z: -0.3, altura: 0.42 });
   const idsC = cao.pecas.filter((p) => /^C-inserto-/.test(p.nome)).map((p) => p.id);
   const lente = cao.pecas.find((p) => p.nome === dados.lens);
+  // Tela CRT do farol: entre a lente e o foco da pálpebra. Se o pictograma falhar, o motor segue
+  // com o farol original e o erro fica em __cao.farolDiagnostico().
+  const pxFarol = Math.abs(X(1) - X(0));
+  let farolCRT;
+  try {
+    cao.raiz.updateMatrixWorld(true);
+    const zLente = new Box3().setFromObject(lente.mesh).applyMatrix4(cao.raiz.matrixWorld.clone().invert()).max.z;
+    farolCRT = await criarTelaFarol({ base: BASE, centro: CENTRO_O, X, Y, raio: RAIO_FAROL * pxFarol * 0.92, zMin: zLente, zMax: palpebra.foco.position.z });
+    cao.raiz.add(farolCRT.malha);
+  } catch (erro) {
+    console.error('farol CRT desligado; o motor segue com o farol original:', erro);
+    farolCRT = farolSemTela(String(erro?.message ?? erro));
+  }
   const luzLente = new PointLight(new Color('#ffa51f'), 6, 9, 1.6);
   cena.add(luzLente);
   if (corLente) {
@@ -212,6 +226,8 @@ async function iniciar() {
 
     // Farol: a luz da lente acompanha a abertura.
     palpebra.atualizar({ abertura, inclinacao: v('inclinacao'), centro: v('centro'), sorriso: v('sorriso'), luz, focoValor: v('foco') });
+    // A tela só aparece sem a letra O mecânica (presença 0) e fora do ícone.
+    farolCRT.atualizar({ visivel: presenca <= 0.003 && !opcoes.icone });
     const acesa = (0.06 + 0.94 * abertura) * luz;
     mats.lampada.emissiveIntensity = (1.5 + Math.sin(t * 1.7) * 0.3) * acesa;
     lente.mesh.getWorldPosition(luzLente.position); luzLente.position.z += 1.2;
@@ -259,6 +275,8 @@ async function iniciar() {
 
   window.__cao = {
     aoVivo, // aoVivo.enviar({ fonte, boca, piscada, rx, ry, rz }) e aoVivo.parar()
+    farol: (estado = null) => farolCRT.ligar(estado), // conversa, pensando, audio, certo, erro, lendo; null apaga; outro valor lança
+    farolDiagnostico: () => farolCRT.diagnostico(), // { estado, visivel, cabe, z, erro }
     desenhar, regiao, estado, cena, camera, renderer, aplicar, // cena e afins: para depurar
     // Troca a expressão (e a abertura) sem recarregar: as provas capturam as oito numa sessão só.
     trocar({ expr = null, abertura = null, piscar = opcoes.piscar } = {}) {

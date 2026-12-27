@@ -17,7 +17,7 @@ export default defineConfig({
     name: 'arte-do-motor',
     closeBundle() {
       mkdirSync(resolve(saida, 'arte'), { recursive: true });
-      for (const f of ['cao.json', 'cao-1024.webp']) cpSync(resolve(import.meta.dirname, '../public/arte', f), resolve(saida, 'arte', f));
+      for (const f of ['cao.json', 'cao-1024.webp', 'crt-pictogramas.json']) cpSync(resolve(import.meta.dirname, '../public/arte', f), resolve(saida, 'arte', f));
     },
   }],
 });

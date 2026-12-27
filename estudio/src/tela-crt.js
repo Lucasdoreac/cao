@@ -84,3 +84,62 @@ export async function criarTelaCRT(head, seletor) {
   seletor.addEventListener('change', () => atualizar(seletor.value));
   return { malha: tela, atualizar, contextos: dados.contextos.map(({ chave, rotulo }) => ({ chave, rotulo })), ligado: dados.ligado };
 }
+
+// Farol do apresentador (apresentador.js): a mesma tela e os mesmos pictogramas, só nos seis estados
+// reais. O estado vem de fora, por window.__cao.farol(estado); nada é inferido de expressões.
+export const FAROL_ESTADOS = ['conversa', 'pensando', 'audio', 'certo', 'erro', 'lendo'];
+
+function validarEstado(chave) {
+  if (chave !== null && !FAROL_ESTADOS.includes(chave)) throw new Error(`estado do farol desconhecido: ${chave}`);
+}
+
+/** Farol sem pictogramas (asset ausente, erro de rede, JSON inválido): o motor segue com o farol original.
+ *  O erro vai no diagnóstico; nunca há visível=true aqui. */
+export function farolSemTela(erro) {
+  let estado = null;
+  return {
+    malha: null,
+    ligar(chave) { validarEstado(chave); estado = chave; },
+    atualizar() {},
+    diagnostico: () => ({ estado, visivel: false, cabe: false, z: null, erro }),
+  };
+}
+
+/** zMin: z da lente (malha, pose de repouso). zMax: z do foco da pálpebra (palpebra.foco.position.z). */
+export async function criarTelaFarol({ base, centro, X, Y, raio, zMin, zMax }) {
+  const resposta = await fetch(`${base}arte/crt-pictogramas.json`);
+  if (!resposta.ok) throw new Error(`pictogramas CRT: HTTP ${resposta.status}`);
+  const dados = await resposta.json();
+  const porChave = new Map(dados.contextos.map((x) => [x.chave, x]));
+  for (const chave of FAROL_ESTADOS) if (!porChave.has(chave)) throw new Error(`pictograma CRT ausente: ${chave}`);
+  const material = new MeshBasicMaterial({ map: texturaCRT(porChave.get('conversa').bitmap), toneMapped: false });
+  const malha = new Mesh(new CircleGeometry(raio, 96), material);
+  malha.name = 'farol-tela-crt';
+  // Entre a lente e o foco. Sem espaço, a tela fica apagada: nunca sobe à frente da pálpebra.
+  const z = zMin + 0.002;
+  const cabe = Number.isFinite(z) && z < zMax;
+  malha.position.set(X(centro[0]), Y(centro[1]), z);
+  malha.visible = false;
+  let estado = null, mostrar = false;
+  const aplicarVisivel = () => { malha.visible = mostrar && estado !== null && cabe; };
+  return {
+    malha, cabe,
+    ligar(chave) {
+      validarEstado(chave);
+      if (chave !== null && chave !== estado) {
+        material.map.dispose();
+        material.map = texturaCRT(porChave.get(chave).bitmap);
+        material.needsUpdate = true;
+      }
+      estado = chave;
+      aplicarVisivel();
+    },
+    /** Só aparece quando o farol mostra a lente (sem a letra O mecânica). */
+    atualizar({ visivel }) { mostrar = visivel; aplicarVisivel(); },
+    diagnostico: () => ({
+      estado, visivel: malha.visible, cabe,
+      z: Number.isFinite(z) ? +z.toFixed(4) : null,
+      erro: cabe ? null : `sem espaço: z ${z} não fica abaixo de ${zMax}`,
+    }),
+  };
+}
