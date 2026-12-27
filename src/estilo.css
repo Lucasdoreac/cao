@@ -82,7 +82,7 @@ h3 { font-size: clamp(3.4rem, 9vw, 8.6rem); line-height: .86; font-weight: 700; 
 .botao-cheio { background: var(--cobre); color: var(--chao); border-color: var(--cobre); }
 
 /* Botão 'Inspecionar peças': ativa a área de interação 3D dedicada. */
-#inspecionar-pecas { position: relative; }
+#inspecionar-pecas { position: relative; z-index: 2; }
 #inspecionar-pecas.ativo { background: var(--farol); color: var(--chao); border-color: var(--farol); }
 #inspecionar-pecas[disabled] { opacity: .5; cursor: not-allowed; }
 

@@ -38,24 +38,17 @@ export async function iniciar() {
   renderer.setPixelRatio(dprBase);
 
   const [dados, foto] = await Promise.all([
-    // O desenho do circuito começa assim que os contornos chegam, num Web Worker, em paralelo com a foto.
     fetch(`${BASE}arte/cao.json`).then((r) => r.json()).then((d) => (prepararMolde(d, LADO_MOLDE), carga(0.5), d)),
     criarFoto(renderer, BASE, toque).then((t) => (carga(0.75), t)),
   ]);
   const geos = geometrias(dados);
 
-  // Alvos de renderização: um por cena visível (no máximo duas ao mesmo tempo).
   const opcoesAlvo = { type: HalfFloatType, samples: toque ? 0 : 2 };
   const alvoA = new WebGLRenderTarget(1, 1, opcoesAlvo);
   const alvoB = new WebGLRenderTarget(1, 1, opcoesAlvo);
 
-  // Compila com o alvo de renderização ligado: a chave do programa no three inclui o espaço de cor
-  // de saída, que é sRGB na tela e linear no alvo. Compilar com a tela ligada (o padrão) deixava
-  // tudo para ser recompilado de forma síncrona no primeiro quadro de cada cena (perfil do
-  // DevTools: 8 programas, 59 ms de espera da GPU num quadro só, na primeira transição).
   const compilar = (c) => { renderer.setRenderTarget(alvoA); const p = renderer.compileAsync(c.cena, c.camera); renderer.setRenderTarget(null); return p; };
 
-  // Estado compartilhado da visão (Vigília -> Lanterna -> Varredura -> Curto-circuito).
   const controleVisao = { modo: null, curtoAte: 0, instancias: [] };
   const curtoAtivo = () => {
     const falta = controleVisao.curtoAte - performance.now();
@@ -78,16 +71,31 @@ export async function iniciar() {
     else if (['1', '2', '3', '4'].includes(e.key)) controleVisao.definirModo(MODOS_VISAO[Number(e.key) - 1]);
   });
 
-  const cenas = [cenaAbertura(geos, foto, dados, criarMaterialBancada(), controleVisao, curtoAtivo)];
-  // A primeira cena abre antes; as outras duas são montadas logo depois, sem travar a primeira tela.
+  // Área de interação dedicada (não #cena: pointer-events:none).
+  // Ativada via botão nativo 'Inspecionar peças'. Não bloqueia links/form/scroll fora do modo.
+  const areaInteracao = document.createElement('div');
+  areaInteracao.id = 'area-interacao';
+  areaInteracao.style.cssText = 'position:fixed;inset:0;z-index:0;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none;';
+  document.body.append(areaInteracao);
+  const interacao = criarInteracao({ area: areaInteracao });
+  const btnInspecionar = document.getElementById('inspecionar-pecas');
+  const ativarInteracao = () => {
+    interacao.ativar();
+    btnInspecionar?.classList.add('ativo');
+    btnInspecionar?.setAttribute('aria-pressed', 'true');
+  };
+  const desativarInteracao = () => { interacao.desativar(); btnInspecionar?.classList.remove('ativo'); btnInspecionar?.setAttribute('aria-pressed', 'false'); };
+  btnInspecionar?.addEventListener('click', () => {
+    if (interacao.ativo()) desativarInteracao();
+    else ativarInteracao();
+  });
+  btnInspecionar?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); if (interacao.ativo()) desativarInteracao(); else ativarInteracao(); } });
+
+  const cenas = [cenaAbertura(geos, foto, dados, criarMaterialBancada(), controleVisao, curtoAtivo, interacao)];
   let montadas = false;
-  const restantes = () => { if (montadas) return; montadas = true; cenas.push(cenaProjetos(geos, foto, dados, criarMaterialBancada(true, 0.45), controleVisao, curtoAtivo), cenaContato(geos, foto, dados, criarMaterialBancada())); redimensionar();
-    // A bancada troca os materiais e posiciona a câmera na primeira atualização.
-    // Prepare essa combinação antes da compilação e da primeira rolagem.
+  const restantes = () => { if (montadas) return; montadas = true; cenas.push(cenaProjetos(geos, foto, dados, criarMaterialBancada(true, 0.45), controleVisao, curtoAtivo, interacao), cenaContato(geos, foto, dados, criarMaterialBancada(), interacao)); redimensionar();
     cenas[1].atualizar({ p: 0, entrada: 0, dt: 0, tempo: 0, ponteiro });
     compilar(cenas[2]).catch(() => {});
-    // No Metal o primeiro desenho ainda pode preparar a sequência de operações
-    // da GPU. Faça um único desenho pequeno enquanto a bancada estiver fora da tela.
     compilar(cenas[1]).then(() => {
       if (scrollY || bVivo) return;
       const teste = new WebGLRenderTarget(8, 8, opcoesAlvo);
@@ -101,7 +109,6 @@ export async function iniciar() {
     }).catch(() => {});
   };
 
-  // Composição final
   const comp = new Scene();
   const camOrto = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const transicao = criarTransicao();
@@ -111,18 +118,26 @@ export async function iniciar() {
   const bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: 0.72, luminanceSmoothing: 0.2, intensity: 1.15, radius: 0.72, levels: toque ? 4 : 6 });
   composer.addPass(new EffectPass(camOrto, bloom, new ToneMappingEffect({ mode: ToneMappingMode.AGX }), new VignetteEffect({ offset: 0.3, darkness: 0.55 })));
 
-  // Rolagem nativa suavizada pelo Lenis, com encaixe nas telas. No modo calmo (reduzir
-  // movimento), a rolagem é a do sistema, sem suavização nem encaixe.
   const calmo = document.documentElement.dataset.calmo === '1';
   const lenis = new Lenis({ autoRaf: false, anchors: true, lerp: 0.09, smoothWheel: !calmo });
   const encaixe = calmo ? null : new Snap(lenis, { type: 'proximity', distanceThreshold: '45%', debounce: 420, duration: 1.1, easing: (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)) });
   encaixe?.addElements(document.querySelectorAll('[data-encaixe]'), { align: 'start' });
   encaixe?.addElement(document.querySelector('.rodape'), { align: 'end' });
 
-  // Medidas das seções (recalculadas no redimensionamento)
   const secoes = [...document.querySelectorAll('[data-cena]')];
   let medidas = [];
   const medir = () => { medidas = secoes.map((s) => { const r = s.getBoundingClientRect(); return { topo: r.top + scrollY, altura: r.height }; }); };
+
+  // Determina a cena ativa com base no scroll atual (não na variável i do loop).
+  function obterCenaAtiva() {
+    const y = lenis.scroll, vh = innerHeight;
+    let idx = 0, tr = 0;
+    for (; idx < medidas.length - 1; idx++) {
+      const proxTopo = medidas[idx + 1].topo;
+      if (y < proxTopo) { tr = MathUtils.clamp((y - (proxTopo - vh)) / vh, 0, 1); break; }
+    }
+    return cenas[idx];
+  }
 
   function redimensionar() {
     const w = innerWidth, h = innerHeight;
@@ -142,40 +157,21 @@ export async function iniciar() {
   const ponteiro = new Vector2();
   addEventListener('pointermove', (e) => { ponteiro.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); }, { passive: true });
 
-  // Área de interação dedicada (não #cena: pointer-events:none).
-  // Ativada via botão nativo 'Inspecionar peças'. Não bloqueia links/form/scroll fora do modo.
-  const areaInteracao = document.createElement('div');
-  areaInteracao.id = 'area-interacao';
-  areaInteracao.style.cssText = 'position:fixed;inset:0;z-index:1;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none;';
-  document.body.append(areaInteracao);
-  let interacao = null;
-  const btnInspecionar = document.getElementById('inspecionar-pecas');
-  const ativarInteracao = () => {
-    if (!interacao) interacao = criarInteracao({ area: areaInteracao, camera: cenas[0]?.camera, cao: null, cenaAtiva: () => cenas.some(c => !c._emTransicao) });
-    areaInteracao.style.pointerEvents = 'auto';
-    btnInspecionar?.classList.add('ativo');
-    btnInspecionar?.setAttribute('aria-pressed', 'true');
-  };
-  const desativarInteracao = () => { areaInteracao.style.pointerEvents = 'none'; btnInspecionar?.classList.remove('ativo'); btnInspecionar?.setAttribute('aria-pressed', 'false'); };
-  btnInspecionar?.addEventListener('click', () => {
-    if (areaInteracao.style.pointerEvents === 'auto') desativarInteracao();
-    else ativarInteracao();
+  // Iniciar arrasto na cena ativa (ponteiro global, delegado para a cena atual).
+  addEventListener('pointerdown', (ev) => {
+    if (!interacao.ativo() || !ev.isPrimary || ev.button !== 0) return;
+    const cenaAtual = cenas[i];
+    interacao.prepararArrasto(cenaAtual?.cao, cenaAtual?.camera, ev);
+  }, { passive: false });
+  addEventListener('pointermove', (ev) => {
+    if (!interacao.ativo()) return;
+    interacao.aplicarMover(ev);
   });
-  btnInspecionar?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); if (areaInteracao.style.pointerEvents === 'auto') desativarInteracao(); else ativarInteracao(); } });
-
-  // Cabeça segue o ponteiro em modo normal (clamped, não sobrepor webcam/voz/CRT).
-  // Conectado às cenas que expõem cao.
-  let caoAtual = null;
-  const conectarCao = (cao) => { caoAtual = cao; };
 
   redimensionar();
   await compilar(cenas[0]);
   carga(1);
 
-  // Resolução adaptativa (técnica 9): desce se a média ficar abaixo de 48 FPS, sobe acima de 58.
-  // Só desce quando a GPU é o gargalo. Limite de quadros (modo de pouca energia trava o Chrome em
-  // 30, tela de 30 Hz) dá intervalos regulares num múltiplo do vsync: aí não adianta baixar. E se
-  // uma descida não melhorar o FPS em 10 %, a escala volta e não desce mais.
   const quadros = [], janelaMs = [];
   const adaptativa = { limitado: false, semEfeito: false, mediana: 0 };
   window.__hako = {
@@ -191,8 +187,8 @@ export async function iniciar() {
   let janela = 0, trocas = 0, teste = null;
 
   let anterior = performance.now(), primeiro = true, tempo = 0, usoB = 0, bVivo = false;
+  let i = 0;
   function quadro(agora) {
-    // A simulação avança no máximo 100 ms. A medição precisa do intervalo inteiro.
     const intervalo = agora - anterior;
     const dt = Math.min(0.1, intervalo / 1000);
     anterior = agora;
@@ -200,21 +196,22 @@ export async function iniciar() {
     lenis.raf(agora);
     quadros.push(intervalo); if (quadros.length > 900) quadros.shift();
 
-    // Qual cena e quanto da transição
     const y = lenis.scroll, vh = innerHeight;
-    let i = 0, tr = 0;
+    i = 0; let tr = 0;
     for (; i < medidas.length - 1; i++) {
       const proxTopo = medidas[i + 1].topo;
       if (y < proxTopo) { tr = MathUtils.clamp((y - (proxTopo - vh)) / vh, 0, 1); break; }
     }
-    // Abriu já rolada (link com âncora, volta do histórico) ou rolou antes da hora: monta as outras cenas agora.
     if (i + (tr > 0 ? 1 : 0) >= cenas.length) restantes();
     const progresso = (k) => { const m = medidas[k]; return m.altura - vh > 1 ? MathUtils.clamp((y - m.topo) / (m.altura - vh), 0, 1) : 0; };
 
     const u = transicao.material.uniforms;
     let pixels = 0;
     u.uTempo.value = tempo;
-    const projecao = cenas[i].atualizar({ p: progresso(i), entrada: 1, dt, tempo, ponteiro });
+
+    // Cena atual aplica interação ANTES de fibras/render (não acumula).
+    const cenaAtual = cenas[i];
+    const projecao = cenaAtual.atualizar({ p: progresso(i), entrada: 1, dt, tempo, ponteiro });
     if (i === 1) pixels = projecao;
     renderer.setRenderTarget(alvoA); renderer.render(cenas[i].cena, cenas[i].camera);
     u.tA.value = alvoA.texture;
@@ -226,22 +223,11 @@ export async function iniciar() {
       u.tB.value = alvoB.texture;
       usoB = agora; bVivo = true;
     } else if (bVivo && agora - usoB > 8000) {
-      // Fora da transição o segundo alvo não é usado: devolve a memória da GPU 8 s depois (recriado no próximo uso).
       alvoB.dispose(); bVivo = false;
     }
     renderer.setRenderTarget(null);
     composer.render(dt);
     foto.atualizar(agora, y, progresso(0), pixels * alvoA.height);
-
-    // Interação física: aplica deslocamento de peça selecionada (não acumula).
-    interacao?.aplicar(dt);
-
-    // Cabeça segue o ponteiro em modo normal (clamped, não sobrepor webcam/voz/CRT).
-    if (caoAtual && interacao) {
-      const { yaw, pitch } = interacao.cabeca();
-      const raiz = caoAtual.raiz;
-      raiz.rotation.set(gy + pitch * 0.5, gx + yaw * 0.5, 0);
-    }
 
     if (primeiro) {
       primeiro = false;
@@ -273,7 +259,6 @@ export async function iniciar() {
 
 // ---------- Cenas ----------
 
-/** Enquadramento: no computador o objeto fica à direita; no celular, na metade de cima. */
 function enquadrar(camera, w, h, deslocamentoMovel = 0.27) {
   camera.aspect = w / h;
   if (w >= 760) camera.setViewOffset(w, h, -w * 0.2, 0, w, h);
@@ -281,7 +266,7 @@ function enquadrar(camera, w, h, deslocamentoMovel = 0.27) {
   camera.updateProjectionMatrix();
 }
 
-function cenaAbertura(geos, foto, dados, bancada, controleVisao, curtoAtivo) {
+function cenaAbertura(geos, foto, dados, bancada, controleVisao, curtoAtivo, interacao) {
   const cena = new Scene();
   cena.background = new Color('#0B0D0C');
   cena.fog = new Fog(new Color('#0B0D0C'), 22, 46);
@@ -291,14 +276,11 @@ function cenaAbertura(geos, foto, dados, bancada, controleVisao, curtoAtivo) {
   const fundo = new Mesh(new PlaneGeometry(80, 50), bancada); fundo.position.z = -6; fundo.renderOrder = -1; cena.add(fundo);
   const mats = foto.materiais(geos);
   const cao = criarCao(geos, mats, dados);
-  conectarCao(cao);
   const molde = criarMolde(dados, { lado: LADO_MOLDE, donos: geos.donos });
   cao.raiz.add(molde.raiz);
   cena.add(cao.raiz);
   const lente = cao.pecas.find((p) => p.nome === dados.lens);
   const chapeu = criarEscudo(cao, { molde: prepararMolde(dados, LADO_MOLDE) });
-  // Na tela "Texto, imagem e voz": o equalizador da trilha-controle na boca aberta e a
-  // varredura do crivo-ia no poço do olho, de onde a lente saiu.
   const voz = criarVoz(cao, { deFrente: true });
   const visao = criarVisao(cao);
   controleVisao.instancias.push(visao);
@@ -307,10 +289,9 @@ function cenaAbertura(geos, foto, dados, bancada, controleVisao, curtoAtivo) {
   cena.add(luzLente);
   let gx = 0, gy = 0;
   return {
-    cena, camera,
+    cena, camera, cao,
     redimensionar(w, h) { enquadrar(camera, w, h); },
     atualizar({ p, dt, tempo, ponteiro }) {
-      // Reserve espaço para as peças que sobem e descem ao abrir a máscara.
       cao.raiz.scale.setScalar(innerWidth < 760 ? 0.48 - 0.04 * suave(0.1, 1, p) : 1 - 0.23 * suave(0.1, 1, p));
       const curto = curtoAtivo();
       mats.lampada.emissiveIntensity = (1.5 + Math.sin(tempo * 1.7) * 0.35) * (1 + curto * 0.4 * Math.sin(tempo * 42));
@@ -327,6 +308,8 @@ function cenaAbertura(geos, foto, dados, bancada, controleVisao, curtoAtivo) {
         feixe: curto > 0.05 ? 0 : destaque * 0.14,
         curto,
       });
+      // Interação física: aplica deslocamento de peça selecionada ANTES de fibras/render (não acumula).
+      interacao.aplicar(dt, cao);
       atualizarFibras(tempo);
       molde.atualizar(p, tempo, cao.pecas);
       gx = amortecer(gx, ponteiro.x * 0.22 + p * 0.23, 3, dt);
@@ -337,7 +320,7 @@ function cenaAbertura(geos, foto, dados, bancada, controleVisao, curtoAtivo) {
   };
 }
 
-function cenaProjetos(geos, foto, dados, bancada, controleVisao, curtoAtivo) {
+function cenaProjetos(geos, foto, dados, bancada, controleVisao, curtoAtivo, interacao) {
   const cena = new Scene();
   cena.background = new Color('#0B0D0C');
   cena.fog = new Fog(new Color('#0B0D0C'), 26, 52);
@@ -352,11 +335,10 @@ function cenaProjetos(geos, foto, dados, bancada, controleVisao, curtoAtivo) {
   const faceDe = (m, peca) => (peca.nome === dados.lens ? m.lampada : CAPAS.test(peca.nome) ? m.capa : m.face);
   const bordaDe = (m, peca) => (peca.nome === dados.rim ? m.aro : CAPAS.test(peca.nome) ? m.capaBorda : m.borda);
   const cao = criarCao(geos, acesos, dados);
-  cao.raiz.rotation.x = -Math.PI / 2; // deitado na bancada, de rosto para cima
+  cao.raiz.rotation.x = -Math.PI / 2;
   const molde = criarMolde(dados, { lado: LADO_MOLDE, donos: geos.donos });
   cao.raiz.add(molde.raiz);
   cena.add(cao.raiz);
-  // Peças no próprio encaixe; as do projeto em foco sobem e recuam, destampando o poço.
   for (const p of cao.pecas) p.mesa = new Vector3(p.casa.x, p.casa.y, 0);
   const blindagem = criarEscudo(cao, { bancada: true, molde: prepararMolde(dados, LADO_MOLDE) });
   const focoDoEscudo = [...PECAS_DO_PROJETO[0], ...cao.pecas.filter((p) => parteDoChapeu.test(p.nome)).map((p) => p.nome)];
@@ -367,15 +349,13 @@ function cenaProjetos(geos, foto, dados, bancada, controleVisao, curtoAtivo) {
   let focado = -1;
   const conjuntos = PECAS_DO_PROJETO.map((nomes) => cao.pecas.filter((p) => nomes.includes(p.nome)));
   const centroDe = (lista) => lista.reduce((a, p) => a.add(p.mesa), new Vector3()).divideScalar(lista.length);
-  // A câmera mira entre a peça levantada (sobe 1,7 e recua 0,68) e o poço dela: a parte citada fica no centro.
   const alvos = conjuntos.map((c) => { const l = centroDe(c); return new Vector3(l.x, 0.75, -l.y - 0.25); });
-  // O ponto de vista acompanha a leitura, a lente e por fim o sinal de voz.
   alvos[0].set(0, .91, -3.2);
   const angulos = [-.17, .64, -.28], alturas = [10.1, 6.2, 4.1], raios = [8.6, 3.6, 5.3];
   const olhar = new Vector3(), pos = new Vector3();
   let px = 0, py = 0;
   return {
-    cena, camera,
+    cena, camera, cao,
     redimensionar(w, h) { enquadrar(camera, w, h); camera.userData.longe = w < 760 ? 1.68 : 1; },
     atualizar({ p, entrada, dt, tempo, ponteiro }) {
       const k = p * 2;
@@ -424,8 +404,6 @@ function cenaProjetos(geos, foto, dados, bancada, controleVisao, curtoAtivo) {
         }
         if (!noAtivo) peca.mesh.material = [faceDe(apagados, peca), bordaDe(apagados, peca)];
         const foco = noAtivo ? peca.foco : 0;
-        // A peça do projeto sobe e recua, acesa; o poço com o circuito
-        // aparece embaixo dela. A chapa do chapéu é fixa: só acende.
         const sobe = FIXAS.includes(peca.nome) ? 0 : foco;
         peca.aberto = sobe;
         peca.mesh.position.set(peca.mesa.x, peca.mesa.y + sobe * 0.68, peca.casa.z + sobe * 1.7 + Math.sin(tempo * 1.3 + peca.semente * 30) * 0.04 * sobe);
@@ -435,13 +413,14 @@ function cenaProjetos(geos, foto, dados, bancada, controleVisao, curtoAtivo) {
       molde.atualizar(entrada, tempo, cao.pecas);
       acesos.borda.emissiveIntensity = 0.35 + Math.sin(tempo * 2) * 0.1;
       acesos.lampada.emissiveIntensity = 2;
-      // Largura da prancha projetada no plano do foco, em alturas da tela.
+      // Interação física: aplica deslocamento de peça selecionada ANTES de fibras/render (não acumula).
+      interacao.aplicar(dt, cao);
       return dados.size[0] * dados.px * camera.projectionMatrix.elements[5] / (2 * pos.distanceTo(olhar));
     },
   };
 }
 
-function cenaContato(geos, foto, dados, bancada) {
+function cenaContato(geos, foto, dados, bancada, interacao) {
   const cena = new Scene();
   cena.background = new Color('#0B0D0C');
   cena.fog = new Fog(new Color('#0B0D0C'), 20, 44);
@@ -452,19 +431,16 @@ function cenaContato(geos, foto, dados, bancada) {
   const fundo = new Mesh(new PlaneGeometry(80, 50), bancada); fundo.position.z = -6; fundo.renderOrder = -1; cena.add(fundo);
   const mats = foto.materiais(geos);
   const cao = criarCao(geos, mats, dados);
-  conectarCao(cao);
   const molde = criarMolde(dados, { lado: LADO_MOLDE, donos: geos.donos });
   cao.raiz.add(molde.raiz);
   cena.add(cao.raiz);
   const lente = cao.pecas.find((p) => p.nome === dados.lens);
-  // O chapéu fecha com o mesmo mecanismo da abertura: placas descem nos poços, sobre os pistões.
   const chapeu = criarEscudo(cao, { molde: prepararMolde(dados, LADO_MOLDE), comAmeacas: false });
-  // Feixe do farol: um cone aberto, aditivo, que some com a distância.
   const feixe = criarFeixe({ raioInicio: 0.7, raioFim: 4.5, alcance: 16, cor: '#ffa51f' });
   cena.add(feixe.mesh);
   let gx = 0, gy = 0;
   return {
-    cena, camera,
+    cena, camera, cao,
     redimensionar(w, h) { enquadrar(camera, w, h, 0.33); cao.raiz.scale.setScalar(w < 760 ? 0.27 : 1); },
     atualizar({ entrada, dt, tempo, ponteiro }) {
       const aberto = 1 - suave(0.1, 1, entrada);
@@ -472,6 +448,8 @@ function cenaContato(geos, foto, dados, bancada) {
       abrir(cao, aberto, tempo, 1);
       chapeu(tempo, aberto);
       molde.atualizar(aberto, tempo, cao.pecas);
+      // Interação física: aplica deslocamento de peça selecionada ANTES de fibras/render (não acumula).
+      interacao.aplicar(dt, cao);
       gx = amortecer(gx, ponteiro.x * 0.35, 2.5, dt);
       gy = amortecer(gy, ponteiro.y * 0.2 - 0.06, 2.5, dt);
       cao.raiz.rotation.set(gy, gx, 0);
