@@ -18,6 +18,7 @@ import { normalizar, estadoEm, piscadaEm, gestoEm, envelopeDeTeste, envelopeDeAm
 import { materialDoTampo, criarOlhoDeLetras } from './tracos.js';
 import { criarPalpebra } from './palpebra.js';
 import { criarBoca } from './boca.js';
+import { criarAoVivo } from './ao-vivo.js';
 
 const BASE = import.meta.env.BASE_URL;
 const params = new URLSearchParams(location.search);
@@ -177,18 +178,20 @@ async function iniciar() {
   // ---------- Estado em t ----------
   const vetor = new Float32Array(TAMANHO);
   const estado = { t: 0, boca: 0, fenda: 0, nivel: 0, abertura: 1, piscada: 0, expr: null };
+  const aoVivo = criarAoVivo();
   function aplicar(t) {
+    const vivo = aoVivo.ler(); // null sem envio recente: o roteiro manda, como antes
     estadoEm(roteiro, t, vetor);
     const v = (k) => vetor[CAMPOS[k]];
-    const piscada = opcoes.abertura === null ? piscadaEm(roteiro, t, { sozinho: opcoes.piscar }) : 0;
+    const piscada = Math.max(opcoes.abertura === null ? piscadaEm(roteiro, t, { sozinho: opcoes.piscar }) : 0, vivo?.piscada ?? 0);
     const abertura = opcoes.abertura ?? v('abertura') * (1 - piscada);
     const luz = v('luz');
     // Cabeça: respiração e balanço lentos, a pose da expressão, os gestos e um leve apoio na fala.
-    const nivel = nivelEm(envelope, t);
+    const nivel = vivo?.boca ?? nivelEm(envelope, t);
     const rx = v('rx') + gestoEm(roteiro, t) + 0.018 * Math.sin(t * 0.71) + 0.02 * nivel;
     const ry = v('ry') + 0.03 * Math.sin(t * 0.43 + 1);
     const rz = v('rz') + 0.012 * Math.sin(t * 0.31 + 2);
-    cao.raiz.rotation.set(rx, ry, rz);
+    cao.raiz.rotation.set(rx + (vivo?.rx ?? 0), ry + (vivo?.ry ?? 0), rz + (vivo?.rz ?? 0));
     cao.raiz.position.y = 0.035 * Math.sin(t * 1.1);
     if (opcoes.giro) { cao.raiz.rotation.set(opcoes.giro[0] || 0, opcoes.giro[1] || 0, opcoes.giro[2] || 0); cao.raiz.position.y = 0; }
 
@@ -248,6 +251,7 @@ async function iniciar() {
   await renderer.compileAsync(cena, camera);
 
   window.__cao = {
+    aoVivo, // aoVivo.enviar({ fonte, boca, piscada, rx, ry, rz }) e aoVivo.parar()
     desenhar, regiao, estado, cena, camera, renderer, aplicar, // cena e afins: para depurar
     // Troca a expressão (e a abertura) sem recarregar: as provas capturam as oito numa sessão só.
     trocar({ expr = null, abertura = null, piscar = opcoes.piscar } = {}) {
