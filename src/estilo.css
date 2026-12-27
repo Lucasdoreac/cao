@@ -81,6 +81,11 @@ h3 { font-size: clamp(3.4rem, 9vw, 8.6rem); line-height: .86; font-weight: 700; 
 .botao:active { translate: 0 1px; }
 .botao-cheio { background: var(--cobre); color: var(--chao); border-color: var(--cobre); }
 
+/* Botão 'Inspecionar peças': ativa a área de interação 3D dedicada. */
+#inspecionar-pecas { position: relative; }
+#inspecionar-pecas.ativo { background: var(--farol); color: var(--chao); border-color: var(--farol); }
+#inspecionar-pecas[disabled] { opacity: .5; cursor: not-allowed; }
+
 .prova { margin: 24px 0 0; padding: 4px 0 4px 14px; border-left: 2px solid var(--cobre); font: 15px/1.5 var(--mono); color: var(--tinta); max-width: 52ch; }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 28px 0 0; padding: 0; list-style: none; }
 .links a:not(.botao), .miudo a { font: 14px/1 var(--mono); text-transform: uppercase; letter-spacing: .06em; text-decoration: underline; text-decoration-color: var(--linha); text-underline-offset: 6px; display: inline-block; padding: 12px 0; transition: text-decoration-color .3s, color .3s; }

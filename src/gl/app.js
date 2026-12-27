@@ -20,6 +20,7 @@ import { geometrias, criarCao, abrir, suave, PECAS_DO_PROJETO, FIXAS, CAPAS } fr
 import { criarTransicao } from './transicao.js';
 import { criarMolde, prepararMolde } from './molde.js';
 import { criarMaterialBancada, luzesDeOficina } from './bancada.js';
+import { criarInteracao } from './interacao.js';
 
 const BASE = import.meta.env.BASE_URL;
 const html = document.documentElement;
@@ -141,6 +142,32 @@ export async function iniciar() {
   const ponteiro = new Vector2();
   addEventListener('pointermove', (e) => { ponteiro.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); }, { passive: true });
 
+  // Área de interação dedicada (não #cena: pointer-events:none).
+  // Ativada via botão nativo 'Inspecionar peças'. Não bloqueia links/form/scroll fora do modo.
+  const areaInteracao = document.createElement('div');
+  areaInteracao.id = 'area-interacao';
+  areaInteracao.style.cssText = 'position:fixed;inset:0;z-index:1;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none;';
+  document.body.append(areaInteracao);
+  let interacao = null;
+  const btnInspecionar = document.getElementById('inspecionar-pecas');
+  const ativarInteracao = () => {
+    if (!interacao) interacao = criarInteracao({ area: areaInteracao, camera: cenas[0]?.camera, cao: null, cenaAtiva: () => cenas.some(c => !c._emTransicao) });
+    areaInteracao.style.pointerEvents = 'auto';
+    btnInspecionar?.classList.add('ativo');
+    btnInspecionar?.setAttribute('aria-pressed', 'true');
+  };
+  const desativarInteracao = () => { areaInteracao.style.pointerEvents = 'none'; btnInspecionar?.classList.remove('ativo'); btnInspecionar?.setAttribute('aria-pressed', 'false'); };
+  btnInspecionar?.addEventListener('click', () => {
+    if (areaInteracao.style.pointerEvents === 'auto') desativarInteracao();
+    else ativarInteracao();
+  });
+  btnInspecionar?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); if (areaInteracao.style.pointerEvents === 'auto') desativarInteracao(); else ativarInteracao(); } });
+
+  // Cabeça segue o ponteiro em modo normal (clamped, não sobrepor webcam/voz/CRT).
+  // Conectado às cenas que expõem cao.
+  let caoAtual = null;
+  const conectarCao = (cao) => { caoAtual = cao; };
+
   redimensionar();
   await compilar(cenas[0]);
   carga(1);
@@ -206,10 +233,21 @@ export async function iniciar() {
     composer.render(dt);
     foto.atualizar(agora, y, progresso(0), pixels * alvoA.height);
 
+    // Interação física: aplica deslocamento de peça selecionada (não acumula).
+    interacao?.aplicar(dt);
+
+    // Cabeça segue o ponteiro em modo normal (clamped, não sobrepor webcam/voz/CRT).
+    if (caoAtual && interacao) {
+      const { yaw, pitch } = interacao.cabeca();
+      const raiz = caoAtual.raiz;
+      raiz.rotation.set(gy + pitch * 0.5, gx + yaw * 0.5, 0);
+    }
+
     if (primeiro) {
       primeiro = false;
       performance.mark('hako:gl-pronto');
       html.classList.add('gl-pronto');
+      btnInspecionar?.removeAttribute('disabled');
       (window.requestIdleCallback || setTimeout)(restantes);
     }
 
@@ -253,6 +291,7 @@ function cenaAbertura(geos, foto, dados, bancada, controleVisao, curtoAtivo) {
   const fundo = new Mesh(new PlaneGeometry(80, 50), bancada); fundo.position.z = -6; fundo.renderOrder = -1; cena.add(fundo);
   const mats = foto.materiais(geos);
   const cao = criarCao(geos, mats, dados);
+  conectarCao(cao);
   const molde = criarMolde(dados, { lado: LADO_MOLDE, donos: geos.donos });
   cao.raiz.add(molde.raiz);
   cena.add(cao.raiz);
@@ -413,6 +452,7 @@ function cenaContato(geos, foto, dados, bancada) {
   const fundo = new Mesh(new PlaneGeometry(80, 50), bancada); fundo.position.z = -6; fundo.renderOrder = -1; cena.add(fundo);
   const mats = foto.materiais(geos);
   const cao = criarCao(geos, mats, dados);
+  conectarCao(cao);
   const molde = criarMolde(dados, { lado: LADO_MOLDE, donos: geos.donos });
   cao.raiz.add(molde.raiz);
   cena.add(cao.raiz);
