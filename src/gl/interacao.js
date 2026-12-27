@@ -19,7 +19,7 @@ import {
   Raycaster, Vector2, Vector3, Plane,
 } from 'three';
 
-const FACIAIS = /olho|mandibula|boca|pivo/i;
+const FACIAIS = /olho|mandibula|boca|pivo|inseto|lente|dente|ponte|copo|nariz/i;
 const FIXAS = /^(placa|copa)$/;
 const CABEÇA = { yaw: 0.6, pitch: 0.35 };
 
