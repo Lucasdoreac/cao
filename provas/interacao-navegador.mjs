@@ -1,5 +1,5 @@
 // Interação V3 num Chrome de verdade, com mouse e toque pelo protocolo de depuração (sem porta).
-// Uso: npm run build && node provas/interacao-navegador.mjs [pasta das capturas]
+// Uso: npm run build && node provas/interacao-navegador.mjs [pasta das capturas] [largura: 1280 ou 390]
 // Chrome headless com perfil próprio e descartável; CHROME=<binário> troca o navegador.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -30,7 +30,7 @@ const saiu = new Promise((ok) => p.once('exit', (codigo, sinal) => {
   ok();
 }));
 // Teto da prova inteira: nunca fica presa.
-const teto = setTimeout(() => { console.error('tempo esgotado'); p.kill('SIGKILL'); rmSync(perfil, { recursive: true, force: true }); process.exit(1); }, 8 * 60_000);
+const teto = setTimeout(() => { console.error('tempo esgotado'); p.kill('SIGKILL'); rmSync(perfil, { recursive: true, force: true }); process.exit(1); }, 10 * 60_000);
 let id = 0, resto = '';
 p.stdio[4].on('data', (d) => {
   const x = (resto + d).split('\0'); resto = x.pop();
@@ -134,7 +134,9 @@ async function puxar(a, objeto, rotulo) {
 
 const relato = {};
 try {
-  for (const [largura, altura, celular] of [[1280, 800, false], [390, 844, true]]) {
+  const telas = [[1280, 800, false], [390, 844, true]].filter(([l]) => !process.argv[3] || l === +process.argv[3]);
+  assert.ok(telas.length, 'largura desconhecida');
+  for (const [largura, altura, celular] of telas) {
     const a = await aba(largura, altura, celular);
     await cdp('Page.navigate', { url: urlSite }, a.s);
     await a.esperar('document.documentElement.classList.contains("gl-pronto") && !!window.__hako', 'a cena 3D do site');
@@ -162,6 +164,18 @@ try {
     // A cena fora da tela não anda: a peça precisa voltar antes de rolar para a próxima.
     await a.esperar('window.__hako.interacao.estado().voltando.length === 0', 'a volta depois do Escape');
 
+    if (!celular) {
+      // A captura mantém o arrasto quando o mouse sai da janela e entrega o soltar de lá.
+      const fora = await a.achar('window.__hako.interacao');
+      await a.ponteiro('desce', fora.x, fora.y);
+      for (const x of [fora.x + 30, largura / 2, largura + 60]) await a.ponteiro('move', x, -40);
+      await a.quadros();
+      assert.equal(await a.js('window.__hako.interacao.estado().peca'), fora.peca, 'o arrasto caiu fora da janela');
+      await a.ponteiro('sobe', largura + 60, -40);
+      await a.quadros();
+      assert.equal(await a.js('window.__hako.interacao.estado().peca'), null, 'soltar fora da janela não soltou');
+      await a.esperar('window.__hako.interacao.estado().voltando.length === 0', 'a volta depois de soltar fora');
+    }
     if (celular) {
       // Com a inspeção ligada, deslizar fora das peças tem de se comportar como desligada.
       assert.equal(await a.js('window.__hako.interacao.pecaEm(8, 780)'), null);
@@ -174,8 +188,11 @@ try {
       pecas.rolagemPorToque = controle.longe > 100 ? 'medida' : 'não medida neste ambiente';
     }
     for (const secao of ['projetos', 'contato']) {
-      await a.js(`window.__hako.lenis.scrollTo(document.querySelector('#${secao} [data-encaixe]'), { immediate: true, force: true })`);
-      await a.quadros(20);
+      // Com a inspeção ligada, o link do topo continua levando à seção.
+      await a.tocar(`header a[data-secao="${secao}"]`);
+      await a.esperar(`Math.abs(document.getElementById('${secao}').getBoundingClientRect().top) < 3`, `o link ${secao}`);
+      await a.esperar('new Promise((ok) => { const y = scrollY; setTimeout(() => ok(scrollY === y), 2000); })', 'a rolagem parar');
+      await a.quadros(10);
       pecas[secao] = await puxar(a, 'window.__hako.interacao', `site-${secao}`);
     }
     await a.tocar('#inspecionar-pecas');
@@ -190,6 +207,24 @@ try {
     await e.tocar('#inspecionar-pecas-apresentador');
     pecas.apresentador = await puxar(e, 'window.__cao.interacao', 'apresentador');
     await e.fechar();
+
+    // Montado em outra página: usa o canvas e o botão dela, sem criar nada no body.
+    const h = await aba(largura, altura, celular);
+    await cdp('Page.navigate', { url: `${urlEstudio}404.html` }, h.s);
+    await h.esperar('document.readyState === "complete"', 'a página anfitriã');
+    await h.js(`(async () => {
+      document.head.querySelectorAll('style, link[rel=stylesheet]').forEach((x) => x.remove());
+      document.body.innerHTML = '<canvas id="hospede" style="display:block;width:320px;height:420px;margin:40px auto 0"></canvas><button id="do-anfitriao" type="button" aria-pressed="false" hidden>Peças</button>';
+      globalThis.CAO_MONTAGEM = { canvas: document.getElementById('hospede'), base: '/', params: 'piscar=0', botaoInspecionar: document.getElementById('do-anfitriao') };
+      await import('/estudio/src/apresentador.js');
+      return true;
+    })()`);
+    await h.esperar('document.getElementById("hospede").dataset.pronto === "1"', 'o motor montado');
+    const filhos = await h.js('document.body.childElementCount');
+    await h.tocar('#do-anfitriao');
+    pecas.montado = await puxar(h, 'window.__cao.interacao', 'montado');
+    assert.equal(await h.js('document.body.childElementCount'), filhos, 'o motor criou algo no body da anfitriã');
+    await h.fechar();
     relato[largura] = pecas;
   }
   assert.deepEqual(erros, [], 'erros na página');
