@@ -21,6 +21,7 @@ import { criarTelaFarol, farolSemTela } from './tela-crt.js';
 import { argumentosDasLetras, aberturaDoFarol } from './proporcoes.js';
 import { criarBoca } from './boca.js';
 import { criarAoVivo } from './ao-vivo.js';
+import { criarInteracao } from '../../src/gl/interacao.js';
 
 // Montado dentro de outra página: ela define globalThis.CAO_MONTAGEM = { canvas, base, params } antes de importar.
 // Aí a URL, o <html> e o tamanho da janela são da página anfitriã e não valem para o CAO.
@@ -100,6 +101,40 @@ async function iniciar() {
   const cao = criarCao(geos, mats, dados);
   cena.add(cao.raiz);
   const LADO_MOLDE = ladoFoto === 2048 ? 1536 : 1024;
+
+  // Área de interação dedicada (não #cena: pointer-events:none).
+  // Ativada via botão nativo 'Inspecionar peças'. Não bloqueia links/form/scroll fora do modo.
+  const areaInteracaoApresentador = document.createElement('div');
+  areaInteracaoApresentador.id = 'area-interacao-apresentador';
+  areaInteracaoApresentador.style.cssText = 'position:fixed;inset:0;z-index:0;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none;';
+  document.body.append(areaInteracaoApresentador);
+  const interacaoApresentador = criarInteracao({ area: areaInteracaoApresentador });
+  const btnInspecionarApresentador = document.getElementById('inspecionar-pecas-apresentador');
+  const ativarInteracaoApresentador = () => {
+    interacaoApresentador.ativar();
+    btnInspecionarApresentador?.classList.add('ativo');
+    btnInspecionarApresentador?.setAttribute('aria-pressed', 'true');
+  };
+  const desativarInteracaoApresentador = () => {
+    interacaoApresentador.desativar();
+    btnInspecionarApresentador?.classList.remove('ativo');
+    btnInspecionarApresentador?.setAttribute('aria-pressed', 'false');
+  };
+  btnInspecionarApresentador?.addEventListener('click', () => {
+    if (interacaoApresentador.ativo()) desativarInteracaoApresentador();
+    else ativarInteracaoApresentador();
+  });
+  btnInspecionarApresentador?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); if (interacaoApresentador.ativo()) desativarInteracaoApresentador(); else ativarInteracaoApresentador(); } });
+
+  // Iniciar arrasto na cena do apresentador (ponteiro global, delegado para o cao/camera).
+  addEventListener('pointerdown', (ev) => {
+    if (!interacaoApresentador.ativo() || !ev.isPrimary || ev.button !== 0) return;
+    interacaoApresentador.prepararArrasto(cao, camera, ev);
+  }, { passive: false });
+  addEventListener('pointermove', (ev) => {
+    if (!interacaoApresentador.ativo()) return;
+    interacaoApresentador.aplicarMover(ev);
+  });
   const molde = criarMolde(dados, { lado: LADO_MOLDE, donos: geos.donos });
   cao.raiz.add(molde.raiz);
   const { X, Y } = prepararMolde(dados, LADO_MOLDE);
@@ -201,6 +236,7 @@ async function iniciar() {
   const vetor = new Float32Array(TAMANHO);
   const estado = { t: 0, boca: 0, fenda: 0, nivel: 0, abertura: 1, piscada: 0, expr: null };
   const aoVivo = criarAoVivo();
+  let anteriorT = 0;
   function aplicar(t) {
     const vivo = aoVivo.ler(); // null sem envio recente: o roteiro manda, como antes
     estadoEm(roteiro, t, vetor);
@@ -216,6 +252,18 @@ async function iniciar() {
     cao.raiz.rotation.set(rx + (vivo?.rx ?? 0), ry + (vivo?.ry ?? 0), rz + (vivo?.rz ?? 0));
     cao.raiz.position.y = 0.035 * Math.sin(t * 1.1);
     if (opcoes.giro) { cao.raiz.rotation.set(opcoes.giro[0] || 0, opcoes.giro[1] || 0, opcoes.giro[2] || 0); cao.raiz.position.y = 0; }
+
+    // Interação física: aplica deslocamento de peça selecionada ANTES do render (não acumula).
+    // Somado ao rx/ry do aoVivo (aditivo, não muta vivo).
+    const dt = anteriorT ? t - anteriorT : 0.016;
+    anteriorT = t;
+    interacaoApresentador.aplicar(dt, cao);
+    const { yaw, pitch } = interacaoApresentador.cabeca();
+    cao.raiz.rotation.set(
+      rx + (vivo?.rx ?? 0) + pitch * 0.5,
+      ry + (vivo?.ry ?? 0) + yaw * 0.5,
+      rz + (vivo?.rz ?? 0)
+    );
 
     // Letras preservam a forma durante a piscada.
     const realce = v('realce');

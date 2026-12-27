@@ -2,9 +2,12 @@
 
 ## Objetivo do visitante
 Ver martelo, foice, nariz e moldura com contornos nítidos, alinhados à prancha oficial e acompanhando o rig nas poses.
+Ver o CAO em 3D no corpo do site (home) com navegação entre seções e interação física de peças (raystore, deslocar peça, cabo acompanha, retorno ao baseline).
+Ver o CAO apresentador no estúdio com interação física de peças (mesmo módulo V3 do Museu).
 
 ## Páginas
 Não há página nova. A prova será o GLB aberto no estúdio Three.js existente.
+Apresentador em estudio/src/apresentador.js com interação V3 integrada.
 
 ## Referências
 - `direcao/prancha-cao-referencia.png` — copiar os contornos, cores e relações entre as peças; não copiar o fundo da prancha nem a composição da folha.
