@@ -1,6 +1,7 @@
 # Prova agregada — interação V3 do CAO (site e apresentador)
 
-Estado em 27/12/2026. **Sem merge** até aqui. Revisões de `f7c2f6a` concluídas: duas com PASS.
+Estado em 27/12/2026. Publicado em 27/12/2026: PR 5 mesclado (`30d8b77`) e página do CAO conferida no ar. Home integrada pelo PR 43 de
+`lucasdoreac.github.io` (`93f0cc1`).
 ## Fonte
 `~/tmp/cao-interacao-v3-20261227/interacao-muse-v3.js`, SHA-256
 `d93b5b319fad89cfc394ce75301c3f16cebe2a4bcada320556cb84274f934da2`, comparada diretamente com o módulo integrado.
@@ -45,6 +46,15 @@ No celular o botão vai para o alto, com o rótulo "Peças", para não cobrir os
 
 Melhorias opcionais (severidade baixa, Gemini): ouvintes de toque ativos com a inspeção desligada; leitura do
 retângulo do canvas a cada movimento do ponteiro.
+
+## Publicação e home
+| Prova | Resultado |
+|---|---|
+| Página pública `/cao/`, Chrome do Mac, 390 e 1280 | abertura, Projetos e Contato puxam a peça sob o ponteiro; a 390, rolagem por toque igual com a inspeção ligada e desligada |
+| Home: motor reconstruído da `main` do CAO (`agente/motor/ORIGEM.txt`) | só `cao-motor.js` mudou; arte e módulos auxiliares idênticos |
+| CI do PR 43 em `a06cbbd` (execuções 52187341064 e 52187341012) | passa: arrasto no painel a 1280 e 390, navegação, voz, câmera, microfone e Farol |
+| Revisões Gemini e Copilot de `a06cbbd` | PASS |
+| Home pública, Chrome do Mac, 390 e 1280 | puxa a peça no painel e a navegação abre o currículo |
 
 No Contato pelo celular o CAO fica atrás do texto: com a inspeção ligada, encostar no texto sobre uma peça tende a
 puxá-la em vez de rolar.
