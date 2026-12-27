@@ -20,8 +20,13 @@ import { criarPalpebra } from './palpebra.js';
 import { criarBoca } from './boca.js';
 import { criarAoVivo } from './ao-vivo.js';
 
-const BASE = import.meta.env.BASE_URL;
-const params = new URLSearchParams(location.search);
+// Montado dentro de outra página: ela define globalThis.CAO_MONTAGEM = { canvas, base, params } antes de importar.
+// Aí a URL, o <html> e o tamanho da janela são da página anfitriã e não valem para o CAO.
+const M = globalThis.CAO_MONTAGEM ?? null;
+const BASE = M?.base ?? import.meta.env.BASE_URL;
+const params = new URLSearchParams(M ? (M.params ?? '') : location.search);
+const largura = () => (M ? M.canvas.clientWidth || 1 : innerWidth);
+const altura = () => (M ? M.canvas.clientHeight || 1 : innerHeight);
 const num = (k) => (params.has(k) && params.get(k) !== '' && Number.isFinite(+params.get(k)) ? +params.get(k) : null);
 const opcoes = {
   expr: params.get('expr'), abertura: num('abertura'), t: num('t'), roteiro: params.get('roteiro'),
@@ -36,7 +41,7 @@ const LENTE = { cor: '#ff9a1f', forca: 0.47, vidroDaFoto: true };
 if (opcoes.lente && opcoes.lente !== 'ambar') console.warn(`lente "${opcoes.lente}" não existe; o farol é sempre âmbar`);
 const [corLente, forcaLente, vidroDaFoto] = opcoes.lente ? [LENTE.cor, LENTE.forca, LENTE.vidroDaFoto] : [null, 1, true];
 if (opcoes.expr && !EXPRESSOES[opcoes.expr]) console.warn(`expressão desconhecida "${opcoes.expr}"; use ${ORDEM.join(', ')}`);
-const html = document.documentElement;
+const html = M ? M.canvas : document.documentElement; // onde ficam as marcas de estado
 if (opcoes.transparente) html.classList.add('transparente');
 
 async function carregarRoteiro() {
@@ -61,13 +66,13 @@ async function carregarEnvelope(r, bruto) {
 }
 
 async function iniciar() {
-  const canvas = document.getElementById('cena');
+  const canvas = M?.canvas ?? document.getElementById('cena');
   const fixo = opcoes.t !== null || opcoes.gravar;
   const renderer = new WebGLRenderer({ canvas, antialias: false, stencil: false, depth: false, alpha: opcoes.transparente, preserveDrawingBuffer: fixo, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   if (opcoes.transparente) renderer.setClearColor(0x000000, 0);
 
-  const ladoFoto = Math.max(innerWidth, innerHeight) * Math.min(devicePixelRatio, 2) > 1100 ? 2048 : 1024;
+  const ladoFoto = Math.max(largura(), altura()) * Math.min(devicePixelRatio, 2) > 1100 ? 2048 : 1024;
   const [dados, textura, bruto] = await Promise.all([
     fetch(`${BASE}arte/cao.json`).then((r) => r.json()),
     new TextureLoader().loadAsync(`${BASE}arte/cao-${ladoFoto}.webp`),
@@ -160,7 +165,7 @@ async function iniciar() {
   // No ícone, a caixa do C·A·O (x 306 a 723, y 579 a 782 da prancha).
   const CABECA = opcoes.icone ? { w: 4.3, h: 2.1 + 0.6 * (opcoes.nariz - 1), cy: -1.4 - 0.3 * (opcoes.nariz - 1), cx: 0, margem: opcoes.margem ?? 0.94 } : { w: 8.9, h: 9.5, cy: 0.05, cx: 0, margem: opcoes.margem ?? 0.84 };
   function redimensionar() {
-    const w = innerWidth, h = innerHeight, aspecto = w / h;
+    const w = largura(), h = altura(), aspecto = w / h;
     renderer.setSize(w, h, false);
     composer.setSize(w, h, false);
     camera.aspect = aspecto;
@@ -173,7 +178,9 @@ async function iniciar() {
     camera.updateProjectionMatrix();
   }
   redimensionar();
-  addEventListener('resize', () => { redimensionar(); if (opcoes.t !== null) desenhar(opcoes.t); });
+  const aoRedimensionar = () => { redimensionar(); if (opcoes.t !== null) desenhar(opcoes.t); };
+  addEventListener('resize', aoRedimensionar);
+  if (M) new ResizeObserver(aoRedimensionar).observe(canvas);
 
   // ---------- Estado em t ----------
   const vetor = new Float32Array(TAMANHO);
@@ -239,7 +246,7 @@ async function iniciar() {
     let a = [Infinity, Infinity], b = [-Infinity, -Infinity];
     for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) {
       const p = new Vector3(X(x), Y(y), 0).applyMatrix4(cao.raiz.matrixWorld).project(camera);
-      const sx = (p.x + 1) / 2 * innerWidth, sy = (1 - p.y) / 2 * innerHeight;
+      const sx = (p.x + 1) / 2 * largura(), sy = (1 - p.y) / 2 * altura();
       a = [Math.min(a[0], sx), Math.min(a[1], sy)]; b = [Math.max(b[0], sx), Math.max(b[1], sy)];
     }
     return { x: Math.round(a[0]), y: Math.round(a[1]), w: Math.round(b[0] - a[0]), h: Math.round(b[1] - a[1]) };
