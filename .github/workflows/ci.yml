@@ -27,6 +27,9 @@ jobs:
       - run: sh provas/rodar.sh
       - name: Testes (inclui a interação com three real)
         run: node --test estudio/*.test.mjs estudio/src/proporcoes.teste.mjs
+      - uses: astral-sh/setup-uv@v10.4.2  # não existe a tag curta v10
+      - name: Escudo audita o próprio repositório
+        run: uvx --from git+https://github.com/Lucasdoreac/escudo-mcp escudo-mcp auditar . --politica escudo-politica.json
       - name: Interação no navegador a 1280 e 390 (mouse e toque)
         run: node provas/interacao-navegador.mjs .shots/interacao
       - uses: actions/upload-artifact@v4
@@ -36,6 +39,3 @@ jobs:
           path: .shots/interacao
           include-hidden-files: true
           retention-days: 14
-      - uses: astral-sh/setup-uv@v10.4.2  # não existe a tag curta v10
-      - name: Escudo audita o próprio repositório
-        run: uvx --from git+https://github.com/Lucasdoreac/escudo-mcp escudo-mcp auditar . --politica escudo-politica.json

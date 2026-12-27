@@ -145,9 +145,13 @@ try {
     if (celular) {
       // Arrastar o dedo fora das peças continua rolando a página.
       assert.equal(await a.js('window.__hako.interacao.pecaEm(8, 780)'), null);
-      const antes = await a.js('scrollY');
+      // O encaixe do site pode puxar um gesto curto de volta: vale o ponto mais longe que a rolagem alcançou.
+      const antes = await a.js('window.__maisLonge = scrollY, addEventListener("scroll", () => { window.__maisLonge = Math.max(window.__maisLonge, scrollY); }), scrollY');
       await cdp('Input.synthesizeScrollGesture', { x: 8, y: 780, yDistance: -300, gestureSourceType: 'touch' }, a.s);
-      await a.esperar(`scrollY > ${antes} + 100`, 'a rolagem fora das peças');
+      await a.esperar(`window.__maisLonge > ${antes} + 100`, 'a rolagem fora das peças')
+        .catch(async (erro) => { throw new Error(`${erro.message} (de ${antes}, foi até ${await a.js('window.__maisLonge')})`); });
+      // Espera o encaixe terminar antes de levar a página para a próxima seção.
+      await a.esperar('new Promise((ok) => { const y = scrollY; setTimeout(() => ok(scrollY === y), 2000); })', 'a rolagem parar');
     }
     for (const secao of ['projetos', 'contato']) {
       await a.js(`window.__hako.lenis.scrollTo(document.querySelector('#${secao} [data-encaixe]'), { immediate: true, force: true })`);
