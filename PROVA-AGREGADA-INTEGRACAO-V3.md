@@ -1,6 +1,6 @@
 # Prova agregada — interação V3 do CAO (site e apresentador)
 
-Estado em 27/12/2026. **Sem merge**: a decisão é posterior às revisões.
+Estado em 27/12/2026. **Sem merge** até aqui. Revisões de `f7c2f6a` concluídas: duas com PASS.
 ## Fonte
 `~/tmp/cao-interacao-v3-20261227/interacao-muse-v3.js`, SHA-256
 `d93b5b319fad89cfc394ce75301c3f16cebe2a4bcada320556cb84274f934da2`, comparada diretamente com o módulo integrado.
@@ -20,10 +20,10 @@ Estado em 27/12/2026. **Sem merge**: a decisão é posterior às revisões.
 |---|---|
 | `node --test estudio/*.test.mjs estudio/src/proporcoes.teste.mjs` (three real) | 32/32 passam |
 | `npm run build`, `conferir-dist`, `marx1`, `foto` | passam |
-| CI de `6bb2ce2` (execução 52182467222), Chrome com SwiftShader | passa: tudo acima, Escudo e a prova no navegador a 1280 e 390 |
+| CI de `f7c2f6a` (execução 52184273819), Chrome com SwiftShader | passa: tudo acima, Escudo e a prova no navegador a 1280 e 390, com dez arrastos seguidos no apresentador a 390 |
 | Prova no navegador | abertura, Projetos, Contato, apresentador e motor montado em outra página; mouse e toque; rolagem fora das peças igual com a inspeção ligada e desligada (315 px); links do topo; arrasto que sai da janela |
-| Revisão Copilot de `6bb2ce2` | PASS; a nota sobre a contagem de elementos do `body` foi corrigida depois |
-| Revisão Gemini de `e076671` (mesmo código de produto) | PASS no código; o parecer sobre `6bb2ce2`, recebido depois, também foi PASS |
+| Revisão Copilot de `f7c2f6a` | PASS. Ressalvas: a prova usa o mesmo raio do produto para saber o que está sob o dedo (mostra coerência, não confere a peça pela imagem); os dez arrastos deixam uma captura só |
+| Revisão Gemini de `f7c2f6a` | PASS. Nota baixa: o registro de eventos serve a um objeto por aba, como é hoje |
 
 O CI de `e2a6596` (52183065178) falhou no apresentador a 390. Com o registro por evento (Mac, processador
 freado 4×), a causa vista foi a prova: ela exigia a peça mirada, mas a pose anda entre a mira e o toque, e o dedo
@@ -45,6 +45,9 @@ No celular o botão vai para o alto, com o rótulo "Peças", para não cobrir os
 
 Melhorias opcionais (severidade baixa, Gemini): ouvintes de toque ativos com a inspeção desligada; leitura do
 retângulo do canvas a cada movimento do ponteiro.
+
+No Contato pelo celular o CAO fica atrás do texto: com a inspeção ligada, encostar no texto sobre uma peça tende a
+puxá-la em vez de rolar.
 
 Não medido: aparelho com toque de verdade, leitor de tela, FPS, voz audível. O apresentador dentro da página
 inicial do site pessoal não é deste repositório.
