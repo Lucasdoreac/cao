@@ -94,9 +94,28 @@ async function aba(largura, altura, celular) {
   return { s, js, esperar, quadros, foto, ponteiro, tocar, achar, fechar: () => cdp('Target.closeTarget', { targetId }) };
 }
 
+// Desliza o dedo para cima num canto sem peça. Devolve até onde a página rolou e quantos touchmove
+// foram barrados (o ouvinte entra depois dos da página, então vê o preventDefault deles).
+async function deslizar(a) {
+  await a.js(`(() => {
+    window.__longe = scrollY; window.__barrados = 0; window.__toques = 0;
+    addEventListener('scroll', window.__aoRolar ??= () => { window.__longe = Math.max(window.__longe, scrollY); });
+    addEventListener('touchmove', window.__aoMover ??= (e) => { window.__toques++; if (e.defaultPrevented) window.__barrados++; });
+  })()`);
+  await a.ponteiro('desce', 8, 780);
+  for (let y = 750; y >= 450; y -= 30) await a.ponteiro('move', 8, y);
+  await a.ponteiro('sobe', 8, 450);
+  await dorme(1500);
+  const r = await a.js('({ longe: window.__longe, barrados: window.__barrados, toques: window.__toques })');
+  await a.js('window.__hako.lenis.scrollTo(0, { immediate: true, force: true })');
+  await a.esperar('new Promise((ok) => setTimeout(() => ok(scrollY < 2), 2000))', 'a volta ao topo');
+  return r;
+}
+
 async function puxar(a, objeto, rotulo) {
   const alvo = await a.achar(objeto);
   assert.ok(alvo, `${rotulo}: nenhuma peça ao alcance`);
+  console.log('puxando', rotulo, alvo.peca);
   const rolagem = await a.js('scrollY');
   await a.ponteiro('desce', alvo.x, alvo.y);
   for (let i = 1; i <= 6; i++) await a.ponteiro('move', alvo.x + i * 9, alvo.y - i * 7);
@@ -129,6 +148,7 @@ try {
         return r.width && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top;
       }).map((e) => e.textContent.trim());
     })()`), [], 'o botão de inspeção encobre um controle da abertura');
+    const controle = celular ? await deslizar(a) : null; // inspeção ainda desligada
     await a.tocar('#inspecionar-pecas');
     assert.equal(await a.js('document.getElementById("inspecionar-pecas").getAttribute("aria-pressed")'), 'true');
     const pecas = { abertura: await puxar(a, 'window.__hako.interacao', 'site-abertura') };
@@ -143,15 +163,15 @@ try {
     await a.esperar('window.__hako.interacao.estado().voltando.length === 0', 'a volta depois do Escape');
 
     if (celular) {
-      // Arrastar o dedo fora das peças continua rolando a página.
+      // Com a inspeção ligada, deslizar fora das peças tem de se comportar como desligada.
       assert.equal(await a.js('window.__hako.interacao.pecaEm(8, 780)'), null);
-      // O encaixe do site pode puxar um gesto curto de volta: vale o ponto mais longe que a rolagem alcançou.
-      const antes = await a.js('window.__maisLonge = scrollY, addEventListener("scroll", () => { window.__maisLonge = Math.max(window.__maisLonge, scrollY); }), scrollY');
-      await cdp('Input.synthesizeScrollGesture', { x: 8, y: 780, yDistance: -300, gestureSourceType: 'touch' }, a.s);
-      await a.esperar(`window.__maisLonge > ${antes} + 100`, 'a rolagem fora das peças')
-        .catch(async (erro) => { throw new Error(`${erro.message} (de ${antes}, foi até ${await a.js('window.__maisLonge')})`); });
-      // Espera o encaixe terminar antes de levar a página para a próxima seção.
-      await a.esperar('new Promise((ok) => { const y = scrollY; setTimeout(() => ok(scrollY === y), 2000); })', 'a rolagem parar');
+      const ligada = await deslizar(a);
+      console.log('rolagem por toque', JSON.stringify({ desligada: controle, ligada }));
+      assert.ok(ligada.toques > 0, 'o toque não chegou à página');
+      assert.equal(ligada.barrados, 0, 'a inspeção barrou o toque fora das peças');
+      if (controle.longe > 100) assert.ok(ligada.longe > 100, `a inspeção impediu a rolagem (${ligada.longe})`);
+      // Se nem sem a inspeção o gesto rola, este ambiente não emula rolagem: fica declarado, não aprovado.
+      pecas.rolagemPorToque = controle.longe > 100 ? 'medida' : 'não medida neste ambiente';
     }
     for (const secao of ['projetos', 'contato']) {
       await a.js(`window.__hako.lenis.scrollTo(document.querySelector('#${secao} [data-encaixe]'), { immediate: true, force: true })`);
