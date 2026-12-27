@@ -12,6 +12,9 @@
 //  - Área dedicada (nao #cena, pointer-events:none), ativada por botao nativo 'Inspecionar peças'
 //    com z-index acima da area para sair do modo por ponteiro
 //  - Cursor segue cabeça em modo normal (clamped), nao sobrepõe webcam/voz/CRT
+//  - pointerdown seleciona peca real imediatamente (sem deadlock com prepararArrasto)
+//  - Escape/blur tratam alvo alcançavel (div com tabindex=0 para foco)
+//  - descartar remove listeners nomeados (sem referencias a funcoes inexistentes)
 import {
   Raycaster, Vector2, Vector3, Plane,
 } from 'three';
@@ -140,9 +143,8 @@ export function criarInteracao({ area }) {
   const aoSair = () => { cabeca = { yaw: 0, pitch: 0 }; soltar(); };
   const aoTecla = ev => { if (ev.key === 'Escape') soltar(); };
 
-  area.addEventListener('pointerdown', (ev) => {
-    // Selecao eh delegada a cada cena (que possui cao/camera). Aqui apenas
-    // captura o pointer se houver intencao de arrasto.
+  // listener nomeado para poder remover no descartar
+  const onPointerDown = (ev) => {
     if (!ativo || !ev.isPrimary || ev.button !== 0 || arrasto) return;
     area.setPointerCapture(ev.pointerId);
     arrasto = {
@@ -151,12 +153,9 @@ export function criarInteracao({ area }) {
       ativo: false, peca: null, cao: null, camera: null,
       poseBaseLocal: null, pontoHitInicial: null, offset: new Vector3(),
     };
-  });
-  area.addEventListener('pointermove', (ev) => {
+  };
+  const onPointerMove = (ev) => {
     if (!ativo || !arrasto || ev.pointerId !== arrasto.id) return;
-    // Se ainda nao selecionou, tenta selecionar com o cao/camera da cena ativa
-    // (passados via aplicarMover pela cena, se disponivel). Caso contrario,
-    // apenas atualiza a cabeça.
     const r = area.getBoundingClientRect();
     cabeca.yaw = Math.max(-CABEÇA.yaw, Math.min(CABEÇA.yaw,
       ((ev.clientX - r.left) / r.width) * 2 - 1));
@@ -172,7 +171,10 @@ export function criarInteracao({ area }) {
       const delta = deltaLocal(dx, dy, arrasto.peca, arrasto.camera);
       arrasto.offset.copy(delta).clampLength(0, 0.6);
     }
-  });
+  };
+
+  area.addEventListener('pointerdown', onPointerDown);
+  area.addEventListener('pointermove', onPointerMove);
   area.addEventListener('pointerup', soltar);
   area.addEventListener('pointercancel', soltar);
   area.addEventListener('lostpointercapture', soltar);
@@ -180,7 +182,7 @@ export function criarInteracao({ area }) {
   area.addEventListener('blur', aoSair);
   area.addEventListener('keydown', aoTecla);
 
-  // Aplicar a cena (cao + camera) — chama iniciarArrasto se houver pointerdown pendente.
+  // Chamado pela cena no pointerdown global para selecionar a peça imediatamente.
   function prepararArrasto(cao, camera, ev) {
     if (!ativo || !ev.isPrimary || ev.button !== 0 || arrasto) return;
     iniciarArrasto(cao, camera, ev);
@@ -220,13 +222,13 @@ export function criarInteracao({ area }) {
     aplicar(dt, cao) { aplicar(dt, cao); },
     cabeca: () => cabeca,
     descartar() {
-      area.removeEventListener('pointerdown', aoDescer);
-      area.removeEventListener('pointermove', aoMover);
+      area.removeEventListener('pointerdown', onPointerDown);
+      area.removeEventListener('pointermove', onPointerMove);
       area.removeEventListener('pointerup', soltar);
       area.removeEventListener('pointercancel', soltar);
       area.removeEventListener('lostpointercapture', soltar);
       area.removeEventListener('pointerleave', aoSair);
-      area.removeEventListener('blur', aoBlur);
+      area.removeEventListener('blur', aoSair);
       area.removeEventListener('keydown', aoTecla);
     },
   };

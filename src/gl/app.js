@@ -160,7 +160,9 @@ export async function iniciar() {
   // Iniciar arrasto na cena ativa (ponteiro global, delegado para a cena atual).
   addEventListener('pointerdown', (ev) => {
     if (!interacao.ativo() || !ev.isPrimary || ev.button !== 0) return;
-    const cenaAtual = cenas[i];
+    // Bloquear arrasto durante transicao entre cenas.
+    if (tr > 0) return;
+    const cenaAtual = obterCenaAtiva();
     interacao.prepararArrasto(cenaAtual?.cao, cenaAtual?.camera, ev);
   }, { passive: false });
   addEventListener('pointermove', (ev) => {
@@ -187,7 +189,7 @@ export async function iniciar() {
   let janela = 0, trocas = 0, teste = null;
 
   let anterior = performance.now(), primeiro = true, tempo = 0, usoB = 0, bVivo = false;
-  let i = 0;
+  let i = 0, emTransicao = false;
   function quadro(agora) {
     const intervalo = agora - anterior;
     const dt = Math.min(0.1, intervalo / 1000);
@@ -202,6 +204,7 @@ export async function iniciar() {
       const proxTopo = medidas[i + 1].topo;
       if (y < proxTopo) { tr = MathUtils.clamp((y - (proxTopo - vh)) / vh, 0, 1); break; }
     }
+    emTransicao = tr > 0;
     if (i + (tr > 0 ? 1 : 0) >= cenas.length) restantes();
     const progresso = (k) => { const m = medidas[k]; return m.altura - vh > 1 ? MathUtils.clamp((y - m.topo) / (m.altura - vh), 0, 1) : 0; };
 
@@ -438,6 +441,9 @@ function cenaContato(geos, foto, dados, bancada, interacao) {
   const chapeu = criarEscudo(cao, { molde: prepararMolde(dados, LADO_MOLDE), comAmeacas: false });
   const feixe = criarFeixe({ raioInicio: 0.7, raioFim: 4.5, alcance: 16, cor: '#ffa51f' });
   cena.add(feixe.mesh);
+  // Fibras reais no Contato com âncoras reais (paredes internas dos poços das peças),
+  // controle separado para revelar interiores quando uma peça sobe.
+  const atualizarFibrasContato = criarFibras(cao, prepararMolde(dados, LADO_MOLDE));
   let gx = 0, gy = 0;
   return {
     cena, camera, cao,
@@ -450,6 +456,7 @@ function cenaContato(geos, foto, dados, bancada, interacao) {
       molde.atualizar(aberto, tempo, cao.pecas);
       // Interação física: aplica deslocamento de peça selecionada ANTES de fibras/render (não acumula).
       interacao.aplicar(dt, cao);
+      atualizarFibrasContato(tempo);
       gx = amortecer(gx, ponteiro.x * 0.35, 2.5, dt);
       gy = amortecer(gy, ponteiro.y * 0.2 - 0.06, 2.5, dt);
       cao.raiz.rotation.set(gy, gx, 0);
