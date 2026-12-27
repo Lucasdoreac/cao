@@ -21,7 +21,11 @@ Estado em 27/12/2026. **Sem merge**: falta o CI com a prova no navegador e as du
 |---|---|
 | `node --test estudio/*.test.mjs estudio/src/proporcoes.teste.mjs` (three real) | 32/32 passam |
 | `npm run build`, `conferir-dist`, `marx1`, `foto` | passam |
-| `provas/interacao-navegador.mjs` no Mac | **inconclusiva**: fez abertura e Projetos a 1280, o Chrome saiu (causa não determinada) e o roteiro ficou preso no encerramento, já corrigido |
-| A mesma prova a 1280 e 390 | a medir no CI (capturas no artefato `interacao-capturas`) |
+| `provas/interacao-navegador.mjs` no Mac (Chrome headless, GPU) a 1280 e 390 | passa: abertura, Projetos, Contato e apresentador, mouse e toque |
+| CI de `1dd01dd` (execução 52179815105) | falhou na prova: ela rolava antes de a peça solta com Escape voltar; o Escudo não chegou a rodar |
+| CI do SHA seguinte | a conferir no PR5 |
+
+A cena fora da tela não anda: uma peça solta pouco antes de rolar termina de voltar quando a cena reaparece.
+No celular o botão vai para o alto, com o rótulo "Peças", para não cobrir os botões da abertura.
 
 Não medido: aparelho com toque de verdade, leitor de tela, FPS.

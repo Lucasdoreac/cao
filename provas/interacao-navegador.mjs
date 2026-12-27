@@ -122,6 +122,13 @@ try {
     await a.quadros(10);
     assert.equal(await a.js('window.__hako.interacao.ativo()'), false);
     await a.foto('site-abertura');
+    assert.deepEqual(await a.js(`(() => {
+      const b = document.getElementById('inspecionar-pecas').getBoundingClientRect();
+      return [...document.querySelectorAll('header a, main a, main button')].filter((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top;
+      }).map((e) => e.textContent.trim());
+    })()`), [], 'o botão de inspeção encobre um controle da abertura');
     await a.tocar('#inspecionar-pecas');
     assert.equal(await a.js('document.getElementById("inspecionar-pecas").getAttribute("aria-pressed")'), 'true');
     const pecas = { abertura: await puxar(a, 'window.__hako.interacao', 'site-abertura') };
@@ -132,6 +139,8 @@ try {
     await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }, a.s);
     assert.equal(await a.js('window.__hako.interacao.estado().peca'), null, 'Escape não soltou');
     await a.ponteiro('sobe', alvo.x + 30, alvo.y);
+    // A cena fora da tela não anda: a peça precisa voltar antes de rolar para a próxima.
+    await a.esperar('window.__hako.interacao.estado().voltando.length === 0', 'a volta depois do Escape');
 
     if (celular) {
       // Arrastar o dedo fora das peças continua rolando a página.

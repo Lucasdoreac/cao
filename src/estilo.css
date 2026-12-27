@@ -87,6 +87,11 @@ h3 { font-size: clamp(3.4rem, 9vw, 8.6rem); line-height: .86; font-weight: 700; 
 #inspecionar-pecas::before, #inspecionar-pecas::after { content: none; }
 #inspecionar-pecas[aria-pressed="true"] { background: var(--farol); color: var(--chao); border-color: var(--farol); }
 #inspecionar-pecas[disabled], .sem-gl #inspecionar-pecas { display: none; }
+/* No celular o rodapé da tela é dos botões: este vai para o alto, curto. */
+@media (max-width: 760px) {
+  #inspecionar-pecas { top: 64px; bottom: auto; right: 10px; padding: 0 12px; font-size: 12px; }
+  #inspecionar-pecas .longo { display: none; }
+}
 .inspecionando body { cursor: grab; user-select: none; -webkit-user-select: none; }
 
 .prova { margin: 24px 0 0; padding: 4px 0 4px 14px; border-left: 2px solid var(--cobre); font: 15px/1.5 var(--mono); color: var(--tinta); max-width: 52ch; }
