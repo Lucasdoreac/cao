@@ -6,21 +6,31 @@
 // window.__cao.desenhar(t) quadro a quadro.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, Mesh, PlaneGeometry, PointLight,
-  TextureLoader, SRGBColorSpace, HalfFloatType, Vector3, DoubleSide,
+  TextureLoader, SRGBColorSpace, HalfFloatType, Vector3, DoubleSide, Box3,
 } from 'three';
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing';
 import { geometrias, criarCao, materiais } from '../../src/gl/cao.js';
 import { criarMolde, prepararMolde } from '../../src/gl/molde.js';
 import { criarVoz } from '../../src/gl/voz.js';
 import { criarMaterialBancada, luzesDeOficina } from '../../src/gl/bancada.js';
-import { CAMPOS, CENTRO_C, CENTRO_O, EXPRESSOES, ORDEM, TAMANHO } from './expressoes.js';
+import { CAMPOS, CENTRO_C, CENTRO_O, EXPRESSOES, ORDEM, RAIO_FAROL, TAMANHO } from './expressoes.js';
 import { normalizar, estadoEm, piscadaEm, gestoEm, envelopeDeTeste, envelopeDeAmostras, nivelEm, QPS } from './roteiro.js';
 import { materialDoTampo, criarOlhoDeLetras } from './tracos.js';
 import { criarPalpebra } from './palpebra.js';
+import { criarTelaFarol, farolSemTela } from './tela-crt.js';
+import { argumentosDasLetras, aberturaDoFarol } from './proporcoes.js';
 import { criarBoca } from './boca.js';
+import { criarAoVivo } from './ao-vivo.js';
+import { criarInteracao } from '../../src/gl/interacao.js';
+import { criarFibras } from '../../src/gl/fibras.js';
 
-const BASE = import.meta.env.BASE_URL;
-const params = new URLSearchParams(location.search);
+// Montado dentro de outra página: ela define globalThis.CAO_MONTAGEM = { canvas, base, params } antes de importar.
+// Aí a URL, o <html> e o tamanho da janela são da página anfitriã e não valem para o CAO.
+const M = globalThis.CAO_MONTAGEM ?? null;
+const BASE = M?.base ?? import.meta.env.BASE_URL;
+const params = new URLSearchParams(M ? (M.params ?? '') : location.search);
+const largura = () => (M ? M.canvas.clientWidth || 1 : innerWidth);
+const altura = () => (M ? M.canvas.clientHeight || 1 : innerHeight);
 const num = (k) => (params.has(k) && params.get(k) !== '' && Number.isFinite(+params.get(k)) ? +params.get(k) : null);
 const opcoes = {
   expr: params.get('expr'), abertura: num('abertura'), t: num('t'), roteiro: params.get('roteiro'),
@@ -35,7 +45,7 @@ const LENTE = { cor: '#ff9a1f', forca: 0.47, vidroDaFoto: true };
 if (opcoes.lente && opcoes.lente !== 'ambar') console.warn(`lente "${opcoes.lente}" não existe; o farol é sempre âmbar`);
 const [corLente, forcaLente, vidroDaFoto] = opcoes.lente ? [LENTE.cor, LENTE.forca, LENTE.vidroDaFoto] : [null, 1, true];
 if (opcoes.expr && !EXPRESSOES[opcoes.expr]) console.warn(`expressão desconhecida "${opcoes.expr}"; use ${ORDEM.join(', ')}`);
-const html = document.documentElement;
+const html = M ? M.canvas : document.documentElement; // onde ficam as marcas de estado
 if (opcoes.transparente) html.classList.add('transparente');
 
 async function carregarRoteiro() {
@@ -60,13 +70,13 @@ async function carregarEnvelope(r, bruto) {
 }
 
 async function iniciar() {
-  const canvas = document.getElementById('cena');
+  const canvas = M?.canvas ?? document.getElementById('cena');
   const fixo = opcoes.t !== null || opcoes.gravar;
   const renderer = new WebGLRenderer({ canvas, antialias: false, stencil: false, depth: false, alpha: opcoes.transparente, preserveDrawingBuffer: fixo, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   if (opcoes.transparente) renderer.setClearColor(0x000000, 0);
 
-  const ladoFoto = Math.max(innerWidth, innerHeight) * Math.min(devicePixelRatio, 2) > 1100 ? 2048 : 1024;
+  const ladoFoto = Math.max(largura(), altura()) * Math.min(devicePixelRatio, 2) > 1100 ? 2048 : 1024;
   const [dados, textura, bruto] = await Promise.all([
     fetch(`${BASE}arte/cao.json`).then((r) => r.json()),
     new TextureLoader().loadAsync(`${BASE}arte/cao-${ladoFoto}.webp`),
@@ -92,6 +102,7 @@ async function iniciar() {
   const cao = criarCao(geos, mats, dados);
   cena.add(cao.raiz);
   const LADO_MOLDE = ladoFoto === 2048 ? 1536 : 1024;
+
   const molde = criarMolde(dados, { lado: LADO_MOLDE, donos: geos.donos });
   cao.raiz.add(molde.raiz);
   const { X, Y } = prepararMolde(dados, LADO_MOLDE);
@@ -109,6 +120,19 @@ async function iniciar() {
   const voz = criarVoz(cao, { deFrente: true, z: -0.3, altura: 0.42 });
   const idsC = cao.pecas.filter((p) => /^C-inserto-/.test(p.nome)).map((p) => p.id);
   const lente = cao.pecas.find((p) => p.nome === dados.lens);
+  // Tela CRT do farol: entre a lente e o foco da pálpebra. Se o pictograma falhar, o motor segue
+  // com o farol original e o erro fica em __cao.farolDiagnostico().
+  const pxFarol = Math.abs(X(1) - X(0));
+  let farolCRT;
+  try {
+    cao.raiz.updateMatrixWorld(true);
+    const zLente = new Box3().setFromObject(lente.mesh).applyMatrix4(cao.raiz.matrixWorld.clone().invert()).max.z;
+    farolCRT = await criarTelaFarol({ base: BASE, centro: CENTRO_O, X, Y, raio: RAIO_FAROL * pxFarol * 0.92, zMin: zLente, zMax: palpebra.foco.position.z });
+    cao.raiz.add(farolCRT.malha);
+  } catch (erro) {
+    console.error('farol CRT desligado; o motor segue com o farol original:', erro);
+    farolCRT = farolSemTela(String(erro?.message ?? erro));
+  }
   const luzLente = new PointLight(new Color('#ffa51f'), 6, 9, 1.6);
   cena.add(luzLente);
   if (corLente) {
@@ -145,6 +169,27 @@ async function iniciar() {
   // O poço de cada peça acende pela abertura (id do mapa de donos), como no site.
   const pocos = cao.pecas.map((p) => ({ id: p.id, aberto: 0 }));
   const pocoDe = new Map(pocos.map((p) => [p.id, p]));
+  const fibras = criarFibras(cao, prepararMolde(dados, LADO_MOLDE));
+
+  // ---------- Peças que se puxam ----------
+  // Eventos só no canvas (montado em outra página, nada é criado no body dela). Puxar uma peça
+  // faz o CAO reagir com surpresa; soltar devolve a expressão do roteiro.
+  const surpresa = normalizar({ duracao: bruto.duracao, eventos: [{ t: -1, expr: 'surpreso', dur: 0 }] });
+  let puxando = false;
+  const interacao = criarInteracao({ area: canvas, cena: () => ({ cao, camera }), aoArrastar: (v) => { puxando = v; } });
+  // Sem botão em captura determinística, fundo transparente e ícone. A página anfitriã passa o dela.
+  const botao = M ? (M.botaoInspecionar ?? null) : document.getElementById('inspecionar-pecas-apresentador');
+  if (botao && !fixo && !opcoes.transparente && !opcoes.icone) {
+    botao.hidden = false;
+    botao.addEventListener('click', () => {
+      if (interacao.ativo()) interacao.desativar();
+      else interacao.ativar();
+      botao.setAttribute('aria-pressed', String(interacao.ativo()));
+      canvas.style.cursor = interacao.ativo() ? 'grab' : '';
+    });
+  }
+  const olhar = { yaw: 0, pitch: 0 };
+  let relogio = performance.now();
 
   // ---------- Pós ----------
   const composer = new EffectComposer(renderer, { frameBufferType: HalfFloatType });
@@ -159,7 +204,7 @@ async function iniciar() {
   // No ícone, a caixa do C·A·O (x 306 a 723, y 579 a 782 da prancha).
   const CABECA = opcoes.icone ? { w: 4.3, h: 2.1 + 0.6 * (opcoes.nariz - 1), cy: -1.4 - 0.3 * (opcoes.nariz - 1), cx: 0, margem: opcoes.margem ?? 0.94 } : { w: 8.9, h: 9.5, cy: 0.05, cx: 0, margem: opcoes.margem ?? 0.84 };
   function redimensionar() {
-    const w = innerWidth, h = innerHeight, aspecto = w / h;
+    const w = largura(), h = altura(), aspecto = w / h;
     renderer.setSize(w, h, false);
     composer.setSize(w, h, false);
     camera.aspect = aspecto;
@@ -172,37 +217,57 @@ async function iniciar() {
     camera.updateProjectionMatrix();
   }
   redimensionar();
-  addEventListener('resize', () => { redimensionar(); if (opcoes.t !== null) desenhar(opcoes.t); });
+  const aoRedimensionar = () => { redimensionar(); if (opcoes.t !== null) desenhar(opcoes.t); };
+  addEventListener('resize', aoRedimensionar);
+  if (M) new ResizeObserver(aoRedimensionar).observe(canvas);
 
   // ---------- Estado em t ----------
   const vetor = new Float32Array(TAMANHO);
   const estado = { t: 0, boca: 0, fenda: 0, nivel: 0, abertura: 1, piscada: 0, expr: null };
+  const aoVivo = criarAoVivo();
   function aplicar(t) {
-    estadoEm(roteiro, t, vetor);
+    // Relógio de parede: t do roteiro volta a zero a cada volta.
+    const agora = performance.now();
+    const dt = Math.min(0.1, (agora - relogio) / 1000);
+    relogio = agora;
+    interacao.restaurar(cao);
+    const vivo = aoVivo.ler(); // null sem envio recente: o roteiro manda, como antes
+    estadoEm(puxando ? surpresa : roteiro, t, vetor);
     const v = (k) => vetor[CAMPOS[k]];
-    const piscada = opcoes.abertura === null ? piscadaEm(roteiro, t, { sozinho: opcoes.piscar }) : 0;
+    const piscada = Math.max(opcoes.abertura === null ? piscadaEm(roteiro, t, { sozinho: opcoes.piscar }) : 0, vivo?.piscada ?? 0);
     const abertura = opcoes.abertura ?? v('abertura') * (1 - piscada);
     const luz = v('luz');
     // Cabeça: respiração e balanço lentos, a pose da expressão, os gestos e um leve apoio na fala.
-    const nivel = nivelEm(envelope, t);
+    const nivel = vivo?.boca ?? nivelEm(envelope, t);
     const rx = v('rx') + gestoEm(roteiro, t) + 0.018 * Math.sin(t * 0.71) + 0.02 * nivel;
     const ry = v('ry') + 0.03 * Math.sin(t * 0.43 + 1);
     const rz = v('rz') + 0.012 * Math.sin(t * 0.31 + 2);
-    cao.raiz.rotation.set(rx, ry, rz);
+    cao.raiz.rotation.set(rx + (vivo?.rx ?? 0), ry + (vivo?.ry ?? 0), rz + (vivo?.rz ?? 0));
     cao.raiz.position.y = 0.035 * Math.sin(t * 1.1);
+    // A cabeça acompanha o ponteiro, somada ao roteiro e à webcam sem alterar nenhum dos dois.
+    const alvo = interacao.cabeca(), passo = 1 - Math.exp(-4 * dt);
+    olhar.yaw += (alvo.yaw - olhar.yaw) * passo;
+    olhar.pitch += (alvo.pitch - olhar.pitch) * passo;
+    cao.raiz.rotation.x += olhar.pitch * 0.3;
+    cao.raiz.rotation.y += olhar.yaw * 0.3;
     if (opcoes.giro) { cao.raiz.rotation.set(opcoes.giro[0] || 0, opcoes.giro[1] || 0, opcoes.giro[2] || 0); cao.raiz.position.y = 0; }
 
-    // Letras. Na piscada o C também achata, como um emoticon piscando.
+    // Letras preservam a forma durante a piscada.
     const realce = v('realce');
-    olhoC.atualizar(vetor, CAMPOS.esq, { centro: CENTRO_C, z: 0.05 * realce, escalaY: 1 - 0.82 * piscada });
     const presenca = v('presenca');
-    olhoO.atualizar(vetor, CAMPOS.dir, { centro: CENTRO_O, z: -0.03 + 0.14 * presenca, largura: 0.3 + 0.7 * presenca, escalaY: 1 - 0.82 * piscada * presenca });
+    // Letras: só profundidade e presença. Sem achatar nem estreitar: a forma do olho é fixa (proporcoes.js).
+    const letras = argumentosDasLetras({ presenca, realce });
+    olhoC.atualizar(vetor, CAMPOS.esq, { centro: CENTRO_C, ...letras.C });
+    olhoO.atualizar(vetor, CAMPOS.dir, { centro: CENTRO_O, ...letras.O });
     for (const b of olhoO.blocos) b.visible = presenca > 0.003;
     tampo.userData.luz.value = luz * (0.92 + 0.08 * Math.sin(t * 1.7));
 
     // Farol: a luz da lente acompanha a abertura.
-    palpebra.atualizar({ abertura, inclinacao: v('inclinacao'), centro: v('centro'), sorriso: v('sorriso'), luz, focoValor: v('foco') });
-    const acesa = (0.06 + 0.94 * abertura) * luz;
+    const lenteFisica = aberturaDoFarol({montado:!!M,abertura,inclinacao:v('inclinacao'),centro:v('centro'),sorriso:v('sorriso'),luz});
+    palpebra.atualizar({...lenteFisica, focoValor:v('foco')});
+    // A tela só aparece sem a letra O mecânica (presença 0) e fora do ícone.
+    farolCRT.atualizar({ visivel: presenca <= 0.003 && !opcoes.icone });
+    const acesa = (0.06 + 0.94 * lenteFisica.abertura) * lenteFisica.luz;
     mats.lampada.emissiveIntensity = (1.5 + Math.sin(t * 1.7) * 0.3) * acesa;
     lente.mesh.getWorldPosition(luzLente.position); luzLente.position.z += 1.2;
     luzLente.intensity = 6 * acesa;
@@ -216,6 +281,9 @@ async function iniciar() {
     for (const p of pocos) p.aberto = 0;
     for (const id of boca.ids) pocoDe.get(id).aberto = Math.min(1, aberturaBoca * 2.5);
     for (const id of idsC) pocoDe.get(id).aberto = 0.45 * realce;
+    interacao.aplicar(dt, cao);
+    for (const p of cao.pecas) if (p.aberto > 0) pocoDe.get(p.id).aberto = Math.max(pocoDe.get(p.id).aberto, p.aberto);
+    fibras(t);
     molde.atualizar(1, t, pocos);
 
     const perto = roteiro.exprs.filter((e) => e.t <= t).at(-1)?.expr ?? 'neutro';
@@ -236,7 +304,7 @@ async function iniciar() {
     let a = [Infinity, Infinity], b = [-Infinity, -Infinity];
     for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) {
       const p = new Vector3(X(x), Y(y), 0).applyMatrix4(cao.raiz.matrixWorld).project(camera);
-      const sx = (p.x + 1) / 2 * innerWidth, sy = (1 - p.y) / 2 * innerHeight;
+      const sx = (p.x + 1) / 2 * largura(), sy = (1 - p.y) / 2 * altura();
       a = [Math.min(a[0], sx), Math.min(a[1], sy)]; b = [Math.max(b[0], sx), Math.max(b[1], sy)];
     }
     return { x: Math.round(a[0]), y: Math.round(a[1]), w: Math.round(b[0] - a[0]), h: Math.round(b[1] - a[1]) };
@@ -248,6 +316,16 @@ async function iniciar() {
   await renderer.compileAsync(cena, camera);
 
   window.__cao = {
+    interacao,
+    aoVivo, // aoVivo.enviar({ fonte, boca, piscada, rx, ry, rz }) e aoVivo.parar()
+    // Diagnóstico de forma: escala real dos objetos. Em qualquer estado, o olho deve ficar com [1,1,1].
+    proporcoes: () => ({
+      letraO: olhoO.blocos[0].scale.toArray(), letraC: olhoC.blocos[0].scale.toArray(),
+      lente: lente.mesh.scale.toArray(), palpebra: palpebra.malha.scale.toArray(), aberturaReal: palpebra.diagnostico(),
+      crt: farolCRT.malha ? farolCRT.malha.scale.toArray() : null, raiz: cao.raiz.scale.toArray(),
+    }),
+    farol: (estado = null) => farolCRT.ligar(estado), // conversa, pensando, audio, certo, erro, lendo; null apaga; outro valor lança
+    farolDiagnostico: () => farolCRT.diagnostico(), // { estado, visivel, cabe, z, erro }
     desenhar, regiao, estado, cena, camera, renderer, aplicar, // cena e afins: para depurar
     // Troca a expressão (e a abertura) sem recarregar: as provas capturam as oito numa sessão só.
     trocar({ expr = null, abertura = null, piscar = opcoes.piscar } = {}) {

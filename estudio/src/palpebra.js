@@ -86,6 +86,7 @@ export function criarPalpebra({ centro, X, Y, z = 0.058 }) {
 
   return {
     malha, foco,
+    diagnostico: () => ({ abertura:u.uAbertura.value, inclinacao:u.uInclinacao.value, centro:u.uCentro.value, sorriso:u.uSorriso.value }),
     /** Cor da luz do farol: lábio das lâminas e anel de foco. */
     tingir(cor) { material.emissive.copy(cor); foco.material.uniforms.uCor.value.copy(cor).multiplyScalar(0.8); },
     atualizar({ abertura, inclinacao, centro: c, sorriso, luz, focoValor }) {
