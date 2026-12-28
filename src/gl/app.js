@@ -114,6 +114,14 @@ export async function iniciar() {
   const encaixe = calmo ? null : new Snap(lenis, { type: 'proximity', distanceThreshold: '45%', debounce: 420, duration: 1.1, easing: (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)) });
   encaixe?.addElements(document.querySelectorAll('[data-encaixe]'), { align: 'start' });
   encaixe?.addElement(document.querySelector('.rodape'), { align: 'end' });
+  // O toque num link também chega ao encaixe (rolagem de deslocamento zero). Se o quadro atrasasse, a página
+  // ainda estava perto da origem quando ele decidia, e o link era desfeito. Nos links que o Lenis rola (mesma
+  // página) ele fica parado até a próxima rolagem por roda ou toque, as únicas que o acionam.
+  addEventListener('click', (e) => {
+    const a = e.composedPath().find((n) => n instanceof HTMLAnchorElement && n.hash);
+    if (a && a.host === location.host && a.pathname === location.pathname) encaixe?.stop();
+  }, true);
+  lenis.on('virtual-scroll', ({ deltaX, deltaY }) => { if (deltaX || deltaY) encaixe?.start(); });
 
   const secoes = [...document.querySelectorAll('[data-cena]')];
   let medidas = [];

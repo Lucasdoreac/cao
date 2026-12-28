@@ -53,6 +53,8 @@ async function aba(largura, altura, celular) {
   const { sessionId: s } = await cdp('Target.attachToTarget', { targetId, flatten: true });
   await cdp('Runtime.enable', {}, s);
   await cdp('Emulation.setDeviceMetricsOverride', { width: largura, height: altura, deviceScaleFactor: 1, mobile: celular }, s);
+  // Com "reduzir movimento" (ligado neste Mac) o site não cria o encaixe; a prova mede o caso com movimento.
+  await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }, s);
   if (celular) await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }, s);
   const js = async (e) => {
     const r = await cdp('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }, s);
@@ -129,6 +131,7 @@ const traco = (a) => a.js('window.__traco.map(({ e, t, sob }) => ({ tipo: e.type
 
 async function puxar(a, objeto, rotulo) {
   const alvo = await a.achar(objeto);
+  if (!alvo) console.error('sem peça', rotulo, JSON.stringify(await a.js(`({ y: scrollY, tela: innerHeight, topos: ['projetos', 'contato'].map((i) => document.getElementById(i)?.getBoundingClientRect().top), encaixes: window.__encaixes })`)));
   assert.ok(alvo, `${rotulo}: nenhuma peça ao alcance`);
   const rolagem = await a.js('scrollY');
   await registrar(a, objeto);
@@ -137,6 +140,8 @@ async function puxar(a, objeto, rotulo) {
   } catch (erro) {
     console.error('mirada', alvo.peca, `(${alvo.x}, ${alvo.y})`, 'estado', JSON.stringify(await a.js(`${objeto}.estado()`)));
     console.error('eventos', JSON.stringify(await traco(a)));
+    // Peça que não volta: distingue quadros parados de retorno que não converge.
+    console.error('quadros em 2 s', await a.js('new Promise((ok) => { let n = 0; const f = () => { n++; requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(() => ok(n), 2000); })'), 'oculta', await a.js('document.hidden'));
     throw erro;
   }
 }
@@ -173,7 +178,12 @@ try {
     await a.esperar('document.documentElement.classList.contains("gl-pronto") && !!window.__hako', 'a cena 3D do site');
     await a.quadros(10);
     assert.equal(await a.js('window.__hako.interacao.ativo()'), false);
+    assert.ok(await a.js('!!window.__hako.encaixe'), 'sem encaixe a prova dos links não mede nada');
     await a.foto('site-abertura');
+    // Link para outro endereço com âncora não mexe no encaixe.
+    assert.equal(await a.js(`(() => { const l = Object.assign(document.createElement('a'), { href: 'https://exemplo.invalid/#x' });
+      l.addEventListener('click', (e) => e.preventDefault()); document.body.append(l); l.click(); l.remove();
+      return window.__hako.encaixe.isStopped; })()`), false, 'link externo parou o encaixe');
     assert.deepEqual(await a.js(`(() => {
       const b = document.getElementById('inspecionar-pecas').getBoundingClientRect();
       return [...document.querySelectorAll('header a, main a, main button')].filter((e) => {
@@ -220,11 +230,46 @@ try {
     }
     for (const secao of ['projetos', 'contato']) {
       // Com a inspeção ligada, o link do topo continua levando à seção.
+      // Anda um quadro de 16 ms (a rolagem sai da origem) e o Lenis trava por 1,5 s, como ao montar a cena
+      // seguinte: a página ainda está perto da origem quando vence a espera do encaixe. O tempo do quadro é
+      // fixo para o resultado não depender da velocidade da máquina. O link tem de chegar mesmo assim.
+      await a.js(`(() => {
+        const { lenis, encaixe } = window.__hako;
+        window.__encaixes = [];
+        if (encaixe && !encaixe.__anotado) { const ir = encaixe.goTo.bind(encaixe); encaixe.goTo = (i) => { window.__encaixes.push({ i, y: Math.round(scrollY) }); ir(i); }; encaixe.__anotado = true; }
+        document.querySelector('header a[data-secao="${secao}"]').addEventListener('click', () => {
+          const raf = lenis.raf, fim = performance.now() + 1500; let andou = false; lenis.raf = (t) => { if (performance.now() > fim) raf.call(lenis, t); else if (!andou) { andou = true; raf.call(lenis, lenis.time + 16); } };
+        }, { once: true });
+      })()`);
       await a.tocar(`header a[data-secao="${secao}"]`);
-      await a.esperar(`Math.abs(document.getElementById('${secao}').getBoundingClientRect().top) < 3`, `o link ${secao}`);
+      try {
+        await a.esperar(`Math.abs(document.getElementById('${secao}').getBoundingClientRect().top) < 3`, `o link ${secao}`);
+      } catch (erro) {
+        console.error('link', secao, JSON.stringify(await a.js(`({ y: Math.round(scrollY), falta: Math.round(document.getElementById('${secao}').getBoundingClientRect().top), encaixes: window.__encaixes })`)));
+        throw erro;
+      }
       await a.esperar('new Promise((ok) => { const y = scrollY; setTimeout(() => ok(scrollY === y), 2000); })', 'a rolagem parar');
+      assert.equal(await a.js('window.__hako.encaixe.isStopped'), true, `o link ${secao} não parou o encaixe`);
       await a.quadros(10);
       pecas[secao] = await puxar(a, 'window.__hako.interacao', `site-${secao}`);
+      if (!celular && secao === 'projetos') {
+        // A roda religa o encaixe: a seção sai do lugar, o encaixe dispara e a traz de volta.
+        const topo = `Math.abs(document.getElementById('${secao}').getBoundingClientRect().top)`;
+        assert.ok(await a.js(`${topo} < 3`));
+        await a.js(`(() => { window.__encaixes.length = 0; window.__desvio = 0;
+          addEventListener('scroll', () => { window.__desvio = Math.max(window.__desvio, ${topo}); }); })()`);
+        await cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 8, y: 400, deltaX: 0, deltaY: 120 }, a.s);
+        await a.esperar('window.__encaixes.length > 0', 'o encaixe disparar depois da roda');
+        await a.esperar(`${topo} < 3`, 'o encaixe alinhar a seção depois da roda');
+        assert.ok(await a.js('window.__desvio') > 30, 'a roda não tirou a seção do lugar');
+        assert.equal(await a.js('window.__hako.encaixe.isStopped'), false, 'a roda não religou o encaixe');
+        await a.esperar('new Promise((ok) => { const y = scrollY; setTimeout(() => ok(scrollY === y), 2000); })', 'o encaixe parar');
+      }
+    }
+    if (celular) {
+      // A rolagem seguinte ao link religa o encaixe.
+      await deslizar(a);
+      assert.equal(await a.js('window.__hako.encaixe.isStopped'), false, 'a rolagem não religou o encaixe');
     }
     await a.tocar('#inspecionar-pecas');
     assert.equal(await a.js('window.__hako.interacao.ativo()'), false);

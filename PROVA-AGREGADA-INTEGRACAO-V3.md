@@ -47,6 +47,13 @@ No celular o botão vai para o alto, com o rótulo "Peças", para não cobrir os
 Melhorias opcionais (severidade baixa, Gemini): ouvintes de toque ativos com a inspeção desligada; leitura do
 retângulo do canvas a cada movimento do ponteiro.
 
+## Link do topo desfeito pelo encaixe (corrigido no PR 7)
+A `main` `a54d66d` falhou (execução 52190897192, 390: "não aconteceu: o link contato") com o mesmo código da execução
+verde anterior. Origem: o toque no link também chega ao encaixe de rolagem; 420 ms depois, se os quadros atrasaram e a
+página mal saiu da origem, ele volta para lá. Reproduzido na página pública e, no CI com o código antigo, em
+52193405630 (o link para Projetos andou 140 px e voltou ao topo). Correção: o clique num link com âncora para o encaixe,
+e a rolagem seguinte o religa. A home não usa o encaixe.
+
 ## Publicação e home
 | Prova | Resultado |
 |---|---|
