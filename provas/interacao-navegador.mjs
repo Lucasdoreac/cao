@@ -131,6 +131,7 @@ const traco = (a) => a.js('window.__traco.map(({ e, t, sob }) => ({ tipo: e.type
 
 async function puxar(a, objeto, rotulo) {
   const alvo = await a.achar(objeto);
+  if (!alvo) console.error('sem peça', rotulo, JSON.stringify(await a.js(`({ y: scrollY, tela: innerHeight, topos: ['projetos', 'contato'].map((i) => document.getElementById(i)?.getBoundingClientRect().top), encaixes: window.__encaixes })`)));
   assert.ok(alvo, `${rotulo}: nenhuma peça ao alcance`);
   const rolagem = await a.js('scrollY');
   await registrar(a, objeto);
@@ -252,10 +253,17 @@ try {
       await a.quadros(10);
       pecas[secao] = await puxar(a, 'window.__hako.interacao', `site-${secao}`);
       if (!celular && secao === 'projetos') {
-        // A roda religa o encaixe e ele volta a alinhar a seção depois de um empurrão curto.
+        // A roda religa o encaixe: a seção sai do lugar, o encaixe dispara e a traz de volta.
+        const topo = `Math.abs(document.getElementById('${secao}').getBoundingClientRect().top)`;
+        assert.ok(await a.js(`${topo} < 3`));
+        await a.js(`(() => { window.__encaixes.length = 0; window.__desvio = 0;
+          addEventListener('scroll', () => { window.__desvio = Math.max(window.__desvio, ${topo}); }); })()`);
         await cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 8, y: 400, deltaX: 0, deltaY: 120 }, a.s);
-        await a.esperar(`scrollY > 0 && window.__hako.encaixe.isStopped === false`, 'a roda religar o encaixe');
-        await a.esperar(`Math.abs(document.getElementById('${secao}').getBoundingClientRect().top) < 3`, 'o encaixe alinhar a seção depois da roda');
+        await a.esperar('window.__encaixes.length > 0', 'o encaixe disparar depois da roda');
+        await a.esperar(`${topo} < 3`, 'o encaixe alinhar a seção depois da roda');
+        assert.ok(await a.js('window.__desvio') > 30, 'a roda não tirou a seção do lugar');
+        assert.equal(await a.js('window.__hako.encaixe.isStopped'), false, 'a roda não religou o encaixe');
+        await a.esperar('new Promise((ok) => { const y = scrollY; setTimeout(() => ok(scrollY === y), 2000); })', 'o encaixe parar');
       }
     }
     if (celular) {
