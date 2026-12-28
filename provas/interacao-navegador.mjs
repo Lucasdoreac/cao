@@ -137,6 +137,8 @@ async function puxar(a, objeto, rotulo) {
   } catch (erro) {
     console.error('mirada', alvo.peca, `(${alvo.x}, ${alvo.y})`, 'estado', JSON.stringify(await a.js(`${objeto}.estado()`)));
     console.error('eventos', JSON.stringify(await traco(a)));
+    // Peça que não volta: distingue quadros parados de retorno que não converge.
+    console.error('quadros em 2 s', await a.js('new Promise((ok) => { let n = 0; const f = () => { n++; requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(() => ok(n), 2000); })'), 'oculta', await a.js('document.hidden'));
     throw erro;
   }
 }
@@ -220,8 +222,23 @@ try {
     }
     for (const secao of ['projetos', 'contato']) {
       // Com a inspeção ligada, o link do topo continua levando à seção.
+      // Um quadro lento logo após o toque (CI e aparelho fraco fazem isso ao montar uma cena): o Lenis fica
+      // 700 ms sem avançar, mais que a espera do encaixe. O link tem de chegar mesmo assim.
+      await a.js(`(() => {
+        const { lenis, encaixe } = window.__hako;
+        window.__encaixes = [];
+        if (encaixe && !encaixe.__anotado) { const ir = encaixe.goTo.bind(encaixe); encaixe.goTo = (i) => { window.__encaixes.push({ i, y: Math.round(scrollY) }); ir(i); }; encaixe.__anotado = true; }
+        document.querySelector('header a[data-secao="${secao}"]').addEventListener('click', () => {
+          const raf = lenis.raf; lenis.raf = () => {}; setTimeout(() => { lenis.raf = raf; }, 700);
+        }, { once: true });
+      })()`);
       await a.tocar(`header a[data-secao="${secao}"]`);
-      await a.esperar(`Math.abs(document.getElementById('${secao}').getBoundingClientRect().top) < 3`, `o link ${secao}`);
+      try {
+        await a.esperar(`Math.abs(document.getElementById('${secao}').getBoundingClientRect().top) < 3`, `o link ${secao}`);
+      } catch (erro) {
+        console.error('link', secao, JSON.stringify(await a.js(`({ y: Math.round(scrollY), falta: Math.round(document.getElementById('${secao}').getBoundingClientRect().top), encaixes: window.__encaixes })`)));
+        throw erro;
+      }
       await a.esperar('new Promise((ok) => { const y = scrollY; setTimeout(() => ok(scrollY === y), 2000); })', 'a rolagem parar');
       await a.quadros(10);
       pecas[secao] = await puxar(a, 'window.__hako.interacao', `site-${secao}`);
