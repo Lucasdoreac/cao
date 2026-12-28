@@ -225,14 +225,15 @@ try {
     }
     for (const secao of ['projetos', 'contato']) {
       // Com a inspeção ligada, o link do topo continua levando à seção.
-      // Três quadros andam e o Lenis trava por 700 ms (o que acontece ao montar a cena seguinte): a página ainda
-      // está perto da origem quando vence a espera do encaixe. O link tem de chegar mesmo assim.
+      // Anda um quadro de 16 ms (a rolagem sai da origem) e o Lenis trava por 1,5 s, como ao montar a cena
+      // seguinte: a página ainda está perto da origem quando vence a espera do encaixe. O tempo do quadro é
+      // fixo para o resultado não depender da velocidade da máquina. O link tem de chegar mesmo assim.
       await a.js(`(() => {
         const { lenis, encaixe } = window.__hako;
         window.__encaixes = [];
         if (encaixe && !encaixe.__anotado) { const ir = encaixe.goTo.bind(encaixe); encaixe.goTo = (i) => { window.__encaixes.push({ i, y: Math.round(scrollY) }); ir(i); }; encaixe.__anotado = true; }
         document.querySelector('header a[data-secao="${secao}"]').addEventListener('click', () => {
-          const raf = lenis.raf, fim = performance.now() + 700; let n = 0; lenis.raf = (t) => { if (++n <= 3 || performance.now() > fim) raf.call(lenis, t); };
+          const raf = lenis.raf, fim = performance.now() + 1500; let andou = false; lenis.raf = (t) => { if (performance.now() > fim) raf.call(lenis, t); else if (!andou) { andou = true; raf.call(lenis, lenis.time + 16); } };
         }, { once: true });
       })()`);
       await a.tocar(`header a[data-secao="${secao}"]`);
