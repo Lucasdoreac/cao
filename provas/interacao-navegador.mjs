@@ -53,6 +53,8 @@ async function aba(largura, altura, celular) {
   const { sessionId: s } = await cdp('Target.attachToTarget', { targetId, flatten: true });
   await cdp('Runtime.enable', {}, s);
   await cdp('Emulation.setDeviceMetricsOverride', { width: largura, height: altura, deviceScaleFactor: 1, mobile: celular }, s);
+  // Com "reduzir movimento" (ligado neste Mac) o site não cria o encaixe; a prova mede o caso com movimento.
+  await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }, s);
   if (celular) await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }, s);
   const js = async (e) => {
     const r = await cdp('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }, s);
@@ -175,6 +177,7 @@ try {
     await a.esperar('document.documentElement.classList.contains("gl-pronto") && !!window.__hako', 'a cena 3D do site');
     await a.quadros(10);
     assert.equal(await a.js('window.__hako.interacao.ativo()'), false);
+    assert.ok(await a.js('!!window.__hako.encaixe'), 'sem encaixe a prova dos links não mede nada');
     await a.foto('site-abertura');
     assert.deepEqual(await a.js(`(() => {
       const b = document.getElementById('inspecionar-pecas').getBoundingClientRect();
@@ -222,14 +225,14 @@ try {
     }
     for (const secao of ['projetos', 'contato']) {
       // Com a inspeção ligada, o link do topo continua levando à seção.
-      // Um quadro lento logo após o toque (CI e aparelho fraco fazem isso ao montar uma cena): o Lenis fica
-      // 700 ms sem avançar, mais que a espera do encaixe. O link tem de chegar mesmo assim.
+      // Três quadros andam e o Lenis trava por 700 ms (o que acontece ao montar a cena seguinte): a página ainda
+      // está perto da origem quando vence a espera do encaixe. O link tem de chegar mesmo assim.
       await a.js(`(() => {
         const { lenis, encaixe } = window.__hako;
         window.__encaixes = [];
         if (encaixe && !encaixe.__anotado) { const ir = encaixe.goTo.bind(encaixe); encaixe.goTo = (i) => { window.__encaixes.push({ i, y: Math.round(scrollY) }); ir(i); }; encaixe.__anotado = true; }
         document.querySelector('header a[data-secao="${secao}"]').addEventListener('click', () => {
-          const raf = lenis.raf; lenis.raf = () => {}; setTimeout(() => { lenis.raf = raf; }, 700);
+          const raf = lenis.raf, fim = performance.now() + 700; let n = 0; lenis.raf = (t) => { if (++n <= 3 || performance.now() > fim) raf.call(lenis, t); };
         }, { once: true });
       })()`);
       await a.tocar(`header a[data-secao="${secao}"]`);
