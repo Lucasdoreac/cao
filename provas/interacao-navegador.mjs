@@ -244,12 +244,12 @@ try {
         throw erro;
       }
       await a.esperar('new Promise((ok) => { const y = scrollY; setTimeout(() => ok(scrollY === y), 2000); })', 'a rolagem parar');
+      assert.equal(await a.js('window.__hako.encaixe.isStopped'), true, `o link ${secao} não parou o encaixe`);
       await a.quadros(10);
       pecas[secao] = await puxar(a, 'window.__hako.interacao', `site-${secao}`);
     }
     if (celular) {
-      // O link deixa o encaixe parado; a rolagem seguinte o religa.
-      assert.equal(await a.js('window.__hako.encaixe.isStopped'), true, 'o link não parou o encaixe');
+      // A rolagem seguinte ao link religa o encaixe.
       await deslizar(a);
       assert.equal(await a.js('window.__hako.encaixe.isStopped'), false, 'a rolagem não religou o encaixe');
     }
