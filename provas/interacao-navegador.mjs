@@ -247,6 +247,12 @@ try {
       await a.quadros(10);
       pecas[secao] = await puxar(a, 'window.__hako.interacao', `site-${secao}`);
     }
+    if (celular) {
+      // O link deixa o encaixe parado; a rolagem seguinte o religa.
+      assert.equal(await a.js('window.__hako.encaixe.isStopped'), true, 'o link não parou o encaixe');
+      await deslizar(a);
+      assert.equal(await a.js('window.__hako.encaixe.isStopped'), false, 'a rolagem não religou o encaixe');
+    }
     await a.tocar('#inspecionar-pecas');
     assert.equal(await a.js('window.__hako.interacao.ativo()'), false);
     await a.fechar();
