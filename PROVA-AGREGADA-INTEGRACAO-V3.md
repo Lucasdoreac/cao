@@ -54,6 +54,13 @@ página mal saiu da origem, ele volta para lá. Reproduzido na página pública 
 52193405630 (o link para Projetos andou 140 px e voltou ao topo). Correção: o clique num link com âncora para o encaixe,
 e a rolagem seguinte o religa. A home não usa o encaixe.
 
+Fechamento: revisões Gemini e Copilot de `5c2bd2d` com PASS, CI 52197007731; PR 7 mesclado (`234ce4a`), CI da `main`
+52199481905 e publicação 52199481895 verdes. Na página pública a 390, com o quadro travado, Projetos e Contato chegam.
+Só links da mesma página param o encaixe. Rolagem por teclado nunca o acionou e continua assim.
+
+Sem origem conhecida (vistos só no Mac, sem repetição no CI): a peça que não voltou em 90 s e uma rodada a 1280 que
+não achou peça no Contato. A prova agora imprime o estado nos dois casos.
+
 ## Publicação e home
 | Prova | Resultado |
 |---|---|
