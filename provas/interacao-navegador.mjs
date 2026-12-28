@@ -179,6 +179,10 @@ try {
     assert.equal(await a.js('window.__hako.interacao.ativo()'), false);
     assert.ok(await a.js('!!window.__hako.encaixe'), 'sem encaixe a prova dos links não mede nada');
     await a.foto('site-abertura');
+    // Link para outro endereço com âncora não mexe no encaixe.
+    assert.equal(await a.js(`(() => { const l = Object.assign(document.createElement('a'), { href: 'https://exemplo.invalid/#x' });
+      l.addEventListener('click', (e) => e.preventDefault()); document.body.append(l); l.click(); l.remove();
+      return window.__hako.encaixe.isStopped; })()`), false, 'link externo parou o encaixe');
     assert.deepEqual(await a.js(`(() => {
       const b = document.getElementById('inspecionar-pecas').getBoundingClientRect();
       return [...document.querySelectorAll('header a, main a, main button')].filter((e) => {
@@ -247,6 +251,12 @@ try {
       assert.equal(await a.js('window.__hako.encaixe.isStopped'), true, `o link ${secao} não parou o encaixe`);
       await a.quadros(10);
       pecas[secao] = await puxar(a, 'window.__hako.interacao', `site-${secao}`);
+      if (!celular && secao === 'projetos') {
+        // A roda religa o encaixe e ele volta a alinhar a seção depois de um empurrão curto.
+        await cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 8, y: 400, deltaX: 0, deltaY: 120 }, a.s);
+        await a.esperar(`scrollY > 0 && window.__hako.encaixe.isStopped === false`, 'a roda religar o encaixe');
+        await a.esperar(`Math.abs(document.getElementById('${secao}').getBoundingClientRect().top) < 3`, 'o encaixe alinhar a seção depois da roda');
+      }
     }
     if (celular) {
       // A rolagem seguinte ao link religa o encaixe.
