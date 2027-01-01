@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A2a · PLAN_READY_POSE</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; background: #101311; color: #e5dfd5; }
+  body { max-width: 52rem; margin: 3rem auto; padding: 0 1.25rem; }
+  h1 { color: #f3a64a; font-size: 1.35rem; }
+  code { color: #ffc879; overflow-wrap: anywhere; }
+  li { margin: .55rem 0; }
+  .hold { border-left: .25rem solid #e4a044; padding: .75rem 1rem; background: #201b13; }
+</style>
+<main>
+  <h1>A2a · PLAN_READY_POSE · candidato de prova</h1>
+  <p class="hold">Este documento descreve os gates implementados em <code>estudio/pose-sentado.test.mjs</code>. Ele não é uma captura do avatar nem uma aprovação visual.</p>
+  <ul>
+    <li>Base pinada: <code>Lucasdoreac/cao@b744eeade047bc6fda08ed33476a70491e4b5d27</code>.</li>
+    <li>O teste verifica os dois Git blobs GLB e os hashes das fontes públicas antes de iniciar o navegador.</li>
+    <li>Com o probe habilitado, Vite <code>createServer/listen/close</code> serve o app; CDP usa pipe nativo, sem Playwright. A saída do processo é confirmada separadamente de erros de pipe, com TERM→KILL limitado e perfil mantido se a saída não for confirmada.</li>
+    <li>Sem datum e envelope documentados, o probe para antes de mudar qualquer bone e grava <code>HOLD_POSE</code>.</li>
+    <li>O robe é carregado por <code>?uniforme=roupao</code>. A prova registra nó, skin, hierarquia e visibilidade do corpo; sem drape independente demonstrado, grava <code>HOLD_ASSET_ROBE_DRAPE</code> sem mover o robe nem ocultar o corpo.</li>
+    <li>Os testes puros rejeitam NaN, conjuntos de arestas vazios/inconsistentes, contato colinear, PNG preto 1280×900 e snapshots corporais incompletos.</li>
+  </ul>
+  <p>O script público define pivôs, mas não documenta limites articulares. Não há grade de ângulos nem aprovação de pose nesta versão.</p>
+  <p>O CI normal deixa o probe em skip explícito. O plano pendente é um workflow Free temporário isolado: checkout da base exata, <code>npm ci</code> pelo lock existente, Chrome do runner e <code>CAO_POSE_CI_PROBE=1 node --test estudio/pose-sentado.test.mjs</code>. Nenhum workflow foi criado nem executado. Saídas temporárias incluem <code>metrics.json</code> e captura; falha se hashes, runtime ou harness forem inválidos.</p>
+  <p><strong>Estado local desta overlay:</strong> <code>DEFER_CI</code>. O checkout isolado contém só os dois arquivos novos, não contém os GLBs nem a árvore de fontes; por isso o browser real não é iniciado aqui.</p>
+</main>
+</html>

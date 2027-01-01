@@ -1,0 +1,113 @@
+name: A2a pose probe v5 (temporary)
+
+on:
+  push:
+    branches:
+      - r53-a2a-pose-probe-v5
+
+permissions:
+  contents: read
+
+jobs:
+  pose-probe:
+    if: github.repository == 'Lucasdoreac/cao' && github.ref == 'refs/heads/r53-a2a-pose-probe-v5' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact push SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Verify base, changed paths, candidate, and npm pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = 'Lucasdoreac/cao'
+          test "$GITHUB_REF" = 'refs/heads/r53-a2a-pose-probe-v5'
+          test "$GITHUB_RUN_ATTEMPT" = '1'
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 'b744eeade047bc6fda08ed33476a70491e4b5d27'
+          expected="$(printf '%s\n' \
+            '.github/workflows/a2a-pose-probe-v5.yml' \
+            'estudio/pose-sentado.test.mjs' \
+            'estudio/provas/pose-sentado.html' | LC_ALL=C sort)"
+          actual="$(git diff-tree --no-commit-id --name-only -r HEAD | LC_ALL=C sort)"
+          test "$actual" = "$expected"
+          test "$(sha256sum estudio/pose-sentado.test.mjs | cut -d' ' -f1)" = 'be94128aaaad34adc29fb8714a681f1adb253a8b965bd5c62c4364b2c9e6458c'
+          test "$(sha256sum estudio/provas/pose-sentado.html | cut -d' ' -f1)" = '8af0d922aa5a1ebc2ea63fe7fa227dd1dba1645e5a65bba021f203a660c8b537'
+          test "$(git hash-object package-lock.json)" = '4678350b72ffc8da1da375c540c66f1b099f3e2f'
+          test "$(git hash-object package.json)" = '787ce8e5d2ef206d3b0f08c1dceb0ca4d8c125be'
+          printf 'base=%s\nhead=%s\npaths:\n%s\n' \
+            'b744eeade047bc6fda08ed33476a70491e4b5d27' "$GITHUB_SHA" "$actual"
+
+      - name: Set up Node 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
+
+      - name: Verify locked Vite and preinstalled Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module -e "import('vite').then(v => { if (typeof v.createServer !== 'function') process.exit(1); console.log('Vite createServer resolved'); })"
+          CHROME="$(command -v google-chrome)"
+          test -x "$CHROME"
+          echo "CHROME=$CHROME" >> "$GITHUB_ENV"
+          node --version
+          npm --version
+          "$CHROME" --version
+
+      - name: Run flagged pose probe
+        env:
+          CAO_POSE_CI_PROBE: '1'
+        run: node --test estudio/pose-sentado.test.mjs
+
+      - name: Require pinned runtime HOLD evidence and nonblank capture
+        if: always()
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { createHash } from 'node:crypto';
+          import { readFileSync } from 'node:fs';
+          const dir = '.shots/interacao/pose-sentado';
+          const proof = JSON.parse(readFileSync(`${dir}/metrics.json`, 'utf8'));
+          assert.equal(proof.hash_check?.passed, true, '13 source/asset pins did not pass');
+          assert.equal(Object.keys(proof.hash_check.observed ?? {}).length, 13, 'expected 13 checked pins');
+          assert.ok(Array.isArray(proof.runtime?.names) && proof.runtime.names.length >= 9, 'runtime bones missing');
+          assert.ok(typeof proof.runtime?.skeleton_key === 'string' && proof.runtime.skeleton_key.length > 0, 'runtime skeleton identity missing');
+          assert.ok(Array.isArray(proof.runtime?.bones) && proof.runtime.bones.length >= 9, 'runtime pivots missing');
+          assert.ok(proof.pose?.datum?.world_y_m === 0 && Number.isFinite(proof.pose.datum.rest_mesh_min_y_m), 'finite runtime datum missing');
+          assert.equal(proof.pose?.envelope?.gate, 'HOLD_NO_DOCUMENTED_JOINT_LIMITS');
+          assert.equal(proof.pose?.gate, 'HOLD_POSE');
+          assert.equal(proof.robe_gate, 'HOLD_ASSET_ROBE_DRAPE');
+          assert.equal(proof.robe?.gate, 'HOLD_ASSET_ROBE_DRAPE');
+          assert.ok(Number.isInteger(proof.robe?.node_count) && proof.robe.node_count >= 0, 'robe node measurement missing');
+          for (const key of ['skinned', 'has_geometry', 'has_skin', 'garment_bones_are_body_bones']) assert.equal(typeof proof.robe?.[key], 'boolean', `robe runtime field missing: ${key}`);
+          assert.equal(proof.robe?.body_visible, true, 'body hidden in robe proof');
+          assert.equal(proof.robe?.body_state_unchanged, true, 'body state changed in robe proof');
+          assert.equal(proof.robe?.drape_geometry_proven, false, 'drape must remain unproven');
+          const png = readFileSync(`${dir}/sequence-01-roupao-vestido.png`);
+          assert.equal(png.length, proof.robe.capture.bytes, 'capture size differs from report');
+          assert.equal(createHash('sha256').update(png).digest('hex'), proof.robe.capture.sha256, 'capture hash differs from report');
+          assert.ok(proof.robe.capture.pixels?.distinct_colors >= 8 && proof.robe.capture.pixels?.luminance_range >= 8 && proof.robe.capture.pixels?.nonuniform_fraction >= 0.001, 'capture pixel proof is blank');
+          console.log('verified: 13 pins; runtime bones, robe, datum; nonblank PNG; HOLD only');
+          NODE
+
+      - name: Upload only requested proof files
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: a2a-pose-probe-v5-${{ github.sha }}
+          path: |
+            .shots/interacao/pose-sentado/metrics.json
+            .shots/interacao/pose-sentado/sequence-01-roupao-vestido.png
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 1
